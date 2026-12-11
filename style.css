@@ -318,6 +318,34 @@ figcaption { font-size: .8125rem; color: var(--ink-2); padding-inline: var(--s1)
   .site-footer { padding-bottom: var(--s9); }
 }
 
+/* Partners */
+.partner-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s4); }
+.partner-card { background: var(--white); border-radius: var(--radius); padding: var(--s5); display: grid; gap: var(--s2); align-content: start; border-top: 3px solid var(--magenta); transition: transform .25s var(--ease); }
+.partner-card:hover { transform: translateY(-4px); }
+.partner-card p { color: var(--ink-2); font-size: .9688rem; line-height: 1.5; }
+@media (max-width: 960px) { .partner-cards { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px) { .partner-cards { grid-template-columns: 1fr; } }
+.partner-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); margin-top: var(--s6); padding: var(--s5) var(--s6); background: var(--white); border-radius: var(--radius); }
+.partner-actions p { font-weight: 600; font-size: 1.0625rem; flex: 1 1 280px; }
+.btn-ghost { background: var(--white); color: var(--ink); border: 1px solid var(--line); }
+.btn-ghost:hover { background: var(--paper); transform: translateY(-2px); }
+.btn-ghost:active { transform: translateY(0) scale(.97); }
+@media (max-width: 640px) { .partner-actions { padding: var(--s5); } .partner-actions .btn { width: 100%; } }
+
+/* Contact page */
+.contact-main { padding-block: clamp(var(--s7), 8vw, var(--s9)) clamp(var(--s8), 9vw, var(--s10)); }
+.page-head h1 { font: 400 clamp(2.75rem, 1.6rem + 4.4vw, 5rem)/.95 var(--display); text-transform: uppercase; letter-spacing: .005em; max-width: 16ch; margin-bottom: var(--s4); }
+.page-intro { font-size: clamp(1.0625rem, 1rem + .3vw, 1.1875rem); color: var(--ink-2); max-width: 54ch; }
+.contact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4); margin-top: var(--s7); }
+.contact-card { background: var(--white); border-radius: var(--radius); border-top: 3px solid var(--magenta); padding: clamp(var(--s5), 4vw, var(--s6)); display: grid; gap: var(--s4); align-content: start; justify-items: start; }
+.contact-card p { color: var(--ink-2); }
+.contact-call { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s2); color: var(--ink-2); }
+.contact-call a { color: var(--ink); font-weight: 600; text-underline-offset: 3px; display: inline-flex; align-items: center; min-height: 44px; }
+.form-panel { background: var(--white); border-radius: var(--radius); padding: clamp(var(--s5), 4vw, var(--s6)); margin-top: var(--s4); }
+.form-frame { display: block; width: 100%; height: 900px; border: 0; border-radius: var(--radius-sm); margin-top: var(--s5); }
+.form-fallback { margin-top: var(--s4); color: var(--ink-2); font-size: .9375rem; }
+@media (max-width: 860px) { .contact-grid { grid-template-columns: 1fr; } .form-frame { height: 1000px; } }
+
 /* ===== 8. Motion (motionsite system: transform + opacity only) ===== */
 /* Hero entrance: photo settles, headline words rise in their line masks, then lead and CTA */
 @keyframes settle { from { transform: scale(1.06); } to { transform: none; } }
@@ -331,14 +359,14 @@ figcaption { font-size: .8125rem; color: var(--ink-2); padding-inline: var(--s1)
 /* Scroll reveals: content is visible without JS; only hidden once .js is set */
 .js .reveal { opacity: 0; transform: translateY(24px); transition: opacity .7s var(--ease), transform .7s var(--ease); transition-delay: calc(var(--d, 0) * 80ms); }
 .js .reveal.is-in { opacity: 1; transform: none; }
-.js .gear-card.reveal.is-in:hover, .js .event.reveal.is-in:hover { transform: translateY(-4px); transition-delay: 0s; transition-duration: .25s; }
+.js .gear-card.reveal.is-in:hover, .js .event.reveal.is-in:hover, .js .partner-card.reveal.is-in:hover { transform: translateY(-4px); transition-delay: 0s; transition-duration: .25s; }
 
 /* Reduced motion and data saver (.calm): no movement, everything visible */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
   .js .reveal, .js .reveal-load, .js .hero-title .word, .js .hero-media img { opacity: 1; transform: none; animation: none; }
-  .gear-card:hover, .event:hover, .btn-wa:hover, .share-thumb:hover img { transform: none; }
+  .gear-card:hover, .event:hover, .partner-card:hover, .btn-wa:hover, .btn-ghost:hover, .share-thumb:hover img { transform: none; }
 }
 .calm { scroll-behavior: auto; }
 .calm *, .calm *::before, .calm *::after { animation: none !important; transition: none !important; }

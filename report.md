@@ -82,3 +82,10 @@ Note for Joshua: the poster's product images look like catalogue-style renders. 
 - **Deploy-time 404:** `python3 -m http.server` does not serve `404.html` for missing paths. The host must be configured to use it, which Cloudflare Pages and Netlify do automatically.
 - **Font loading:** fonts come from Google Fonts per the brief, with preconnect and `display=swap`. Self-hosting the two families (about 300 KB, already cached in `tools/fontcache/`) would remove the only third-party request, if Joshua ever wants that.
 - **Look at:** the hero on a real phone. The portrait crop is centred on the mirror ball and beams. Check that the white headline still reads well in bright sun.
+
+## Update, Dec 11 2026: Partnerships + contact system
+- **Lead form (Google Forms):** "ShowMe Event Light Rentals — Contact & Partnerships" created and published, accepting responses. Fields: Full name (required), Phone or WhatsApp number (required), Enquiry type (required: Event booking / Partnership · event organizer / Partnership · vendor / Other), Event date, Event location or area, Message paragraph. Responder URL: https://docs.google.com/forms/d/e/1FAIpQLSc0SW03cn3qzZh69-jJdxGV44RJHNKvqqFB7YTSfezpNmhNgQ/viewform. Every submission lands in the form's Responses (linkable to Google Sheets from the Forms UI).
+- **index.html:** Partners section after Events: six white cards (organizers, planners, decorators, DJs, venues, other vendors), mutual-referral copy, magenta partner WhatsApp button (prefilled message) and a plain contact-form button. Nav gains Partners and Contact.
+- **contact.html (new):** Contact Us head, Book lights card (standard WhatsApp booking link + both call numbers as tel: links), Partner with us card (partner WhatsApp link + form note), the Google Form embedded in a white panel with a new-tab fallback link. Same header, footer, favicon set and motion system.
+- **sitemap.xml:** added https://rentals.showmeworld.app/contact.html.
+- No prices, no banned phrases, no em dashes. Motionsite audit 0 FAIL. QA detail in QA.md.

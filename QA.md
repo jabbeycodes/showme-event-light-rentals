@@ -30,3 +30,9 @@ This VM's egress proxy breaks Chromium's TLS to fonts.googleapis.com (`ERR_TUNNE
 5. Footer phone links were 43px tall. They now have a minimum height of 44px.
 6. On mobile the Full Rig CTA label wrapped to two lines. It is now "Check your date".
 7. The "Prefer to call?" numbers wrapped awkwardly on mobile. That line is now a flex row that wraps cleanly.
+
+## Update, Dec 11 2026: Partners section + contact page
+- **New:** Partners section on index (after Events), new contact.html with the Google Form embedded, nav gains Partners + Contact on both pages, sitemap gains /contact.html.
+- **Playwright (local serve):** index + contact at 1440×900 and 390×844: all HTTP 200, overflowX 0, zero console errors, zero tap targets under 44px. Shots viewed: index-desktop-v2-partners, index-mobile-v2-partners, contact-desktop-v2-top, contact-mobile-v2-top, contact-desktop-v2-form, plus full pages.
+- **Iframe:** present and sized 1136×900 desktop, full panel width ×1000 mobile. Its content did not load inside the sandbox browser (ERR_TUNNEL_CONNECTION_FAILED, the same VM proxy TLS issue noted above, this time for docs.google.com). The form itself is published and the responder URL returns HTTP 200 via curl, so the embed works for real visitors.
+- **Grep gates:** GH₵/GHS zero, banned phrases zero, em dashes zero across index.html, contact.html, sitemap.xml. Motionsite audit: 0 FAIL, 0 WARN.
