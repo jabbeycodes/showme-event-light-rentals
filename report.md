@@ -43,11 +43,13 @@ Copy rules applied: no prices, packages, reviews, ratings, years, counts or stat
 | `img/gear-{par,beam,fog,cob,mirror,tstand,strobe,dmx,cables,screen}.webp` | Crops of `assets/poster.webp` (image areas only, labels excluded) | **REAL**: the business's own poster | Gear tiles | Alt text describes the item only |
 | `img/poster-560.webp` + `poster.webp` (download) | `assets/poster.webp` | **REAL**: business poster | Gear share card | "The ShowMe Event Light Rentals poster…" |
 | `img/flyer-gear-1032.webp` | Crop of `assets/partner-flyer-original.jpg` (text banners removed) | **REAL**: photos of the actual gear | Full Rig | "Some of our own units, from our flyer." |
-| `img/hero-hall-*.webp`, `hero-hall-portrait-*.webp` | `assets/gen-hero-hall.webp` | **AI** (owner-approved) | Hero | On-image label "Illustrative scene". Alt describes the scene and claims no event |
+| `img/hero-hall-lights-*.webp`, `hero-hall-lights-portrait-*.webp` | `assets/gen-hero-hall-lights.webp` | **AI** (owner-approved) | Hero | On-image label "Illustrative scene". Alt describes the scene and claims no event |
 | `img/stage-beams-*.webp` | `assets/gen-stage-beams.webp` | **AI** (owner-approved) | Full Rig | "Illustrative scene, not one of our events." |
 | `img/gear-closeup-*.webp` | `assets/gen-gear-closeup.webp` | **AI** (owner-approved) | Gear section | "Illustrative photo of PAR cans and a moving head on a stand." |
 
 `assets/poster.jpg` is in the folder but not used. No stock, hotlinked or invented imagery.
+
+**Update, 2026-12-11 (later): hero photo swapped at the owner's direction** ("More lights, only seeing 2 spot lights"). The hero now uses `assets/gen-hero-hall-lights.webp` (**AI**, owner-approved): a wedding reception under a full truss of PAR lights in magenta and amber wash, four moving head beams crossing at a mirror ball, an LED screen behind the crowd. Responsive variants were regenerated from it with the same stems pattern (`img/hero-hall-lights-*`, `img/hero-hall-lights-portrait-*`, 32 to 123 KB), the hero alt text rewritten to describe the new scene, and the caption stays "Illustrative scene". `assets/og-card.jpg` (the 1200×630 link-preview card) was rebuilt from the new photo with the same composition (beige frame, dark lower band, magenta bar, Anton headline). `assets/gen-hero-hall.webp` remains in the repo, unused by the hero. Re-verified after the swap: motionsite audit 0 FAIL / 0 WARN, Playwright desktop + mobile overflowX 0, no console errors, hero headline still reads cleanly over the new photo.
 
 Note for Joshua: the poster's product images look like catalogue-style renders. I logged them as REAL because the poster is the business's own published asset, but the captions never claim "photo of our unit". The flyer crop is the one image described as photos of their own units, per brief.md.
 
