@@ -355,6 +355,14 @@ figcaption { font-size: .8125rem; color: var(--ink-2); padding-inline: var(--s1)
 .article-body li { margin-bottom: var(--s2); text-wrap: pretty; }
 .article-body li::marker { color: var(--magenta-text); font-weight: 700; }
 
+/* Blog index */
+.blog-list { margin-top: var(--s7); display: grid; gap: var(--s4); }
+.blog-card { background: var(--white); border-radius: var(--radius); padding: clamp(var(--s5), 4vw, var(--s6)); }
+.blog-card h3 { font-size: 1.375rem; margin-bottom: var(--s2); }
+.blog-card h3 a { text-decoration: none; }
+.blog-card h3 a:hover { color: var(--magenta-text); }
+.blog-card p { color: var(--ink-2); margin-bottom: var(--s3); max-width: 62ch; }
+
 /* ===== 8. Motion (motionsite system: transform + opacity only) ===== */
 /* Hero entrance: photo settles, headline words rise in their line masks, then lead and CTA */
 @keyframes settle { from { transform: scale(1.06); } to { transform: none; } }
