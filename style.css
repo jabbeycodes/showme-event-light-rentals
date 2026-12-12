@@ -191,12 +191,12 @@ h3 { font: 700 1.1875rem/1.25 var(--body); letter-spacing: -.01em; }
   transition: transform .25s var(--ease);
 }
 .gear-card:hover { transform: translateY(-4px); }
-.gear-card img { width: 100%; aspect-ratio: 2.25 / 1; object-fit: cover; background: #ECEEEF; }
+.gear-card img { width: 100%; aspect-ratio: 3 / 2; object-fit: contain; background: #CFC8C3; }
 .gear-body { padding: var(--s4) var(--s5) var(--s5); display: grid; gap: var(--s2); }
 .gear-qty { font: 400 1.5rem/1 var(--display); text-transform: uppercase; letter-spacing: .01em; }
 .gear-body p { color: var(--ink-2); font-size: .9688rem; line-height: 1.5; }
 .gear-card-wide { grid-column: 1 / -1; display: grid; grid-template-columns: 1.4fr 1fr; align-items: center; }
-.gear-card-wide img { aspect-ratio: 747 / 288; height: 100%; }
+.gear-card-wide img { aspect-ratio: 3 / 2; object-fit: contain; background: #CFC8C3; }
 .gear-card-wide .gear-body { padding: var(--s6); }
 .gear-card-wide .gear-qty { font-size: 2rem; }
 .gear-card-wide h3 { font-size: 1.375rem; }
@@ -340,6 +340,20 @@ figcaption { font-size: .8125rem; color: var(--ink-2); padding-inline: var(--s1)
 .form-frame { display: block; width: 100%; height: 900px; border: 0; border-radius: var(--radius-sm); margin-top: var(--s5); }
 .form-fallback { margin-top: var(--s4); color: var(--ink-2); font-size: .9375rem; }
 @media (max-width: 860px) { .contact-grid { grid-template-columns: 1fr; } .form-frame { height: 1000px; } }
+
+/* Guide article */
+.article-main { padding-block: clamp(var(--s7), 8vw, var(--s9)) clamp(var(--s8), 9vw, var(--s10)); }
+.article-panel { background: var(--white); border-radius: var(--radius); padding: clamp(var(--s5), 4vw, var(--s7)); margin-top: var(--s7); }
+.article-body { max-width: 68ch; }
+.article-body h2 { font-size: clamp(1.5rem, 1.2rem + 1.4vw, 2.125rem); max-width: none; margin: var(--s7) 0 var(--s3); }
+.article-body h2:first-child { margin-top: 0; }
+.article-body p { color: var(--ink-2); margin-bottom: var(--s4); }
+.article-body strong { color: var(--ink); }
+.article-body ul, .article-body ol { margin: 0 0 var(--s4); padding-left: 1.35em; color: var(--ink-2); }
+.article-body ul { list-style: disc; }
+.article-body ol { list-style: decimal; }
+.article-body li { margin-bottom: var(--s2); text-wrap: pretty; }
+.article-body li::marker { color: var(--magenta-text); font-weight: 700; }
 
 /* ===== 8. Motion (motionsite system: transform + opacity only) ===== */
 /* Hero entrance: photo settles, headline words rise in their line masks, then lead and CTA */
