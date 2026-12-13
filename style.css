@@ -399,3 +399,30 @@ figcaption { font-size: .8125rem; color: var(--ink-2); padding-inline: var(--s1)
 .calm { scroll-behavior: auto; }
 .calm *, .calm *::before, .calm *::after { animation: none !important; transition: none !important; }
 .calm .reveal, .calm .reveal-load, .calm .hero-title .word { opacity: 1 !important; transform: none !important; }
+
+/* ===== Rates ===== */
+.rates-table { width: 100%; border-collapse: collapse; }
+.rates-table th { text-align: left; font-size: .8125rem; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); padding: var(--s3) var(--s2); border-bottom: 2px solid var(--line-w); }
+.rates-table th.r, .rates-table td.r { text-align: right; }
+.rates-table td { padding: var(--s3) var(--s2); border-bottom: 1px solid var(--line-w); color: var(--ink-2); vertical-align: top; }
+.rates-table td.item { font-weight: 600; color: var(--ink); }
+.rates-table td.item .note { display: block; font-weight: 400; font-size: .9375rem; color: var(--ink-2); margin-top: 2px; }
+.rates-table td.price { font-weight: 700; color: var(--ink); white-space: nowrap; }
+.rates-table td.price .each { font-weight: 400; color: var(--ink-2); }
+.rates-total { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s4); padding: var(--s4) var(--s2) 0; font-weight: 700; }
+.rates-total .value { font-size: 1.25rem; white-space: nowrap; }
+.rates-total .each { font-size: .9375rem; font-weight: 400; color: var(--ink-2); }
+.rates-example { margin-top: var(--s6); background: var(--ink); color: var(--white); border-radius: var(--radius-sm); padding: var(--s4) var(--s5); display: flex; justify-content: space-between; align-items: center; gap: var(--s4); }
+.rates-example strong { display: block; text-transform: uppercase; letter-spacing: .08em; font-size: .9375rem; margin-bottom: 2px; }
+.rates-example .total { font-size: 1.5rem; font-weight: 700; white-space: nowrap; }
+.rates-note { margin-top: var(--s6); background: var(--paper); border-radius: var(--radius-sm); padding: var(--s4) var(--s5); }
+.rates-note h3 { font-size: .8125rem; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); margin-bottom: var(--s2); }
+.rates-note p { margin-bottom: var(--s2); }
+.rates-note p:last-child { margin-bottom: 0; }
+.price-rows { background: var(--white); border-radius: var(--radius); padding: var(--s4) var(--s5); }
+.price-row { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s4); padding: var(--s3) 0; border-bottom: 1px solid var(--line-w); }
+.price-row:first-child { padding-top: var(--s2); }
+.price-row:last-child { border-bottom: none; padding-bottom: var(--s2); }
+.price-row .p-name { font-weight: 600; }
+.price-row .p-name span { display: block; font-weight: 400; color: var(--ink-2); font-size: .9375rem; }
+.price-row .p-val { font-weight: 700; white-space: nowrap; }
