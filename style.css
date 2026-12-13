@@ -27,17 +27,26 @@
 /* ===== 2. Base ===== */
 *, *::before, *::after { box-sizing: border-box; }
 html { overflow-x: clip; scroll-behavior: smooth; scroll-padding-top: calc(var(--header-h) + var(--s4)); -webkit-text-size-adjust: 100%; }
+html { background: var(--paper); }
 body {
   margin: 0;
-  background-color: var(--paper);
-  background-image: repeating-conic-gradient(from -90deg at 50% -22%, rgba(166, 134, 88, .30) 0deg 5.5deg, rgba(166, 134, 88, 0) 5.5deg 11deg);
-  background-attachment: fixed;
+  background: transparent;
   color: var(--ink);
   font: 400 1.0625rem/1.6 var(--body); /* 17px */
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 img { display: block; max-width: 100%; height: auto; }
+/* Ray fan on the beige ground: fixed layer (owner, Dec 12 2026, stronger setting) */
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: repeating-conic-gradient(from -90deg at 50% -22%, rgba(166, 134, 88, .30) 0deg 5.5deg, rgba(166, 134, 88, 0) 5.5deg 11deg);
+}
+@media (max-width: 700px) {
+  body::before {
+    background: repeating-conic-gradient(from -90deg at 50% -10%, rgba(166, 134, 88, .38) 0deg 7deg, rgba(166, 134, 88, 0) 7deg 14deg);
+  }
+}
 a { color: inherit; }
 h1, h2, h3 { margin: 0; font-weight: 400; text-wrap: balance; }
 p { margin: 0; text-wrap: pretty; }
