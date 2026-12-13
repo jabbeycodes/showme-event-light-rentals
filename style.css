@@ -29,7 +29,9 @@
 html { overflow-x: clip; scroll-behavior: smooth; scroll-padding-top: calc(var(--header-h) + var(--s4)); -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
-  background: var(--paper);
+  background-color: var(--paper);
+  background-image: repeating-conic-gradient(from -90deg at 50% -22%, rgba(166, 134, 88, .30) 0deg 5.5deg, rgba(166, 134, 88, 0) 5.5deg 11deg);
+  background-attachment: fixed;
   color: var(--ink);
   font: 400 1.0625rem/1.6 var(--body); /* 17px */
   -webkit-font-smoothing: antialiased;
