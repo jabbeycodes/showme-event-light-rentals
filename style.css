@@ -241,6 +241,10 @@ main > .block:last-of-type { padding-bottom: clamp(var(--s8), 10vw, var(--s11));
 .tile-over h2 { font-size: clamp(2.25rem, 1.4rem + 2.6vw, 3.75rem); max-width: 14ch; }
 .tile-over .eyebrow { margin-bottom: 0; }
 .services > .tile-area { align-content: space-between; }
+.services > .tile-tech { padding: 0; display: grid; }
+.services > .tile-tech::before { z-index: 2; }
+.tile-tech > img { object-position: center 16%; }
+.tile-over-sm { padding: var(--s6) var(--s5); gap: var(--s2); }
 .area-list { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); }
 .area-list li { padding: 6px var(--s3); border: 1px solid var(--line-2); border-radius: 999px; font-size: .8125rem; letter-spacing: .04em; color: var(--ivory); }
 @media (max-width: 1020px) {
@@ -249,6 +253,8 @@ main > .block:last-of-type { padding-bottom: clamp(var(--s8), 10vw, var(--s11));
 }
 @media (max-width: 520px) {
   .services > li:not(.services-lead) { min-height: 0; padding: var(--s7) var(--s4) var(--s4); }
+  .services > li.tile-tech { padding: 0; min-height: 340px; }
+  .tile-over-sm { padding: var(--s5) var(--s4); }
   .services-lead { min-height: 340px; }
   .tile-k { font-size: 1.375rem; }
   .tile-v { font-size: .875rem; }
