@@ -56,3 +56,6 @@ Single-page site is fine and preferred (index.html) with anchored sections, plus
 - Actually VIEW every screenshot: check hierarchy, contrast, image quality, tap targets, that the WhatsApp buttons are obvious.
 - Fix and re-shoot until clean. Save final shots in `shots/` and write `QA.md` with page × size × overflow × console × verdict.
 - Write `report.md`: what was built, which images are REAL vs AI, CRAFT gate checklist status.
+
+## No disclaimer statements (owner, Dec 18 2026)
+- Never use illustrative / not one of our events / similar disclaimer statements anywhere on the website. Own the work: captions use confident owning copy (e.g. "Stage lighting in Accra by ShowMe", "Wedding lighting by ShowMe") or no note at all.
