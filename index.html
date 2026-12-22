@@ -64,9 +64,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=21">
+<link rel="stylesheet" href="style.css?v=30">
+<link rel="stylesheet" href="booking.css?v=1">
 <script>document.documentElement.classList.add("js");if((navigator.connection&&navigator.connection.saveData)){document.documentElement.classList.add("calm")}</script>
 <script src="app.js?v=17" defer></script>
+<script src="quote.js?v=1" defer></script>
 <script type="text/javascript">(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window, document, "clarity", "script", "zv62uamwfs");</script></head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -80,6 +82,7 @@
     <nav class="nav" aria-label="Sections">
       <ul>
         <li><a href="#gear">Gear</a></li>
+        <li><a href="#packages">Packages</a></li>
         <li><a href="rates.html">Rates</a></li>
         <li><a href="#events">Events</a></li>
         <li><a href="#partners">Partners</a></li>
@@ -132,13 +135,13 @@
   </section>
 
   <div class="proof-strip" aria-label="ShowMe Event Light Rentals at a glance">
-    <div class="wrap proof-inner"><span>La, Accra</span><span class="proof-dot" aria-hidden="true">·</span><span>Delivery, setup and technician included</span><span class="proof-dot" aria-hidden="true">·</span><span>Weddings, church programs, concerts, parties, corporate</span></div>
+    <div class="wrap proof-inner"><span>La, Accra</span><span class="proof-dot" aria-hidden="true">·</span><span>Setup and a technician with every booking</span><span class="proof-dot" aria-hidden="true">·</span><span>Weddings, church programs, concerts, parties, corporate</span></div>
   </div>
 
   <!-- EVERY BOOKING (services + areas bento) -->
   <section class="block block-first" id="included" aria-labelledby="included-title">
     <div class="wrap">
-      <ul class="bento services" aria-label="What every booking includes">
+      <ul class="bento services" aria-label="What happens on every booking">
         <li class="tile tile-photo services-lead reveal">
           <img src="assets/img/stage-beams-1024.webp"
                srcset="assets/img/stage-beams-640.webp 640w, assets/img/stage-beams-1024.webp 1024w, assets/img/stage-beams-1600.webp 1600w"
@@ -146,12 +149,12 @@
                width="1600" height="1067" loading="lazy" decoding="async"
                alt="Moving head beams cutting through haze over a stage, with colour wash below.">
           <div class="tile-over">
-            <p class="eyebrow">Every booking includes</p>
+            <p class="eyebrow">On every booking</p>
             <h2 id="included-title">We bring it. We set it up. We run it.</h2>
             <p class="tile-note">Full stage rig, delivered, set up and run by our technician.</p>
           </div>
         </li>
-        <li class="tile reveal" style="--d:1"><span class="tile-k">Delivery</span><span class="tile-v">We bring it to your venue</span></li>
+        <li class="tile reveal" style="--d:1"><span class="tile-k">Delivery</span><span class="tile-v">We bring it to your venue. The fee depends on the distance from La</span></li>
         <li class="tile reveal" style="--d:2"><span class="tile-k">Setup</span><span class="tile-v">Professional setup at your venue</span></li>
         <li class="tile tile-photo tile-tech reveal" style="--d:3">
           <img src="assets/img/technician-640.webp"
@@ -202,6 +205,10 @@
         <li class="gear-card g-strobe reveal" style="--d:1">
           <img src="assets/img/gear-strobe.webp?v=4" width="900" height="507" loading="lazy" decoding="async" alt="LED strobe panel with a bright strip across the middle.">
           <div class="gear-body"><span class="gear-qty">960 LED</span><h3>Strobe light</h3><p>Hard white flash for the dance floor and the big moments.</p><a class="gear-check" href="https://wa.me/233542087876?text=Hello%20ShowMe%20Event%20Light%20Rentals%2C%20I%20want%20to%20check%20my%20date%20for%20Strobe%20light.%0AEvent%20date%3A%20%0AVenue%3A%20%0AEvent%20type%3A%20" target="_blank" rel="noopener">Check this gear for my date <span aria-hidden="true">→</span></a></div>
+        </li>
+        <li class="gear-card g-strobewall reveal" style="--d:1">
+          <img src="assets/img/gear-strobe.webp?v=4" width="900" height="507" loading="lazy" decoding="async" alt="LED strobe panel, the light the strobe wall is built from.">
+          <div class="gear-body"><span class="gear-qty">Full wall</span><h3>Strobe wall</h3><p>Strobe panels rigged together as one wall behind the DJ or the stage.</p><a class="gear-check" href="https://wa.me/233542087876?text=Hello%20ShowMe%20Event%20Light%20Rentals%2C%20I%20want%20to%20check%20my%20date%20for%20Strobe%20wall.%0AEvent%20date%3A%20%0AVenue%3A%20%0AEvent%20type%3A%20" target="_blank" rel="noopener">Check this gear for my date <span aria-hidden="true">→</span></a></div>
         </li>
         <li class="gear-card g-mirror reveal" style="--d:2">
           <img src="assets/img/gear-mirror.webp?v=4" width="900" height="822" loading="lazy" decoding="async" alt="Mirror ball hanging from its motor mount.">
@@ -269,6 +276,43 @@
     </div>
   </section>
 
+  <!-- PACKAGES -->
+  <section class="block" id="packages" aria-labelledby="packages-title">
+    <div class="wrap">
+      <div class="section-head split">
+        <div>
+          <p class="eyebrow reveal">Packages</p>
+          <h2 id="packages-title" class="reveal" style="--d:1">Three rigs, ready to book.</h2>
+        </div>
+        <p class="section-lead reveal" style="--d:2">Pick the one closest to your event. We adjust it once we know the hall and the programme.</p>
+      </div>
+      <ul class="bento packages">
+        <li class="package reveal" style="--d:0">
+          <h3>Glow</h3>
+          <p class="package-who">Dinners, birthdays and small church events, up to 100 guests</p>
+          <p class="package-price"><span>From</span> GH₵900</p>
+          <ul class="package-items"><li>8 LED PAR lights</li><li>COB spotlight</li><li>Mirror ball</li><li>T stand</li></ul>
+          <a class="btn btn-ghost" href="#quote" data-package="Glow">Get a quote for Glow</a>
+        </li>
+        <li class="package reveal" style="--d:1">
+          <h3>Celebration</h3>
+          <p class="package-who">Weddings, parties and send-offs, 100 to 300 guests</p>
+          <p class="package-price"><span>From</span> GH₵2,500</p>
+          <ul class="package-items"><li>12 LED PAR lights</li><li>4 Beam 295 moving heads</li><li>2 T stands</li><li>COB spotlight</li><li>Mirror ball</li><li>Fog machine</li><li>DMX controller</li></ul>
+          <a class="btn btn-ghost" href="#quote" data-package="Celebration">Get a quote for Celebration</a>
+        </li>
+        <li class="package reveal" style="--d:2">
+          <h3>Stage</h3>
+          <p class="package-who">Concerts, church conventions and corporate shows</p>
+          <p class="package-price"><span>From</span> GH₵4,900</p>
+          <ul class="package-items"><li>Goal post truss, 8m wide</li><li>8 Beam 295 moving heads</li><li>16 LED PAR lights</li><li>2 strobe lights</li><li>2 COB spotlights</li><li>Smoke machine</li><li>DMX controller</li></ul>
+          <a class="btn btn-ghost" href="#quote" data-package="Stage">Get a quote for Stage</a>
+        </li>
+      </ul>
+      <p class="package-note reveal">Every package includes setup, the full cable set and a technician who runs the lights, for up to 8 hours. Delivery is added by distance from La, and longer nights are quoted before you book.</p>
+    </div>
+  </section>
+
   <!-- RATES -->
   <section class="block" id="rates" aria-labelledby="rates-title">
     <div class="wrap">
@@ -277,7 +321,7 @@
           <p class="eyebrow reveal">Rates</p>
           <h2 id="rates-title" class="reveal" style="--d:1">What it costs.</h2>
         </div>
-        <p class="section-lead reveal" style="--d:2">Per event, in plain cedis. Your final quote is confirmed on WhatsApp once we know your venue and your date.</p>
+        <p class="section-lead reveal" style="--d:2">Booking by the piece? These are our rates per event, up to 8 hours, in plain cedis. Your final quote is confirmed on WhatsApp once we know your venue and your date.</p>
       </div>
       <div class="price-rows reveal">
         <div class="price-row"><span class="p-name">LED PAR light</span><span class="p-val">GH₵50 each</span></div>
@@ -291,10 +335,10 @@
         <div class="price-row"><span class="p-name">Strobe light</span><span class="p-val">GH₵180</span></div>
         <div class="price-row"><span class="p-name">Goal post truss</span><span class="p-val">GH₵1,000</span></div>
         <div class="price-row"><span class="p-name">Strobe wall</span><span class="p-val">GH₵1,800</span></div>
-        <div class="price-row"><span class="p-name">Setup and delivery<span>Depends on how much equipment you book and where your venue is</span></span><span class="p-val">Quoted per booking</span></div>
+        <div class="price-row"><span class="p-name">Setup and delivery<span>Setup is already in the package prices. By the piece, it depends on how much gear you book. Delivery depends on your venue</span></span><span class="p-val">Quoted per booking</span></div>
       </div>
       <div class="section-cta reveal">
-        <p>LED screen pricing and transport are on the rates page.</p>
+        <p>The rates page also has the LED screen, delivery and our booking terms.</p>
         <a class="btn btn-ghost" href="rates.html">See all rates</a>
       </div>
     </div>
@@ -363,7 +407,7 @@
       <h2 id="booking-title" class="reveal" style="--d:1">Three steps. All on WhatsApp.</h2>
       <ol class="bento steps">
         <li class="step reveal" style="--d:0"><span class="step-n">1</span><h3>WhatsApp us</h3><p>Send the date, the venue and the kind of event. Photos of the hall help.</p></li>
-        <li class="step reveal" style="--d:1"><span class="step-n">2</span><h3>We confirm date and gear</h3><p>We check what is free on your date, agree the gear with you and send your quote.</p></li>
+        <li class="step reveal" style="--d:1"><span class="step-n">2</span><h3>We confirm date and gear</h3><p>We check what is free on your date, agree the gear with you and send your quote. Your deposit holds the date.</p></li>
         <li class="step reveal" style="--d:2"><span class="step-n">3</span><h3>We deliver, set up and run it</h3><p>We bring the gear to your venue, set it all up, and our technician runs the lights for your event.</p></li>
       </ol>
       <div class="section-cta reveal">
@@ -373,6 +417,34 @@
           <span>Check my date on WhatsApp</span>
         </a>
       </div>
+    </div>
+  </section>
+
+  <!-- QUOTE FORM -->
+  <section class="block" id="quote" aria-labelledby="quote-title">
+    <div class="wrap quote-wrap">
+      <div>
+        <p class="eyebrow reveal">Get a quote</p>
+        <h2 id="quote-title" class="reveal" style="--d:1">Tell us about your event.</h2>
+        <p class="section-lead reveal" style="--d:2">Fill this in and WhatsApp opens with your details already written. Press send there and we reply with the gear and the price.</p>
+      </div>
+      <form class="quote-form reveal" id="quote-form" action="/api/quote" method="post" novalidate>
+        <div class="field"><label for="q-name">Your name</label><input id="q-name" name="name" type="text" autocomplete="name" maxlength="80" required></div>
+        <div class="field"><label for="q-phone">WhatsApp number</label><input id="q-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" placeholder="024 000 0000" required></div>
+        <div class="field"><label for="q-date">Event date</label><input id="q-date" name="date" type="date" required></div>
+        <div class="field"><label for="q-venue">Venue or area</label><input id="q-venue" name="venue" type="text" maxlength="120" placeholder="Hall name, or East Legon" required></div>
+        <div class="field"><label for="q-type">Event type</label><select id="q-type" name="event_type" required><option value="">Choose one</option><option>Wedding</option><option>Party</option><option>Concert</option><option>Church program</option><option>Corporate event</option><option>Other</option></select></div>
+        <div class="field"><label for="q-guests">Guests</label><select id="q-guests" name="guests" required><option value="">Choose one</option><option>Up to 100</option><option>100 to 300</option><option>300 to 600</option><option>More than 600</option></select></div>
+        <div class="field field-wide"><label for="q-package">Package</label><select id="q-package" name="package"><option>Not sure yet</option><option>Glow</option><option>Celebration</option><option>Stage</option><option>By the piece</option></select></div>
+        <div class="field-trap" aria-hidden="true"><label for="q-website">Leave this empty</label><input id="q-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+        <p class="form-error field-wide" id="quote-error" role="alert" hidden></p>
+        <button class="btn btn-wa btn-lg field-wide" type="submit">
+          <svg class="wa-ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#wa"/></svg>
+          <span>Send on WhatsApp</span>
+        </button>
+        <p class="form-small field-wide">We keep these details only to answer your enquiry.</p>
+        <p class="form-done field-wide" id="quote-done" role="status" hidden>Your message is ready. <a id="quote-link" href="https://wa.me/233542087876" target="_blank" rel="noopener">Open WhatsApp</a> and press send.</p>
+      </form>
     </div>
   </section>
 
@@ -390,7 +462,7 @@
         </details>
         <details class="reveal" name="faq">
           <summary>What is included when I book?</summary>
-          <p>Delivery to your venue, professional setup and an onsite technician who runs the lights for your event. You do not need to find anyone to operate the gear.</p>
+          <p>We deliver, set up and run the lights on every booking, so you do not need to find anyone to operate the gear. Package prices already cover setup, cables and the technician. Delivery depends on how far your venue is from La. If you book by the piece, setup is on your quote too, based on how much gear you take.</p>
         </details>
         <details class="reveal" name="faq">
           <summary>How far ahead should I book?</summary>
@@ -402,7 +474,11 @@
         </details>
         <details class="reveal" name="faq">
           <summary>Do you take a deposit?</summary>
-          <p>Deposit and payment terms are agreed with you on WhatsApp when we confirm your date and gear. Ask us and we will explain them plainly.</p>
+          <p>Yes. 50% holds your date and the balance is due 48 hours before the event. We only block the date once the deposit is in.</p>
+        </details>
+        <details class="reveal" name="faq">
+          <summary>What if I need to cancel or move my date?</summary>
+          <p>Cancel 14 days or more before the event and we refund your deposit, less a small fee stated on your quote. Closer than that, we keep the deposit, or move it once to a new date within 90 days. The full terms are on the <a href="rates.html#terms">rates page</a>.</p>
         </details>
       </div>
     </div>
@@ -429,7 +505,7 @@
           <span>Check my date on WhatsApp</span>
         </a>
         <ol class="final-steps"><li><span>1</span>Send date and venue</li><li><span>2</span>We confirm gear and quote</li><li><span>3</span>We deliver, set up and run it</li></ol>
-        <p class="final-call"><span>Prefer to call?</span> <a href="tel:0246004964">024 600 4964</a></p>
+        <p class="final-call"><span>WhatsApp messages:</span> <a href="https://wa.me/233542087876" target="_blank" rel="noopener">054 208 7876</a> <span aria-hidden="true">·</span> <span>Phone calls:</span> <a href="tel:0246004964">024 600 4964</a></p>
       </div>
     </div>
   </section>
@@ -443,8 +519,8 @@
       <p>Event Light Rentals<br>La, Accra, Ghana</p>
     </div>
     <div>
-      <p class="footer-h">Call</p>
-      <p><a href="tel:0246004964">024 600 4964</a></p>
+      <p class="footer-h">Phone</p>
+      <p>Calls: <a href="tel:0246004964">024 600 4964</a><br>WhatsApp: <a href="https://wa.me/233542087876" target="_blank" rel="noopener">054 208 7876</a></p>
     </div>
     <div>
       <p class="footer-h">Book</p>

@@ -25,7 +25,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=21">
+<link rel="stylesheet" href="style.css?v=30">
+<link rel="stylesheet" href="booking.css?v=1">
 <script>document.documentElement.classList.add("js");if((navigator.connection&&navigator.connection.saveData)){document.documentElement.classList.add("calm")}</script>
 <script src="app.js?v=17" defer></script>
 <script type="application/ld+json">
@@ -58,6 +59,7 @@
     <nav class="nav" aria-label="Sections">
       <ul>
         <li><a href="index.html#gear">Gear</a></li>
+        <li><a href="index.html#packages">Packages</a></li>
         <li><a href="rates.html" aria-current="page">Rates</a></li>
         <li><a href="index.html#events">Events</a></li>
         <li><a href="index.html#partners">Partners</a></li>
@@ -79,11 +81,20 @@
     <div class="page-head" id="top">
       <p class="eyebrow reveal">Rates</p>
       <h1 class="reveal" style="--d:1">Light rental prices in Accra</h1>
-      <p class="page-intro reveal" style="--d:2">Our rates, per event, in plain cedis. Your final quote is confirmed on WhatsApp once we know your venue and your date, because transport and setup depend on the event. Every booking includes professional setup and an onsite technician who runs the lights.</p>
+      <p class="page-intro reveal" style="--d:2">Our rates, per event of up to 8 hours, in plain cedis. We deliver, set up and run the lights on every booking. Packages already include setup and the technician. Your final quote is confirmed on WhatsApp once we know your venue and your date.</p>
     </div>
 
     <div class="article-panel reveal">
       <div class="article-body">
+        <h2>Packages</h2>
+        <table class="rates-table">
+          <tr><th>Package</th><th class="r">Rate</th></tr>
+          <tr><td class="item">Glow<span class="note">8 LED PAR lights, COB spotlight, mirror ball, T stand</span></td><td class="price r"><span class="each">from</span> GH₵900</td></tr>
+          <tr><td class="item">Celebration<span class="note">12 LED PAR lights, 4 Beam 295 moving heads, 2 T stands, COB spotlight, mirror ball, fog machine, DMX controller</span></td><td class="price r"><span class="each">from</span> GH₵2,500</td></tr>
+          <tr><td class="item">Stage<span class="note">Goal post truss, 8m wide, 8 Beam 295 moving heads, 16 LED PAR lights, 2 strobe lights, 2 COB spotlights, smoke machine, DMX controller</span></td><td class="price r"><span class="each">from</span> GH₵4,900</td></tr>
+        </table>
+        <p>Setup, cables and a technician are included, for up to 8 hours. Delivery is added.</p>
+
         <h2>Lighting</h2>
         <table class="rates-table">
           <tr><th>Equipment</th><th class="r">Rate</th></tr>
@@ -99,7 +110,7 @@
           <tr><td class="item">Fog machine</td><td class="price r">GH₵150</td></tr>
           <tr><td class="item">Smoke machine</td><td class="price r">GH₵150</td></tr>
           <tr><td class="item">COB spotlight<span class="note">With barn doors</span></td><td class="price r">GH₵100</td></tr>
-          <tr><td class="item">Strobe<span class="note">960-LED</span></td><td class="price r">GH₵180</td></tr>
+          <tr><td class="item">Strobe light<span class="note">960-LED</span></td><td class="price r">GH₵180</td></tr>
         </table>
 
         <h2>Rig and larger setups</h2>
@@ -110,11 +121,13 @@
           <tr><td class="item">Strobe wall<span class="note">Full strobe wall together</span></td><td class="price r">GH₵1,800</td></tr>
         </table>
 
-        <h2>Transport and setup</h2>
+        <h2>Delivery and setup</h2>
         <table class="rates-table">
           <tr><th>Service</th><th class="r">Rate</th></tr>
-          <tr><td class="item">Transport<span class="note">Depends on your venue and how much equipment we bring. Quoted with your booking.</span></td><td class="price r">Per event</td></tr>
-          <tr><td class="item">Setup fee<span class="note">Depends on how much equipment you book. Quoted with your booking.</span></td><td class="price r">Per event</td></tr>
+          <tr><td class="item">Delivery<span class="note">Depends on how far your venue is from La and how much equipment we bring.</span></td><td class="price r">On your quote</td></tr>
+          <tr><td class="item">Setup, with a package<span class="note">The technician and the cable set are covered too.</span></td><td class="price r">Included</td></tr>
+          <tr><td class="item">Setup, by the piece<span class="note">Depends on how much equipment you book.</span></td><td class="price r">On your quote</td></tr>
+          <tr><td class="item">After 8 hours<span class="note">Tell us your finish time and we price the extra hours before you book.</span></td><td class="price r">On your quote</td></tr>
         </table>
 
         <div class="rates-note">
@@ -122,6 +135,14 @@
           <p>PowerCon connectors and the full cable set are included with every booking, not rented separately. The rig arrives complete and ready to run.</p>
           <p>The LED screen is priced by size. Send us your event on WhatsApp and we will quote it together with the lights.</p>
         </div>
+
+        <h2 id="terms">Booking terms</h2>
+        <dl class="terms">
+          <div><dt>Deposit</dt><dd>Pay 50% to hold your date. We only block the date once the deposit is in.</dd></div>
+          <div><dt>Balance</dt><dd>The rest is due 48 hours before your event.</dd></div>
+          <div><dt>Cancelling</dt><dd>Cancel 14 days or more before the event and we refund your deposit, less a small fee stated on your quote. Closer than that, we keep the deposit, or move it once to a new date within 90 days.</dd></div>
+          <div><dt>Damage</dt><dd>Our technician stays with the gear. If guests, rain or the venue's power damage it after our technician has warned you, the repair is on your bill.</dd></div>
+        </dl>
 
         <h2>Book your date</h2>
         <p>Send us the date, the venue and the kind of event, and we will confirm your quote and your date.</p>
@@ -131,7 +152,7 @@
             <span>Get your quote on WhatsApp</span>
           </a>
         </p>
-        <p>Prefer to call? <a href="tel:0246004964">024 600 4964</a></p>
+        <p>WhatsApp messages: <a href="https://wa.me/233542087876" target="_blank" rel="noopener">054 208 7876</a> · Phone calls: <a href="tel:0246004964">024 600 4964</a></p>
         <p><strong>Planning your event?</strong> Read next: <a class="text-link" href="event-lighting-rental-accra.html">Event lighting rental in Accra, what to know before you book</a></p>
       </div>
     </div>
@@ -148,8 +169,8 @@
       <p>Event Light Rentals<br>La, Accra, Ghana</p>
     </div>
     <div>
-      <p class="footer-h">Call</p>
-      <p><a href="tel:0246004964">024 600 4964</a></p>
+      <p class="footer-h">Phone</p>
+      <p>Calls: <a href="tel:0246004964">024 600 4964</a><br>WhatsApp: <a href="https://wa.me/233542087876" target="_blank" rel="noopener">054 208 7876</a></p>
     </div>
     <div>
       <p class="footer-h">Book</p>
