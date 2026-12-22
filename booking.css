@@ -15,6 +15,7 @@
 .package h3 { font: 400 clamp(1.75rem, 1.4rem + 1vw, 2.25rem)/1 var(--display); text-transform: uppercase; letter-spacing: .02em; }
 .package-who { color: var(--ivory-2); font-size: .9375rem; line-height: 1.5; }
 .package-price { font: 400 clamp(2.25rem, 1.6rem + 1.8vw, 3.25rem)/1 var(--display); letter-spacing: .02em; }
+.package-price span { font: 500 1rem/1 var(--body); letter-spacing: 0; color: var(--ivory-2); }
 .package-items { flex: 1; border-top: 1px solid var(--line); }
 .package-items li { padding: 10px 0; border-bottom: 1px solid var(--line); font-size: .9688rem; line-height: 1.4; }
 .package .btn { width: 100%; }
