@@ -641,3 +641,14 @@ figcaption { font-size: .8125rem; color: var(--ivory-3); padding-inline: var(--s
   .spot-beam { transition: none; }
 }
 @media (max-width: 640px) { .beam-fixture::before { opacity: 0; } .beam-fixture.on::before { opacity: .55; } }
+/* Design upgrade Dec 19: CTA/proof/gear-check/final-steps */
+.hero-micro{flex-basis:100%;color:var(--ivory-2);font-size:.95rem;margin:0}
+.proof-strip{border-block:1px solid var(--line);background:var(--surface)}
+.proof-inner{display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:center;text-align:center;padding-block:14px;color:var(--ivory-2);font-size:.95rem;font-weight:500}
+.proof-dot{color:var(--magenta-hi)}
+.gear-check{display:inline-flex;align-items:center;min-height:44px;margin-top:6px;color:var(--magenta-hi);font-weight:600;text-decoration:none}
+.gear-check:hover,.gear-check:focus-visible{text-decoration:underline;text-underline-offset:4px}
+.final-steps{list-style:none;display:flex;flex-wrap:wrap;gap:10px 22px;justify-content:center;padding:0;margin:0;color:var(--ivory-2);font-weight:500}
+.final-steps li{display:flex;align-items:center;gap:8px}
+.final-steps span{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--magenta);color:#fff;font-size:.85rem;font-weight:700}
+@media(max-width:640px){.proof-inner{justify-content:flex-start;text-align:left}.proof-dot{display:none}.proof-inner span{flex-basis:100%}.final-steps{flex-direction:column;align-items:center}}
