@@ -636,3 +636,20 @@ html:not(.js) :is(.rig-sum, .rig-stage, .rig-stage canvas) { display: none; }
 .site-footer > nav h2 { font: 600 .9375rem/1.3 var(--body); letter-spacing: 0; text-transform: none; color: var(--ivory-2); }
 .site-footer > nav ul { display: flex; flex-wrap: wrap; gap: 0 var(--s5); }
 .rates-note p + h3 { margin-top: var(--s5); }
+
+/* Shared navigation sections: compact and scannable within the existing scrollable drawer. */
+.menu .menu-group-heading {
+  margin: 1.5rem 0 .45rem;
+  color: var(--ivory-2);
+  font: 700 .78rem/1.4 var(--body);
+  text-transform: uppercase;
+  letter-spacing: .11em;
+}
+.menu nav li a {
+  min-height: 48px;
+  padding-block: .55rem;
+  font: 600 1rem/1.35 var(--body);
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: normal;
+}
