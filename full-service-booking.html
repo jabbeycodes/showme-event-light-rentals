@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en-GH"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Book Full-Service Lighting in Accra | ShowMe Event Light Rentals</title>
-<meta name="description" content="Book a full-service lighting package in Accra. We deliver, set up, run the lights and dismantle. No ID intake. 50% non-refundable deposit secures your date, balance on event day. Most dates book out early. Check your date now before another event takes it.">
+<meta name="description" content="Book a full-service lighting package in Accra. We deliver, set up, run the lights and dismantle. No ID intake. 50% non-refundable deposit secures your date, balance on event day. Availability varies by date and equipment. Ask us to check your event date and confirm availability.">
 <link rel="canonical" href="https://rentals.showmeworld.app/full-service-booking">
 <meta property="og:title" content="Book Full-Service Lighting | ShowMe Event Light Rentals">
 <meta property="og:description" content="We bring the lights, set up, run them and dismantle. No ID intake. Clear package price and deposit.">
@@ -210,7 +210,7 @@ button[type=submit]:disabled{opacity:.55;cursor:default}
   .stickybar .sb-total{min-width:0}
   .stickybar .sb-total b{display:block;font:400 1.25rem/1.15 var(--display);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
   .stickybar .sb-total span{display:block;margin-top:2px;color:var(--ivory-2);font-size:.8125rem;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .stickybar button[type=submit]{width:auto;min-height:52px;margin:0;padding:0 20px;font-size:1rem}
+  .stickybar button{width:auto;min-height:52px;margin:0;padding:0 20px;font-size:1rem}
 }
 @media(max-width:350px){
   .process li{padding-inline:12px}
@@ -220,11 +220,15 @@ button[type=submit]:disabled{opacity:.55;cursor:default}
   .dt-ico{display:none}
   .stickybar{gap:10px;padding-inline:14px}
   .stickybar .sb-total b{font-size:1.125rem}
-  .stickybar button[type=submit]{padding:0 14px;font-size:.9375rem}
+  .stickybar button{padding:0 14px;font-size:.9375rem}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* Booking request actions; no external styling dependency. */
+.copy-phone{display:block;margin:8px 0 0;min-height:44px;border:1px solid var(--line-2);border-radius:8px;color:var(--gel);background:var(--inset);padding:8px 14px;font:600 14px/1.3 var(--body);cursor:pointer}
+#cue4{scroll-margin-top:24px}
+.stickybar button#submitBtnSticky{border:0;border-radius:999px;background:var(--magenta);color:#fff;font:650 .9375rem/1.2 var(--body);width:auto;min-height:52px;padding:0 20px;cursor:pointer}
 </style><link rel="stylesheet" href="/form-theme.css?v=1">
-</head><body><main>
+<script src="/conversion-events.js?v=1" defer></script></head><body><main>
 <header class="brand">
 <a href="/" aria-label="ShowMe Event Light Rentals home"><img src="assets/logo-dark-512.png" alt="" width="40" height="40"><span><b>Show<span>Me</span></b><small>Event Light Rentals</small></span></a>
 <span class="where">Accra, Ghana</span>
@@ -236,13 +240,13 @@ button[type=submit]:disabled{opacity:.55;cursor:default}
 </picture></div>
 <div class="intro">
 <div>
-<h1>Book your <span>date.</span></h1>
+<h1>Request your <span>date.</span></h1>
 <p class="lead">Full-service lighting: we deliver, set up, run the lights and dismantle after. <strong>No Ghana Card, selfie or guarantor</strong> for <span class="nw">full-service</span> bookings.</p>
 </div>
 <div class="dates">
 <p class="dates-label">Availability</p>
-<p><strong>Most dates book out early.</strong> Check your date now before another event takes it.</p>
-<p>Sending this form does not hold your date. It is secured only when the 50% non-refundable deposit is paid.</p>
+<p><strong>Check availability first.</strong> Send us your date, venue and package. We will review your request before confirming.</p>
+<p>Sending this form does not hold your date. After we confirm availability, the 50% non-refundable deposit secures it.</p><p><a href="/packages">Compare all packages</a> · <a href="/pickup">Collect equipment yourself?</a></p>
 </div>
 </div>
 
@@ -322,14 +326,14 @@ button[type=submit]:disabled{opacity:.55;cursor:default}
 <div class="w2"><label for="name">Your full name</label><input id="name" maxlength="80" autocomplete="name" required></div>
 <div class="w2"><label for="email">Email address</label><input id="email" type="email" inputmode="email" maxlength="160" autocomplete="email" required placeholder="ama@gmail.com"></div>
 <div class="w2"><label for="phone">Phone number</label><input id="phone" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" required placeholder="024 000 0000"></div>
-<div class="w2"><label for="whatsapp">WhatsApp number</label><input id="whatsapp" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" required placeholder="024 000 0000"></div>
+<div class="w2"><label for="whatsapp">WhatsApp number</label><input id="whatsapp" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" required placeholder="024 000 0000"><button type="button" id="copyPhone" class="copy-phone">Use my phone number</button></div>
 <div class="w4"><label for="notes">Anything else we should know?</label>
 <textarea id="notes" maxlength="800" placeholder="Colours, stage size, power at venue, extra gear, LED screen, generator..."></textarea></div>
 </div>
 </section>
 
 <section class="part" aria-labelledby="cue4">
-<div class="part-head"><h2 id="cue4">Price &amp; confirm</h2></div>
+<div class="part-head"><h2 id="cue4" tabindex="-1">Review price &amp; send request</h2></div>
 <div class="close">
 <div class="summary" id="summary" aria-live="polite"></div>
 <div>
@@ -345,7 +349,7 @@ button[type=submit]:disabled{opacity:.55;cursor:default}
 
 <div class="stickybar">
 <div class="sb-total"><b id="sbTotal">Choose a package</b><span id="sbSub">50% deposit secures the date</span></div>
-<button id="submitBtnSticky" type="submit">Send request</button>
+<button id="submitBtnSticky" type="button">Continue</button>
 </div>
 </form>
 </main>
@@ -461,8 +465,15 @@ $("startDate").min=today;$("endDate").min=today;
 const q=new URLSearchParams(location.search).get("package");
 const qp=PACKAGES.find(p=>p.id===q);
 if(qp){$("cat").value=qp.cat;populate(qp.id)}else populate();
+/* Review first. The sticky button never sends data. */
+$("copyPhone").onclick=()=>{if(!$("phone").value.trim()){$("phone").focus();return} $("whatsapp").value=$("phone").value.trim();$("whatsapp").focus()};
+const firstMissing=()=>[...$("bookForm").querySelectorAll("[required]")].find(el=>!el.disabled && !el.closest("[hidden]") && !el.checkValidity());
+function revealMissing(el){el.scrollIntoView({block:"center"});el.focus({preventScroll:true});el.reportValidity()}
+$("submitBtnSticky").onclick=()=>{const bad=firstMissing();if(bad)return revealMissing(bad);$("cue4").focus({preventScroll:true});$("cue4").scrollIntoView({block:"start"})};
 $("bookForm").onsubmit=async e=>{
  e.preventDefault();
+ if($("submitBtn").disabled)return;
+ const bad=firstMissing();if(bad)return revealMissing(bad);
  const msg=$("msg"),btns=[$("submitBtn"),$("submitBtnSticky")];msg.className="msg";msg.textContent="";
  const fail=t=>{msg.className="msg err";msg.textContent=t;msg.scrollIntoView({block:"center"})};
  if(!$("agree").checked)return fail("Please tick the deposit box so we know you understand the terms.");
@@ -477,9 +488,9 @@ $("bookForm").onsubmit=async e=>{
   const j=await r.json().catch(()=>({}));
   if(!r.ok||!j.ok)throw new Error(j.error||"Something went wrong. Please try again or chat on WhatsApp.");
   msg.className="msg ok";
-  msg.innerHTML=`<b>Booking request received.</b><br>Your booking code is <b>${j.code}</b>.<br>${j.total?`Package total ${fmt(j.total)}. Deposit ${fmt(j.deposit)}, balance ${fmt(j.balance)} on event day.<br>`:"We will confirm your custom price before any deposit.<br>"}We emailed you and will confirm availability on WhatsApp/email. Please keep your code.`;
+  msg.innerHTML=`<b>Booking request received.</b><br>Your booking code is <b>${j.code}</b>.<br>${j.total?`Package total ${fmt(j.total)}. Deposit ${fmt(j.deposit)}, balance ${fmt(j.balance)} on event day.<br>`:"We will confirm your custom price before any deposit.<br>"}A request is not a confirmed booking. Keep your code and look for the confirmation by WhatsApp or email. If you do not see an email, check spam or contact us before paying.`;
   $("submitBtn").textContent="Request sent";$("submitBtnSticky").textContent="Sent";msg.scrollIntoView({block:"center"});
- }catch(err){btns.forEach(b=>b.disabled=false);$("submitBtn").textContent="Send booking request";$("submitBtnSticky").textContent="Send request";fail(err.message)}
+ }catch(err){btns.forEach(b=>b.disabled=false);$("submitBtn").textContent="Send booking request";$("submitBtnSticky").textContent="Continue";fail(err.message)}
 };
 </script>
 </body></html>

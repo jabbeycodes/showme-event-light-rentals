@@ -4,11 +4,7 @@
   const $$ = (s, p = document) => [...p.querySelectorAll(s)];
   const money = (n) => "GH₵" + Math.round(Number(n) || 0).toLocaleString("en-GH");
   const num = (el) => Math.max(0, Number(el?.value) || 0);
-  const track = (name, detail = {}) => {
-    window.dataLayer = window.dataLayer || [];
-    window.dataLayer.push({ event: name, ...detail });
-    try { window.clarity && window.clarity("event", name); } catch (e) {}
-  };
+  const track = (name) => { try { window.showmeTrack?.(name); } catch (_) {} };
   const wa = (text) => "https://wa.me/233542087876?text=" + encodeURIComponent(text);
 
   /* Wedding budget calculator */
