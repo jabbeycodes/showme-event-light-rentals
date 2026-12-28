@@ -35,9 +35,9 @@ const definitions = {
   vendorWelcome:{
     subject:'Welcome to the ShowMe Vendor Circle',
     heading:'Welcome to the Vendor Circle',
-    message:'Your free resources are available. On a different device, use the same WhatsApp number and email address you registered with to unlock them. You can review the privacy notice or contact the team to update your details.',
+    message:'Your free AI prompt tools and business resources are available. On a different device, use the same WhatsApp number and email address you registered with to unlock them. You can review the privacy notice or contact the team to update your details.',
     rows:d=>lines(['Business',d.businessName],['Category',d.category]),
-    action:['Open vendor resources',origin+'/vendor-resources']
+    action:['Open free AI tools',origin+'/vendor-resources#member-access']
   }
 };
 export function renderFormEmail(kind, data={}) {
