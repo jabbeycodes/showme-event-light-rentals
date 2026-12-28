@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en-GH">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Event Vision | Free Event Layout &amp; Lighting Visualizer in Ghana</title>
+<meta name="description" content="Design an event concept in minutes. Explore wedding layouts, décor and lighting in an interactive 360° preview, free for Ghanaian event planners and vendors.">
+<link rel="canonical" href="https://rentals.showmeworld.app/event-vision">
+<meta name="theme-color" content="#0B0B10"><meta name="robots" content="index,follow">
+<meta property="og:title" content="ShowMe Event Vision — See your event before it happens">
+<meta property="og:description" content="Free interactive event planning studio. Design the layout, compare atmosphere and share your concept.">
+<meta property="og:url" content="https://rentals.showmeworld.app/event-vision"><meta property="og:type" content="website">
+<meta property="og:image" content="https://rentals.showmeworld.app/assets/og-accra-event-vendors-circle.jpg">
+<link rel="icon" href="/favicon.ico" sizes="any"><link rel="stylesheet" href="/style.css?v=52"><link rel="stylesheet" href="/event-vision.css?v=1">
+<script src="/event-vision.js?v=1" defer></script>
+</head>
+<body class="vision">
+<a class="skip" href="#studio">Skip to event studio</a>
+<header class="ev-header"><div class="ev-brand"><a href="/" aria-label="ShowMe Rentals home"><img src="/assets/logo-dark-512.png" alt="ShowMe" width="44" height="44"></a><div><span>SHOWME · FREE EVENT TOOLS</span><strong>EVENT VISION</strong></div></div><nav aria-label="Navigation"><a href="/vendor-resources">Vendor tools</a><a href="/vendors#register">Join the Circle</a></nav></header>
+<main class="ev-main">
+<div class="ev-intro"><div><div class="ev-eyebrow"><span class="live-dot"></span> FREE CONCEPT STUDIO <span class="ev-beta">BETA</span></div><h1>See your event<br><em>before it happens.</em></h1><p>Plan the room, create the atmosphere, and show clients what's possible. Change anything in the scene, instantly.</p></div><div class="ev-intro-side"><span>BUILT FOR GHANA</span><p>Event planners · Decorators · Vendors · Hosts</p><a href="/vendor-resources">Explore more free tools ↗</a></div></div>
+<noscript><p class="ev-warning">Event Vision needs JavaScript to render the interactive scene. Enable JavaScript and reload this page.</p></noscript>
+<div id="studio" class="ev-studio">
+<aside id="ev-settings" class="ev-panel ev-settings" aria-label="Event setup">
+<div class="ev-section-head"><span>01 / DETAILS</span><button class="ev-text-btn" type="button" id="ev-reset">Reset all</button></div>
+<h2>Build your event</h2>
+<label for="ev-event">Event type</label><select id="ev-event"><option value="wedding">Wedding reception</option><option value="engagement">Traditional engagement</option><option value="birthday">Birthday party</option><option value="corporate">Corporate event</option><option value="church">Church programme</option><option value="concert">Concert / performance</option></select>
+<div class="ev-two"><div><label for="ev-guests">Guests</label><input id="ev-guests" type="number" min="20" max="500" value="250" inputmode="numeric"></div><div><label for="ev-venue">Venue</label><select id="ev-venue"><option value="hall">Indoor hall</option><option value="garden">Outdoor garden</option></select></div></div>
+<div class="ev-two"><div><label for="ev-width">Width (m)</label><input id="ev-width" type="number" min="8" max="60" value="26" inputmode="numeric"></div><div><label for="ev-length">Length (m)</label><input id="ev-length" type="number" min="12" max="80" value="34" inputmode="numeric"></div></div>
+<label for="ev-layout">Seating style</label><select id="ev-layout"><option value="banquet">Banquet · round tables</option><option value="theatre">Theatre · chair rows</option><option value="garden">Garden · spaced tables</option></select>
+<div class="ev-two"><div><label for="ev-theme">Décor palette</label><select id="ev-theme"><option value="gold">Ivory &amp; gold</option><option value="rose">Blush &amp; rose</option><option value="green">Sage &amp; cream</option><option value="blue">Royal blue &amp; silver</option><option value="black">Black &amp; gold</option></select></div><div><label for="ev-light">Lighting</label><select id="ev-light"><option value="amber">Warm amber</option><option value="magenta">Magenta</option><option value="violet">Violet</option><option value="blue">Blue</option><option value="white">Soft white</option></select></div></div>
+<fieldset class="ev-switches"><legend>Include in the scene</legend><label><input id="ev-stage" type="checkbox" checked> Stage &amp; focal backdrop</label><label><input id="ev-dance" type="checkbox" checked> Dance floor</label><label><input id="ev-flowers" type="checkbox" checked> Floral styling</label><label><input id="ev-beams" type="checkbox" checked> Moving-head effects</label><label><input id="ev-people" type="checkbox" checked> Show event guests</label></fieldset>
+<label for="ev-budget">Total budget (GH₵, optional)</label><input id="ev-budget" type="number" min="0" max="1000000" step="100" value="" placeholder="e.g. 25000" inputmode="numeric">
+<p class="ev-micro">Use measured venue dimensions for a closer concept. This is not a certified capacity plan.</p>
+<button class="ev-primary" id="ev-fit" type="button">Auto arrange layout <span>↗</span></button><a class="ev-secondary ev-link ev-mobile-preview" href="#ev-viewport">Back to live preview ↑</a>
+</aside>
+<section class="ev-panel ev-canvas-panel" aria-label="Interactive scene">
+<div class="ev-view-head"><div><span class="ev-kicker">02 / YOUR PREVIEW</span><h2 id="ev-scene-title">Wedding reception</h2></div><span id="ev-mode-badge" class="ev-badge">DINNER • NIGHT</span></div>
+<div class="ev-viewport" id="ev-viewport">
+<canvas id="ev-canvas" tabindex="0" aria-label="Conceptual event room preview. Use directional controls, or arrow keys to rotate, and plus or minus to zoom. In floor plan, drag a table to move it.">This browser does not support canvas.</canvas>
+<div class="ev-canvas-hint" id="ev-canvas-hint">Drag to rotate · scroll to zoom</div>
+<div class="ev-orbit" aria-label="Camera controls"><button type="button" id="ev-left" title="Rotate left" aria-label="Rotate left">⟲</button><button type="button" id="ev-right" title="Rotate right" aria-label="Rotate right">⟳</button><button type="button" id="ev-plus" title="Zoom in" aria-label="Zoom in">＋</button><button type="button" id="ev-minus" title="Zoom out" aria-label="Zoom out">−</button><button type="button" id="ev-front" title="Reset camera" aria-label="Reset camera">⌂</button></div>
+<div class="ev-scale" id="ev-scale"></div>
+</div>
+<div class="ev-view-toolbar">
+<div class="ev-segment" aria-label="View mode"><button type="button" id="ev-orbit-view" aria-pressed="true">360° view</button><button type="button" id="ev-plan-view" aria-pressed="false">Floor plan</button></div>
+<a class="ev-text-btn" href="#ev-settings">Customize event ↓</a><div class="ev-ministat"><span id="ev-seats">250 seats</span><span id="ev-tables">25 tables</span></div>
+</div>
+<div class="ev-moments"><div><span class="ev-kicker">03 / EVENT MOMENTS</span><p>See the feel of the day change.</p></div><div class="ev-moment-buttons" aria-label="Event moment"><button data-moment="day" type="button" aria-pressed="false"><span>☀</span> Day setup</button><button data-moment="entrance" type="button" aria-pressed="false"><span>✧</span> Entrance</button><button data-moment="dinner" type="button" aria-pressed="true"><span>◉</span> Dinner</button><button data-moment="dance" type="button" aria-pressed="false"><span>♫</span> Dance party</button></div></div>
+<div class="ev-edit" id="ev-edit" hidden><div><label for="ev-selected">Move a seating group</label><select id="ev-selected"><option value="">Select a group</option></select></div><div class="ev-move-buttons" aria-label="Move selected group"><button data-move="0,-0.5" type="button" aria-label="Move toward stage">↑</button><button data-move="-0.5,0" type="button" aria-label="Move left">←</button><button data-move="0.5,0" type="button" aria-label="Move right">→</button><button data-move="0,0.5" type="button" aria-label="Move toward entrance">↓</button></div><button class="ev-secondary" type="button" id="ev-clear-moves">Reset positions</button></div>
+<p id="ev-layout-warning" class="ev-capacity" role="status"></p>
+</section>
+</div>
+<section class="ev-summary-grid" aria-label="Event concept and next steps">
+<div class="ev-panel ev-summary"><div class="ev-section-head"><span>04 / PLAN SUMMARY</span><span class="ev-badge">INDICATIVE</span></div><h2>Make it happen.</h2><p id="ev-summary-line" class="ev-bodycopy"></p>
+<div class="ev-list" id="ev-checklist"></div><p id="ev-budget-note" class="ev-micro"></p>
+<p class="ev-micro">Lighting estimate uses published rental rates for selected example gear only. Installation, transport, crew, power, venue, décor, catering and availability need separate confirmation.</p><a class="ev-primary ev-link" id="ev-quote" href="/full-service-booking">Request a real lighting quotation ↗</a><a class="ev-secondary ev-link" href="/packages">Compare existing lighting packages</a>
+</div>
+<div class="ev-panel ev-export"><div class="ev-section-head"><span>05 / TAKE IT WITH YOU</span><span class="ev-badge">FREE</span></div><h2>Share the vision.</h2><p>Show the same interactive concept to your client or colleagues. No account needed to preview. Your settings stay in this browser until you explicitly share them. Your event budget is excluded from share links unless you include it.</p>
+<label class="ev-share-budget"><input type="checkbox" id="ev-share-budget"> Include my budget in share links</label><div class="ev-actions"><button class="ev-primary" id="ev-save" type="button">Save on this device</button><button class="ev-secondary" id="ev-load" type="button">Restore saved concept</button><button class="ev-secondary" id="ev-copy" type="button">Copy share link</button><button class="ev-secondary" id="ev-download" type="button">Download concept image</button><button class="ev-secondary" id="ev-print" type="button">Print concept / PDF</button></div>
+<div class="ev-share" id="ev-share" hidden><label for="ev-share-url">Shareable concept link (contains only scene settings)</label><input id="ev-share-url" readonly></div>
+<p id="ev-status" class="ev-status" role="status"></p>
+<div class="ev-callout"><span>FOR EVENT PROFESSIONALS</span><h3>Get connected. Get booked.</h3><p>Join Accra Event Vendors Circle for free business tools and an optional WhatsApp invitation.</p><a href="/vendors#register">Register your business ↗</a></div>
+</div>
+</section>
+<p class="ev-disclaimer">Event Vision is a rule-based design simulator, not an AI-generated photograph. Models, lighting and dimensions are approximate. Always confirm the real venue measurements, regulations, power, rigging and layout with a qualified provider before booking. No personal or client data is required.</p>
+</main>
+<footer class="ev-footer"><a href="/">ShowMe Event Light Rentals</a><span>Made for event professionals in Ghana.</span><a href="/privacy">Privacy</a><a href="/vendor-directory">Vendor directory</a></footer>
+</body>
+</html>
