@@ -1,143 +1,205 @@
-// ShowMe Event Light Rentals · scroll reveals + floating WhatsApp button. No dependencies.
+// ShowMe Event Light Rentals: menu, reveals, booking forms, header lights. No dependencies.
 (() => {
   const root = document.documentElement;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const saveData = !!(navigator.connection && navigator.connection.saveData);
-  if (saveData) root.classList.add("calm");
+  const calm = reduce || !!(navigator.connection && navigator.connection.saveData);
+  const $ = (s, p = document) => p.querySelector(s), $$ = (s, p = document) => [...p.querySelectorAll(s)];
 
-  // Reveal on scroll (IntersectionObserver, no scroll listeners)
-  const reveals = document.querySelectorAll(".reveal");
-  if (reduce || saveData || !("IntersectionObserver" in window)) {
-    reveals.forEach((el) => el.classList.add("is-in"));
-  } else {
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((e) => {
-        if (e.isIntersecting) { e.target.classList.add("is-in"); io.unobserve(e.target); }
-      });
-    }, { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
+  /* Hero video: full truss of lights on display, looping. Poster image stays for
+     reduced-motion, data-saver and no-JS visitors; the file only loads when it will play. */
+  const heroVideo = $("[data-hero-video]");
+  if (heroVideo && !calm) {
+    const portrait = matchMedia("(max-width: 640px)").matches;
+    const src = portrait ? "assets/hero-truss-loop-portrait-v2.mp4" : "assets/hero-truss-loop-v2.mp4";
+    heroVideo.src = src;
+    heroVideo.addEventListener("playing", () => heroVideo.classList.add("is-playing"), { once: true });
+    const play = () => heroVideo.play().catch(() => {});
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting ? play() : heroVideo.pause())).observe(heroVideo);
+    } else play();
+  }
+
+  /* Menu: native modal dialog, so focus, Escape and the inert page come for free */
+  const menu = $("#menu"), open = $(".menu-open");
+  if (menu && open && menu.showModal) {
+    open.addEventListener("click", () => { menu.showModal(); open.setAttribute("aria-expanded", "true"); });
+    menu.addEventListener("close", () => open.setAttribute("aria-expanded", "false"));
+    menu.addEventListener("click", (e) => { if (e.target === menu || e.target.closest("a, .menu-close")) menu.close(); });
+    matchMedia("(min-width: 1121px)").addEventListener("change", (e) => e.matches && menu.open && menu.close());
+  }
+
+  /* Reveals: content is visible without JS */
+  const reveals = $$(".reveal");
+  if (calm || !("IntersectionObserver" in window)) reveals.forEach((el) => el.classList.add("is-in"));
+  else {
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting || e.boundingClientRect.top < 0) { e.target.classList.add("is-in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -8% 0px" });
     reveals.forEach((el) => io.observe(el));
   }
 
-  // Hide the floating WhatsApp button while the hero or the final CTA is on screen
-  // (those already show a big WhatsApp button, so two would compete).
-  const float = document.querySelector(".wa-float");
-  const watch = [document.querySelector(".hero-frame"), document.querySelector(".final-card")].filter(Boolean);
-  if (float && watch.length && "IntersectionObserver" in window) {
-    const visible = new Set();
-    const fio = new IntersectionObserver((entries) => {
-      entries.forEach((e) => (e.isIntersecting ? visible.add(e.target) : visible.delete(e.target)));
-      float.classList.toggle("is-hidden", visible.size > 0);
-    }, { threshold: 0.35 });
-    watch.forEach((el) => fio.observe(el));
-  }
-})();
+  /* Booking details: typed once, reused by every form and by the rig builder on the page */
+  const KEY = "showme-plan";
+  let plan = {};
+  try { plan = JSON.parse(sessionStorage.getItem(KEY)) || {}; } catch (e) {}
+  const nice = (iso) => { if (!iso) return ""; const d = new Date(iso + "T12:00:00"); return isNaN(d) ? iso : d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "long", year: "numeric" }); };
+  window.showmePlan = () => ({ date: nice(plan.date), venue: plan.venue || "", type: plan.type || "" });
+  const now = new Date(), today = new Date(now - now.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+  const fields = $$("[data-field]");
 
-// Scroll light choreography: beam rig, DMX cue fader, spotlights.
-// Decorative only (aria-hidden), off under reduced motion / data saver.
-(() => {
-  const root = document.documentElement;
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const saveData = !!(navigator.connection && navigator.connection.saveData);
+  /* Every WhatsApp link carries what the visitor already typed. Without JS the links keep their blank labels. */
+  const WA = "https://wa.me/233542087876?text=", BLANK = "\nEvent date: \nVenue: \nEvent type: ";
+  const tail = () => { const p = window.showmePlan(); return "\nEvent date: " + p.date + "\nVenue: " + p.venue + "\nEvent type: " + p.type; };
+  const waLinks = $$(`a[href^="${WA}"]:not([data-send])`).map((a) => [a, decodeURIComponent(a.href.slice(WA.length))]).filter(([, text]) => text.endsWith(BLANK));
 
-  // Spotlights: headline, gear head, rates, Rig panel, events feature, CTA.
-  const targets = document.querySelectorAll(
-    ".hero-copy, #gear .section-head, #rates .price-rows, .article-panel, .event-feature, .final-card, .contact-card"
-  );
-  targets.forEach((el) => {
-    el.classList.add("spot-target");
-    const beam = document.createElement("span");
-    beam.className = "spot-beam";
-    beam.setAttribute("aria-hidden", "true");
-    el.prepend(beam);
-  });
-  document.querySelectorAll(".price-row").forEach((row, i) => row.style.setProperty("--r", i % 6));
-  if (reduce || saveData || !("IntersectionObserver" in window)) {
-    targets.forEach((el) => el.classList.add("lit"));
-    return;
-  }
-  const spotIO = new IntersectionObserver((entries) => {
-    entries.forEach((e) => e.target.classList.toggle("lit", e.isIntersecting));
-  }, { threshold: 0.18, rootMargin: "-8% 0px -12% 0px" });
-  targets.forEach((el) => spotIO.observe(el));
-
-  // Beam rig + cue fader
-  const rig = document.createElement("div");
-  rig.className = "beam-rig";
-  rig.setAttribute("aria-hidden", "true");
-  for (let i = 0; i < 5; i++) {
-    const f = document.createElement("span");
-    f.className = "beam-fixture";
-    rig.append(f);
-  }
-  document.body.append(rig);
-  const fixtures = [...rig.children];
-
-  const fader = document.createElement("div");
-  fader.className = "cue-fader";
-  fader.setAttribute("aria-hidden", "true");
-  fader.innerHTML = '<span class="cue-label">CUE 01</span><span class="cue-track"><span class="cue-fill"></span></span><span>DMX</span>';
-  document.body.append(fader);
-  const cueLabel = fader.querySelector(".cue-label");
-  const sections = [...document.querySelectorAll("main > section, main > .block")];
-
-  let ticking = false, lastY = scrollY;
-  const update = () => {
-    ticking = false;
-    const max = document.documentElement.scrollHeight - innerHeight;
-    const p = max > 0 ? Math.min(1, Math.max(0, scrollY / max)) : 0;
-    root.style.setProperty("--scroll", p.toFixed(4));
-    // Cue number follows the section crossing mid-viewport.
-    let cue = 1;
-    sections.forEach((s, i) => { if (s.getBoundingClientRect().top < innerHeight * 0.5) cue = i + 1; });
-    // Beams pop on sequentially by cue, off again scrolling back up.
-    const litCount = Math.min(fixtures.length, Math.max(2, Math.ceil(cue / Math.max(1, sections.length) * fixtures.length) + 1));
-    fixtures.forEach((f, i) => f.classList.toggle("on", i < litCount));
-    // Cones sway a few degrees with scroll direction, then settle.
-    const dir = Math.sign(scrollY - lastY);
-    root.style.setProperty("--beam-angle", (dir * 5) + "deg");
-    lastY = scrollY;
-    cueLabel.textContent = "CUE " + String(cue).padStart(2, "0");
+  /* The gear list: built by rig.js on home and rates, then sent from the main button on any page */
+  const LIST = "showme-list";
+  let list = null;
+  const readList = () => { try { list = JSON.parse(sessionStorage.getItem(LIST)); } catch (e) {} };
+  const listText = (l) => "Hello ShowMe Event Light Rentals, I want to check my date for " + (l.preset ? "a setup like your " + l.preset + " example" : "this gear") + ":\n" + l.lines.join("\n") + "\nGear total from your website: " + l.total + tail();
+  const main = $$(".site-header .btn-wa, .book-bar .btn-wa").map((a) => [a, $("span", a), $("span", a).textContent]);
+  const paint = () => {
+    waLinks.forEach(([a, text]) => (a.href = WA + encodeURIComponent(text.slice(0, -BLANK.length) + tail())));
+    const has = list && list.lines.length;
+    main.forEach(([a, label, text]) => { const bar = a.closest(".book-bar"); label.textContent = has ? (bar ? "Send list" + (!list.total.includes("+") ? " · " + list.total : "") : "Send my list") : text; if (has) a.href = WA + encodeURIComponent(listText(list)); });
   };
-  addEventListener("scroll", () => {
-    if (!ticking) { ticking = true; requestAnimationFrame(update); }
-  }, { passive: true });
-  addEventListener("resize", update, { passive: true });
-  update();
-  setInterval(() => root.style.setProperty("--beam-angle", "0deg"), 900);
-})();
-
-/* Haptics (Joshua Dec 18): short pulses only, user-gesture first.
-   iOS Safari does not support navigator.vibrate, so iPhone gets no buzz;
-   Android Chrome does. Reduced motion / data saver disables it. */
-(() => {
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const saveData = navigator.connection && navigator.connection.saveData;
-  if (reduce || saveData || !("vibrate" in navigator)) return;
-  let interacted = false, lastPulse = 0;
-  const pulse = (ms) => {
-    const now = Date.now();
-    if (!interacted || now - lastPulse < 600) return;
-    lastPulse = now;
-    try { navigator.vibrate(ms); } catch (e) {}
+  window.showmeList = {
+    get: () => list,
+    set: (l) => { list = l; try { sessionStorage.setItem(LIST, JSON.stringify(l)); } catch (e) {} paint(); },
+    href: (l) => WA + encodeURIComponent(l.lines.length ? listText(l) : "Hello ShowMe Event Light Rentals, I want to check my date for event lighting." + tail()),
   };
-  addEventListener("pointerdown", (e) => {
-    interacted = true;
-    if (e.target.closest("a.btn, .btn-wa, button, summary")) pulse(12);
-  }, { passive: true });
-  const milestones = [0.25, 0.5, 0.75, 0.98];
-  const hit = new Set();
-  let ticking = false;
-  addEventListener("scroll", () => {
-    if (ticking) return; ticking = true;
-    requestAnimationFrame(() => {
-      ticking = false;
-      const max = document.documentElement.scrollHeight - innerHeight;
-      if (max <= 0) return;
-      const p = scrollY / max;
-      milestones.forEach((m) => {
-        if (p >= m && !hit.has(m)) { hit.add(m); pulse(8); }
-        if (p < m - 0.05) hit.delete(m);
+  readList();
+  addEventListener("showme:plan", paint);
+  addEventListener("pageshow", (e) => { if (e.persisted) { readList(); paint(); dispatchEvent(new Event("showme:list")); } });
+  fields.forEach((f) => {
+    const k = f.dataset.field;
+    if (f.type === "date") f.min = today;
+    if (["date", "venue", "type"].includes(k)) {
+      if (plan[k]) f.value = plan[k];
+      f.addEventListener("input", () => {
+        plan[k] = f.value;
+        fields.forEach((o) => { if (o !== f && o.dataset.field === k) o.value = f.value; });
+        try { sessionStorage.setItem(KEY, JSON.stringify(plan)); } catch (e) {}
+        dispatchEvent(new Event("showme:plan"));
       });
+    }
+  });
+  paint();
+  $$("form[data-wa-form]").forEach((form) => form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const v = (k) => { const f = $(`[data-field="${k}"]`, form); return f ? f.value.trim() : ""; };
+    const lines = ["Hello ShowMe Event Light Rentals, I want to " + (v("enquiry") || "check my date for " + form.dataset.waForm) + ".", "Event date: " + nice(v("date")), "Venue: " + v("venue"), "Event type: " + v("type")];
+    if (v("name")) lines.push("Name: " + v("name"));
+    if (v("message")) lines.push("Message: " + v("message"));
+    const a = document.createElement("a");
+    a.href = "https://wa.me/233542087876?text=" + encodeURIComponent(lines.join("\n")); a.target = "_blank"; a.rel = "noopener";
+    document.body.append(a); a.click(); a.remove();
+  }));
+
+  /* The phone booking bar steps aside while the page's own booking button is on screen */
+  const bar = $(".book-bar"), busy = $$("[data-has-cta]");
+  if (bar && busy.length && "IntersectionObserver" in window) {
+    const on = new Set();
+    const fio = new IntersectionObserver((es) => { es.forEach((e) => (e.isIntersecting ? on.add(e.target) : on.delete(e.target))); bar.classList.toggle("is-hidden", on.size > 0); }, { rootMargin: "-66px 0px 0px 0px" });
+    busy.forEach((el) => fio.observe(el));
+  }
+
+  /* Header lights: five fixtures along the header edge come on as you move down the page */
+  const lamps = $$(".lamps i");
+  if (lamps.length) {
+    let tick = false;
+    const update = () => { tick = false; const max = root.scrollHeight - innerHeight, p = max > 0 ? scrollY / max : 0; lamps.forEach((l, i) => l.classList.toggle("on", p >= i / lamps.length)); };
+    addEventListener("scroll", () => { if (!tick) { tick = true; requestAnimationFrame(update); } }, { passive: true });
+    update();
+  }
+
+  /* Short tap feedback on Android; iOS Safari has no vibrate support */
+  if (!calm && "vibrate" in navigator) addEventListener("click", (e) => { if (e.target.closest(".btn, .step-btn, .switch, summary")) navigator.vibrate(10); }, { passive: true });
+
+  /* Attribution and conversion measurement: Clarity now, GA4 when an ID is added
+     as <meta name="showme-ga4-id" content="G-...">. No personal data is sent. */
+  const pageSlug = location.pathname.replace(/\/$/, "").split("/").pop() || "home";
+  const params = new URLSearchParams(location.search);
+  let attribution = {};
+  try { attribution = JSON.parse(sessionStorage.getItem("showme-attribution")) || {}; } catch (e) {}
+  if (!attribution.landing_page) {
+    attribution = {
+      landing_page: pageSlug,
+      utm_source: params.get("utm_source") || "",
+      utm_medium: params.get("utm_medium") || "",
+      utm_campaign: params.get("utm_campaign") || "",
+      referrer_host: document.referrer ? new URL(document.referrer).hostname : ""
+    };
+    try { sessionStorage.setItem("showme-attribution", JSON.stringify(attribution)); } catch (e) {}
+  }
+  window.dataLayer = window.dataLayer || [];
+  const gaId = document.querySelector('meta[name="showme-ga4-id"]')?.content || "";
+  if (/^G-[A-Z0-9]+$/i.test(gaId)) {
+    const tag = document.createElement("script");
+    tag.async = true; tag.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(gaId);
+    document.head.append(tag);
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    window.gtag("js", new Date()); window.gtag("config", gaId, { send_page_view: true });
+  }
+  const track = (event, detail = {}) => {
+    const payload = { event, page: pageSlug, ...attribution, ...detail };
+    window.dataLayer.push(payload);
+    if (window.gtag) window.gtag("event", event, payload);
+    try {
+      if (window.clarity) {
+        window.clarity("event", event);
+        window.clarity("set", "landing_page", attribution.landing_page || pageSlug);
+        if (attribution.utm_source) window.clarity("set", "utm_source", attribution.utm_source);
+        if (detail.method) window.clarity("set", "lead_method", detail.method);
+      }
+    } catch (e) {}
+  };
+  window.showmeTrack = track;
+
+  /* Share a package: native share sheet on phones, copy-link fallback elsewhere.
+     The shared /share/ link previews the package and opens booking preselected. */
+  $$("[data-share-url]").forEach((btn) => btn.addEventListener("click", async () => {
+    const data = { title: btn.dataset.shareTitle || document.title, text: btn.dataset.shareText || "", url: btn.dataset.shareUrl };
+    const label = $("span", btn), original = label ? label.textContent : "";
+    const feedback = (t) => { if (!label) return; label.textContent = t; setTimeout(() => (label.textContent = original), 3500); };
+    if (navigator.share) {
+      try { await navigator.share(data); track("share", { method: "package_share", link_text: data.title }); return; }
+      catch (e) { if (e && e.name === "AbortError") return; }
+    }
+    let copied = false;
+    try { await navigator.clipboard.writeText(data.text + " " + data.url); copied = true; } catch (e) {
+      const ta = document.createElement("textarea"); ta.value = data.text + " " + data.url;
+      ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.append(ta); ta.select();
+      try { copied = document.execCommand("copy"); } catch (_) {} ta.remove();
+    }
+    feedback(copied ? "Link copied" : data.url);
+    track("share", { method: "package_copy_link", link_text: data.title });
+  }));
+
+  addEventListener("click", (e) => {
+    const a = e.target.closest("a[href]");
+    if (!a) return;
+    const href = a.getAttribute("href") || "";
+    let method = "";
+    if (href.startsWith("https://wa.me/")) method = "whatsapp";
+    else if (href.startsWith("tel:")) method = "call";
+    else if (href === "/pickup") method = "pickup_form";
+    else if (href.includes("showme-rate-card.pdf")) method = "rate_card_download";
+    else if (href.includes("/packages")) method = "packages_view";
+    else if (href.includes("calculator")) method = "calculator_view";
+    if (!method) return;
+    if (method === "whatsapp") {
+      try {
+        const url = new URL(a.href);
+        let text = url.searchParams.get("text") || "";
+        if (!/\bRef:/.test(text)) {
+          const source = attribution.utm_source ? "/" + attribution.utm_source : "";
+          text += "\nRef: website/" + pageSlug + source;
+          url.searchParams.set("text", text); a.href = url.toString();
+        }
+      } catch (err) {}
+    }
+    const price = (a.textContent + " " + href).match(/GH₵\s?([\d,]+)/);
+    track(method === "whatsapp" || method === "call" || method === "pickup_form" ? "generate_lead" : "select_content", {
+      method, link_text: a.textContent.trim().slice(0, 80), value: price ? Number(price[1].replace(/,/g, "")) : undefined, currency: price ? "GHS" : undefined
     });
-  }, { passive: true });
+  }, true);
 })();
