@@ -32,10 +32,9 @@
 <link rel="stylesheet" href="style.css?v=52">
 <link rel="stylesheet" href="circle.css?v=1">
 <script>document.documentElement.classList.add("js");if(navigator.connection&&navigator.connection.saveData)document.documentElement.classList.add("calm")</script>
-<script src="app.js?v=38" defer></script>
+<script src="/conversion-events.js?v=1" defer></script><script src="app.js?v=39" defer></script>
 <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"/assets/*"}}]},"eagerness":"moderate"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":["LocalBusiness","ProfessionalService"],"@id":"https://rentals.showmeworld.app/#business","name":"ShowMe Event Light Rentals","url":"https://rentals.showmeworld.app/","telephone":"+233246004964","image":"https://rentals.showmeworld.app/assets/og-card.jpg","logo":"https://rentals.showmeworld.app/assets/logo-dark-512.png","description":"Stage lighting and event light rental in Accra, Ghana, with delivery, professional setup and an onsite technician for weddings, parties, concerts, church programs and corporate events.","address":{"@type":"PostalAddress","addressLocality":"La","addressRegion":"Greater Accra","addressCountry":"GH"},"currenciesAccepted":"GHS","areaServed":[{"@type":"Place","name":"Accra"},{"@type":"Place","name":"La"},{"@type":"Place","name":"Labadi"},{"@type":"Place","name":"Osu"},{"@type":"Place","name":"East Legon"},{"@type":"Place","name":"Cantonments"},{"@type":"Place","name":"Airport Residential Area"},{"@type":"Place","name":"Spintex"},{"@type":"Place","name":"Tema"},{"@type":"Place","name":"Adenta"},{"@type":"Place","name":"Madina"},{"@type":"Place","name":"Dansoman"},{"@type":"Place","name":"Kasoa"}],"contactPoint":[{"@type":"ContactPoint","telephone":"+233246004964","contactType":"bookings","areaServed":"GH","availableLanguage":"English"},{"@type":"ContactPoint","telephone":"+233542087876","contactType":"WhatsApp bookings","areaServed":"GH","availableLanguage":"English"}],"priceRange":"GH₵50 to GH₵8,000","sameAs":["https://www.instagram.com/showmerentals/","https://www.facebook.com/profile.php?id=61595593545322"],"openingHoursSpecification":{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"],"opens":"00:00","closes":"23:59"}},{"@type":"WebPage","@id":"https://rentals.showmeworld.app/vendor-directory#webpage","url":"https://rentals.showmeworld.app/vendor-directory","name":"Event Vendor Directory Accra | Find Event Vendors in Ghana","description":"The Accra Event Vendors Circle directory. Find event vendors in Accra by category and area. Founding members are being onboarded now. Listing is free.","inLanguage":"en-GH","dateModified":"2026-12-28","publisher":{"@id":"https://rentals.showmeworld.app/#business"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://rentals.showmeworld.app/"},{"@type":"ListItem","position":2,"name":"Accra Event Vendors Circle","item":"https://rentals.showmeworld.app/vendors"},{"@type":"ListItem","position":3,"name":"Vendor directory","item":"https://rentals.showmeworld.app/vendor-directory"}]}]}</script>
-<script type="text/javascript">(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window, document, "clarity", "script", "zv62uamwfs");</script>
 <style>
 [hidden]{display:none!important}
 .page h1{max-width:15ch}
@@ -89,9 +88,9 @@
     <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><a href="/vendors">Accra Event Vendors Circle</a><span aria-hidden="true">/</span><span aria-current="page">Vendor directory</span></nav>
     <div class="vc-lockup"><svg class="vc-mark" viewBox="0 0 48 48" aria-hidden="true"><use href="#vc"/></svg><div><p class="vc-name"><small>Accra Event</small>Vendors Circle</p><p class="vc-by">Powered by ShowMe</p></div></div>
     <h1>Accra event vendor directory</h1>
-    <p class="page-intro">Find planners, decorators, DJs, caterers and other event vendors in Accra, and message them straight on WhatsApp. This is the Accra Event Vendors Circle directory. Every business here asked to be listed and was reviewed by our team first.</p>
+    <p class="page-intro">Find planners, decorators, DJs, caterers and other event vendors in Accra, and message them straight on WhatsApp. This is the Accra Event Vendors Circle directory. Public listings are opt-in and reviewed by our team before publication. A directory listing is not a guarantee of service quality.</p>
     <section class="dir" aria-labelledby="list-title">
-      <h2 class="vh" id="list-title">Listed vendors</h2>
+      <h2 class="vh" id="list-title">Listed vendors</h2><noscript><p>The public directory needs JavaScript to load. You can still <a href="/vendors#register">register your business</a> or <a href="/contact">contact ShowMe</a>.</p></noscript>
       <div class="finder" id="d-finder" hidden>
         <div class="field"><label for="d-q">Search by name, area or service</label><input id="d-q" type="search" autocomplete="off" placeholder="Example: East Legon"></div>
         <div class="chips" id="d-chips" role="group" aria-label="Filter by category"></div>
@@ -99,7 +98,9 @@
       </div>
       <ul class="cards" id="d-list"></ul>
       <div class="empty" id="d-none" hidden><h3>No match</h3><p>No listed vendor fits that search yet. Try another word or category.</p><button class="btn btn-ghost" type="button" id="d-reset">Show all vendors</button></div>
-      <div class="empty" id="d-empty" data-has-cta><h3>Founding members are being onboarded now</h3><p>There are no public listings yet, and we will not fill the page with made-up ones. Register your event business, tick the directory box, and you will be listed among the first once approved.</p><div class="cta-row"><a class="btn btn-wa" href="/vendors#register">Register to be listed</a><a class="btn btn-ghost" href="/vendor-resources">Use the free tools</a></div></div>
+      <div class="empty" id="d-loading" role="status"><h3>Loading the vendor directory</h3><p>Checking for approved public listings.</p></div>
+      <div class="empty" id="d-error" hidden role="status"><h3>We could not load the directory</h3><p>Check your connection and try again. This does not mean there are no approved vendors.</p><div class="cta-row"><button type="button" class="btn btn-ghost" id="d-retry">Try again</button><a class="btn btn-wa" href="/vendors#register">Register your business</a></div></div>
+      <div class="empty" id="d-empty" hidden data-has-cta><h3>Founding members are being onboarded now</h3><p>No approved public listings have been published yet. Vendors can register free, choose whether to be listed, and unlock the business tools immediately. Directory listings appear only after review.</p><div class="cta-row"><a class="btn btn-wa" href="/vendors#register">Register to be listed</a><a class="btn btn-ghost" href="/vendor-resources">Use the free tools</a></div></div>
     </section>
 
     <section class="section" aria-labelledby="book-title"><div class="section-head"><h2 id="book-title">Before you pay a vendor</h2><p class="lead">A listing means we reviewed the registration. It is not a guarantee of the work, so do your own checks.</p></div>
@@ -155,13 +156,28 @@ addEventListener("click", (e) => { if (e.target.closest("[data-own-wa]")) { e.st
     $("d-none").hidden = hits.length > 0;
     [...$("d-chips").children].forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.cat === cat)));
   }
-  fetch("/pickup/api/vendors", { headers: { accept: "application/json" } }).then((r) => (r.ok ? r.json() : Promise.reject())).then((j) => {
-    all = Array.isArray(j.vendors) ? j.vendors.filter((v) => v && v.business_name) : [];
-    if (!all.length) return;
-    $("d-empty").hidden = true; $("d-finder").hidden = false;
-    ["", ...new Set(all.map((v) => v.category))].forEach((c) => { const b = el("button", "chip", c || "All"); b.type = "button"; b.dataset.cat = c; b.onclick = () => { cat = c; draw(); }; $("d-chips").append(b); });
-    draw();
-  }).catch(() => {}); /* the honest empty state is already on the page */
+  let loading=false;
+  async function loadDirectory() {
+    if (loading) return; loading=true;
+    $("d-loading").hidden=false; $("d-error").hidden=true; $("d-empty").hidden=true;
+    $("d-finder").hidden=true; $("d-none").hidden=true; $("d-list").replaceChildren();
+    try {
+      const r=await fetch("/pickup/api/vendors", { headers:{accept:"application/json"} });
+      if (!r.ok || r.redirected) throw new Error("Directory unavailable");
+      const j=await r.json();
+      if (!Array.isArray(j.vendors)) throw new Error("Unexpected directory response");
+      all=j.vendors.filter(v=>v&&typeof v.business_name==="string"&&v.business_name);
+      if (j.vendors.length!==all.length) throw new Error("Incomplete directory response");
+      if (!all.length) { $("d-empty").hidden=false; return; }
+      cat=""; $("d-q").value=""; $("d-chips").replaceChildren();
+      $("d-finder").hidden=false;
+      ["", ...new Set(all.map(v=>v.category))].forEach(c=>{ const b=el("button","chip",c||"All"); b.type="button"; b.dataset.cat=c; b.onclick=()=>{cat=c;draw()}; $("d-chips").append(b); });
+      draw();
+    } catch (_) { $("d-error").hidden=false; }
+    finally { loading=false; $("d-loading").hidden=true; }
+  }
+  $("d-retry").onclick=loadDirectory;
+  loadDirectory();
   $("d-q").addEventListener("input", draw);
   $("d-reset").onclick = () => { cat = ""; $("d-q").value = ""; draw(); };
 })();

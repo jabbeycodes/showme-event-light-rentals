@@ -4,11 +4,7 @@
   const $$ = (s, p = document) => [...p.querySelectorAll(s)];
   const money = (n) => "GH₵" + Math.round(Number(n) || 0).toLocaleString("en-GH");
   const num = (el) => Math.max(0, Number(el?.value) || 0);
-  const track = (name, detail = {}) => {
-    window.dataLayer = window.dataLayer || [];
-    window.dataLayer.push({ event: name, ...detail });
-    try { window.clarity && window.clarity("event", name); } catch (e) {}
-  };
+  const track = (name) => { try { window.showmeTrack?.(name); } catch (_) {} };
   const wa = (text) => "https://wa.me/233542087876?text=" + encodeURIComponent(text);
 
   /* Wedding budget calculator */
@@ -114,9 +110,8 @@
       $("[data-estimate-notes]", estimator).textContent = notes.join(" ") || "Free setup and dismantling, transportation within the agreed service area, onsite technician, programming and cabling included.";
       const area = get("area").value;
       $("[data-estimate-whatsapp]", estimator).href = wa(`Hello ShowMe Event Light Rentals, I used your lighting cost calculator.\nRecommended package: ${labels[category]} — ${name} (${money(price)})\nGuests: ${guests}\nSetting: ${setting}\nArea: ${area}\nOperating hours: ${hours}\nExtra fireworks fountain firings: ${pyro}\nLED screen: ${screen ? "yes, please quote by size" : "no"}\nKnown total: ${money(knownTotal)}${screen || hours > 6 ? " plus custom items" : ""}\nEvent date: \nVenue: \nPlease confirm availability and the final quote. Ref: lighting-cost-calculator`);
-      track("lighting_estimate_view", { category, package: name, value: knownTotal });
     };
-    $$("input, select", estimator).forEach((el) => el.addEventListener("input", render));
+    $$("input, select", estimator).forEach((el) => el.addEventListener("input", () => { render(); track("lighting_estimate_view"); }));
     $("[data-estimate-whatsapp]", estimator).addEventListener("click", () => track("lighting_estimate_whatsapp_click"));
     render();
   }
