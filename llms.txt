@@ -90,6 +90,7 @@
 
 ## Planning tools and guides
 - Event planning hub: https://rentals.showmeworld.app/event-planning-ghana
+- Event Day Simulator (free, no account: lighting preview for each moment, drag floor plan, table and dance floor estimates, timeline, planning risks and a suggested ShowMe package; vendor mode with quote and client presentation is for registered Vendor Circle members): https://rentals.showmeworld.app/event-day-simulator
 - Wedding budget calculator Ghana: https://rentals.showmeworld.app/wedding-budget-calculator-ghana
 - Event lighting cost calculator Accra: https://rentals.showmeworld.app/event-lighting-cost-calculator-accra
 - Ghana wedding checklist: https://rentals.showmeworld.app/wedding-planning-checklist-ghana
