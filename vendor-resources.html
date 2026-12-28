@@ -49,7 +49,9 @@
 .unlocked p{color:var(--ivory-2);font-size:.9375rem;overflow-wrap:anywhere}
 .paths{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s5);margin-top:var(--s6)}
 .path{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:var(--s4);padding:clamp(var(--s5),3vw,36px);border:1px solid var(--line-2);border-radius:var(--radius);background:var(--surface)}
-.path.new{border-color:var(--magenta-hi);background:linear-gradient(180deg,rgba(196,19,81,.2),var(--surface) 70%)}
+.path.member{border-color:var(--magenta-hi);background:var(--surface)}
+#member-access,#unlock-title,#unlocked,#tools{scroll-margin-top:calc(var(--header-h,80px) + 20px)}
+.path.new{border-color:var(--line-2);background:var(--surface)}
 .path h2{font-size:clamp(1.75rem,1.4rem + 1.4vw,2.5rem);line-height:1.05}
 .path p{color:var(--ivory-2)}
 .path ul{display:grid;gap:var(--s2);padding-left:1.2em;list-style:disc;color:var(--ivory-2)}
@@ -110,16 +112,16 @@ try{if(localStorage.getItem("showme-vendor-access"))document.documentElement.cla
 
     <div id="locked">
       <div class="paths" data-has-cta>
-        <section class="path new" aria-labelledby="join-title"><h2 id="join-title">New here? Register free</h2><p>Registering unlocks everything on this page straight away. You do not wait for approval.</p><ul><li>No fee, one short form</li><li>Opens on this phone the moment you register</li><li>Directory listing and WhatsApp Community after approval, if you want them</li></ul><a class="btn btn-wa" href="/vendors#register">Register free and unlock</a></section>
-        <section class="path" aria-labelledby="unlock-title"><h2 id="unlock-title">Already a member?</h2>
+        <section class="path member" id="member-access" tabindex="-1" aria-labelledby="unlock-title"><h2 id="unlock-title">Already registered? Open your resources</h2>
           <form id="unlock" method="post" aria-labelledby="unlock-title" novalidate data-clarity-mask="True">
-            <p id="u-help">Enter the WhatsApp number and email address you registered with.</p>
+            <p id="u-help">Enter the same WhatsApp number and email address you used to register. You do not need to register again, even if you opened this link from your email or are using a new phone.</p>
             <div class="field"><label for="u-phone">WhatsApp number</label><input id="u-phone" name="whatsapp" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="024 000 0000" required><p class="err" id="e-phone" hidden></p></div>
             <div class="field"><label for="u-email">Email address</label><input id="u-email" name="email" type="email" inputmode="email" maxlength="160" autocomplete="email" spellcheck="false" placeholder="you@gmail.com" required><p class="err" id="e-email" hidden></p></div>
-            <button class="btn btn-ghost" id="u-send" type="submit">Unlock the resources</button>
+            <button class="btn btn-join" id="u-send" type="submit">Unlock the resources</button>
             <p class="say" id="u-msg" role="alert"></p>
             <noscript><p class="say">Unlocking needs JavaScript. For help, message us on WhatsApp: 054 208 7876.</p></noscript>
           </form></section>
+        <section class="path new" aria-labelledby="join-title"><h2 id="join-title">Not registered yet? Join free</h2><p>Registering unlocks everything on this page straight away. You do not wait for approval.</p><ul><li>No fee, one short form</li><li>Opens on this phone the moment you register</li><li>Directory listing and WhatsApp Community after approval, if you want them</li></ul><a class="btn btn-wa" href="/vendors#register">Register free and unlock</a></section>
       </div>
       <section class="section" aria-labelledby="inside-title"><div class="section-head"><h2 id="inside-title">What you unlock</h2><p class="lead">Working tools you can use on your phone.</p></div>
       <ul class="inside"><li><h3>Quotation and invoice generator</h3><p>Items, transport, discount and deposit, ready to print or send on WhatsApp.</p></li><li><h3>Profit calculator</h3><p>What one job leaves you after the costs, and the price to charge.</p></li><li><h3>Two checklists</h3><p>One for taking a booking and one for the event day. Tick or print them.</p></li><li><h3>Three client messages</h3><p>Booking confirmation, deposit reminder and client terms to copy.</p></li><li><h3>The full list of 25 resources</h3><p>17 are ready now. 8 more are coming with founding members.</p></li></ul></section>
@@ -156,7 +158,7 @@ try{if(localStorage.getItem("showme-vendor-access"))document.documentElement.cla
   </div>
   <div class="wrap footer-base"><p>© 2026 ShowMe Event Light Rentals</p><nav aria-label="Legal"><ul><li><a href="/terms">Terms</a></li><li><a href="/privacy">Privacy</a></li></ul></nav><p><a href="#top">Back to top</a></p></div>
 <nav aria-label="Gear rental"><h2>Gear rental</h2><ul><li><a href="/par-light-rental-accra">PAR lights</a></li><li><a href="/moving-head-rental-accra">Moving heads</a></li><li><a href="/strobe-light-rental-accra">Strobe lights</a></li><li><a href="/fog-machine-rental-accra">Fog machines</a></li><li><a href="/cold-spark-machine-rental-accra">Fireworks fountains</a></li><li><a href="/truss-rental-accra">Truss</a></li><li><a href="/led-screen-rental-accra">LED screen</a></li></ul></nav></footer>
-<div class="book-bar"><a class="btn btn-join" href="/vendors#register">Register free</a><a class="btn btn-ghost" href="/vendor-directory">Directory</a></div>
+<div class="book-bar"><a class="btn btn-join" href="#member-access">Open member resources</a><a class="btn btn-ghost" href="/vendor-directory">Directory</a></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="vc" viewBox="0 0 48 48"><circle cx="24" cy="24" r="19" fill="none" stroke="#C41351" stroke-width="5"/><path d="M15.5 16 24 33l8.5-17" fill="none" stroke="#F4EDE1" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="37.4" cy="10.6" r="5.5" fill="#D9C39A" stroke="#0B0B10" stroke-width="2.5"/></symbol><symbol id="wa" viewBox="0 0 24 24"><path fill="currentColor" d="M12.04 2a9.9 9.9 0 0 0-8.5 15l-1.4 5 5.2-1.36A9.9 9.9 0 1 0 12.04 2Zm0 18.1a8.2 8.2 0 0 1-4.18-1.15l-.3-.18-3.1.81.83-3.02-.2-.31a8.2 8.2 0 1 1 6.95 3.85Zm4.5-6.14c-.25-.12-1.46-.72-1.69-.8-.23-.08-.39-.12-.55.12-.17.25-.64.8-.78.97-.14.16-.29.18-.53.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.12-.15.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.55-1.33-.76-1.82-.2-.48-.4-.41-.55-.42h-.47a.9.9 0 0 0-.66.31c-.23.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.24 3.74.59.26 1.05.41 1.41.52.6.19 1.14.16 1.56.1.48-.07 1.46-.6 1.67-1.18.2-.58.2-1.07.14-1.18-.06-.1-.22-.17-.47-.29Z"/></symbol></svg>
 <div id="print" data-clarity-mask="True"></div>
 <script>
@@ -168,14 +170,22 @@ addEventListener("click", (e) => { if (e.target.closest("[data-own-wa]")) { e.st
   const $ = (id) => document.getElementById(id), root = document.documentElement, KEY = "showme-vendor-access", tools = $("tools");
   const HELP = " Or message us on WhatsApp: 054 208 7876.";
   let access = null; /* kept in memory too, so unlocking works when the browser blocks storage */
+  let loading = false;
+  const memberLink = () => location.hash === "#member-access" || location.hash === "#unlock-title";
+  const memberFocus = () => requestAnimationFrame(() => {
+    if (!root.classList.contains("has-access") && memberLink()) $("member-access").scrollIntoView({ block: "start" });
+  });
   const read = () => { try { const a = JSON.parse(localStorage.getItem(KEY)); return a && typeof a.token === "string" ? a : null; } catch (e) { return null; } };
   const save = (a) => { access = a; try { a ? localStorage.setItem(KEY, JSON.stringify(a)) : localStorage.removeItem(KEY); } catch (e) {} };
   const say = (text, retry = false) => { $("status").textContent = text; $("retry").hidden = !retry; };
   function lock(message = "") {
     save(null); tools.replaceChildren(); $("print").replaceChildren(); delete document.body.dataset.print;
-    $("unlocked").hidden = true; root.classList.remove("has-access"); $("u-msg").textContent = message;
+    $("unlocked").hidden = true; root.classList.remove("has-access"); $("u-msg").textContent = message; memberFocus();
   }
   async function load(focus) {
+    if (loading || !access) return;
+    loading = true;
+    try {
     root.classList.add("has-access"); say("Opening your resources. One moment.");
     let r, html;
     try { r = await fetch("/pickup/api/vendor-resources", { headers: { authorization: "Bearer " + access.token }, cache: "no-store" }); html = await r.text(); }
@@ -187,7 +197,9 @@ addEventListener("click", (e) => { if (e.target.closest("[data-own-wa]")) { e.st
     tools.replaceChildren(document.createRange().createContextualFragment(html));
     const target = location.hash.length > 1 && $(location.hash.slice(1));
     if (target && tools.contains(target)) target.scrollIntoView();
+    else if (memberLink()) { $("unlocked").focus({ preventScroll: true }); $("unlocked").scrollIntoView({ block: "start" }); }
     else if (focus) { $("unlocked").focus({ preventScroll: true }); $("unlocked").scrollIntoView({ block: "center" }); }
+    } finally { loading = false; }
   }
   const need = {
     phone: (s) => s ? "" : "Please add your WhatsApp number.",
@@ -202,7 +214,9 @@ addEventListener("click", (e) => { if (e.target.closest("[data-own-wa]")) { e.st
   Object.keys(need).forEach((k) => $("u-" + k).addEventListener("change", () => check(k)));
   $("unlock").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const send = $("u-send"), msg = $("u-msg"), bad = Object.keys(need).filter(check);
+    const send = $("u-send"), msg = $("u-msg");
+    if (send.disabled) return;
+    const bad = Object.keys(need).filter(check);
     msg.textContent = "";
     if (bad.length) return $("u-" + bad[0]).focus();
     send.disabled = true; send.textContent = "Checking, please wait";
@@ -219,7 +233,16 @@ addEventListener("click", (e) => { if (e.target.closest("[data-own-wa]")) { e.st
   });
   $("lock").addEventListener("click", () => { lock("Locked on this device. Any quotation draft stays saved in this browser."); $("u-phone").focus(); });
   $("retry").addEventListener("click", () => load(true));
-  const start = () => { access = read(); access ? load(false) : root.classList.remove("has-access"); };
+  const start = () => {
+    access = read();
+    if (access) load(false);
+    else { root.classList.remove("has-access"); memberFocus(); }
+  };
+  addEventListener("hashchange", () => {
+    if (!memberLink()) return;
+    if (root.classList.contains("has-access") && !$("unlocked").hidden) $("unlocked").scrollIntoView({ block: "start" });
+    else memberFocus();
+  });
   /* Coming back with the Back button after registering */
   addEventListener("pageshow", (e) => { if (e.persisted && !tools.childElementCount) start(); });
   start();
