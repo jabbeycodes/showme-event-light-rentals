@@ -116,7 +116,7 @@
     <p class="tagline">Get Connected. Get Booked. Grow Together.</p>
     <p class="page-intro">Free AI Tools for Vendors, business calculators and a growing community for event professionals. We are starting in Accra, and vendors across Ghana can join. Founding member registration is open now.</p>
     <div class="cta-row"><a class="btn btn-wa" href="#register">Register free &amp; get the tools</a><a class="btn btn-ghost" href="/vendor-resources#member-access">Already registered? Open your tools</a></div>
-<div class="hub-grid two"><a class="hub-card" href="/vendor-resources"><p class="hub-kicker">Free business tools</p><h3>Quote faster. Price confidently.</h3><p>Preview the AI prompt studio, quotation and invoice generator, profit calculator and checklists before registering.</p><span>See the tools →</span></a><a class="hub-card" href="#register"><p class="hub-kicker">Founding member registration</p><h3>Register once. Choose your benefits.</h3><p>Free tools unlock immediately. Opt in separately for the optional WhatsApp group and reviewed public directory listing.</p><span>Join the Circle →</span></a></div>
+<div class="hub-grid two"><a class="hub-card" href="/vendor-resources"><p class="hub-kicker">Free business tools</p><h3>Quote faster. Price confidently.</h3><p>Preview the AI prompt studio, quotation and invoice generator, profit calculator and checklists before registering.</p><span>See the tools →</span></a><a class="hub-card" href="#register"><p class="hub-kicker">Founding member registration</p><h3>Register once. Choose your benefits.</h3><p>Free tools unlock immediately. Every registration receives an optional WhatsApp invitation. Choose separately whether to request a reviewed public directory listing.</p><span>Join the Circle →</span></a></div>
     <figure class="page-hero"><img src="assets/img/hero-hall-lights-1600.webp" srcset="assets/img/hero-hall-lights-640.webp 640w, assets/img/hero-hall-lights-1024.webp 1024w, assets/img/hero-hall-lights-1600.webp 1600w" sizes="(max-width: 760px) 94vw, 1200px" width="1600" height="1067" fetchpriority="high" decoding="async" alt="Event hall set for guests, with magenta and amber light on the walls."></figure>
 
     <section class="section" aria-labelledby="who-title"><div class="section-head"><h2 id="who-title">Who it is for</h2><p class="lead">If a client pays you to make an event happen, you belong here.</p></div>
@@ -273,7 +273,7 @@
         group.href = link.href; group.hidden = false;
       }
     } catch (_) {}
-    const next = (group.hidden ? (again || !d.community_optin ? [] : ["Look for your optional WhatsApp group invitation in the welcome email. If it does not arrive, contact us."]) : ["Join the WhatsApp group using the button above. Joining is optional."])
+    const next = (group.hidden ? (again ? ["If your optional WhatsApp invitation is missing, contact us from your registered number."] : ["Look for your optional WhatsApp group invitation in the welcome email. If it does not arrive, contact us."]) : ["Join the WhatsApp group using the button above. Joining is optional."])
       .concat(!again && d.directory_optin ? ["After approval, your business appears in the vendor directory."] : []);
     $("v-what").hidden = !next.length;
     $("v-next").replaceChildren(...next.map((t) => { const li = document.createElement("li"); li.textContent = t; return li; }));

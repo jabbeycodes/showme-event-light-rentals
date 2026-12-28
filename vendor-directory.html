@@ -90,7 +90,7 @@
     <h1>Accra event vendor directory</h1>
     <p class="page-intro">Find planners, decorators, DJs, caterers and other event vendors in Accra, and message them straight on WhatsApp. This is the Accra Event Vendors Circle directory. Public listings are opt-in and reviewed by our team before publication. A directory listing is not a guarantee of service quality.</p>
     <section class="dir" aria-labelledby="list-title">
-      <h2 class="vh" id="list-title">Listed vendors</h2>
+      <h2 class="vh" id="list-title">Listed vendors</h2><noscript><p>The public directory needs JavaScript to load. You can still <a href="/vendors#register">register your business</a> or <a href="/contact">contact ShowMe</a>.</p></noscript>
       <div class="finder" id="d-finder" hidden>
         <div class="field"><label for="d-q">Search by name, area or service</label><input id="d-q" type="search" autocomplete="off" placeholder="Example: East Legon"></div>
         <div class="chips" id="d-chips" role="group" aria-label="Filter by category"></div>
@@ -98,7 +98,9 @@
       </div>
       <ul class="cards" id="d-list"></ul>
       <div class="empty" id="d-none" hidden><h3>No match</h3><p>No listed vendor fits that search yet. Try another word or category.</p><button class="btn btn-ghost" type="button" id="d-reset">Show all vendors</button></div>
-      <div class="empty" id="d-empty" data-has-cta><h3>Founding members are being onboarded now</h3><p>No approved public listings have been published yet. Vendors can register free, choose whether to be listed, and unlock the business tools immediately. Directory listings appear only after review.</p><div class="cta-row"><a class="btn btn-wa" href="/vendors#register">Register to be listed</a><a class="btn btn-ghost" href="/vendor-resources">Use the free tools</a></div></div>
+      <div class="empty" id="d-loading" role="status"><h3>Loading the vendor directory</h3><p>Checking for approved public listings.</p></div>
+      <div class="empty" id="d-error" hidden role="status"><h3>We could not load the directory</h3><p>Check your connection and try again. This does not mean there are no approved vendors.</p><div class="cta-row"><button type="button" class="btn btn-ghost" id="d-retry">Try again</button><a class="btn btn-wa" href="/vendors#register">Register your business</a></div></div>
+      <div class="empty" id="d-empty" hidden data-has-cta><h3>Founding members are being onboarded now</h3><p>No approved public listings have been published yet. Vendors can register free, choose whether to be listed, and unlock the business tools immediately. Directory listings appear only after review.</p><div class="cta-row"><a class="btn btn-wa" href="/vendors#register">Register to be listed</a><a class="btn btn-ghost" href="/vendor-resources">Use the free tools</a></div></div>
     </section>
 
     <section class="section" aria-labelledby="book-title"><div class="section-head"><h2 id="book-title">Before you pay a vendor</h2><p class="lead">A listing means we reviewed the registration. It is not a guarantee of the work, so do your own checks.</p></div>
@@ -154,13 +156,28 @@ addEventListener("click", (e) => { if (e.target.closest("[data-own-wa]")) { e.st
     $("d-none").hidden = hits.length > 0;
     [...$("d-chips").children].forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.cat === cat)));
   }
-  fetch("/pickup/api/vendors", { headers: { accept: "application/json" } }).then((r) => (r.ok ? r.json() : Promise.reject())).then((j) => {
-    all = Array.isArray(j.vendors) ? j.vendors.filter((v) => v && v.business_name) : [];
-    if (!all.length) return;
-    $("d-empty").hidden = true; $("d-finder").hidden = false;
-    ["", ...new Set(all.map((v) => v.category))].forEach((c) => { const b = el("button", "chip", c || "All"); b.type = "button"; b.dataset.cat = c; b.onclick = () => { cat = c; draw(); }; $("d-chips").append(b); });
-    draw();
-  }).catch(() => {}); /* the honest empty state is already on the page */
+  let loading=false;
+  async function loadDirectory() {
+    if (loading) return; loading=true;
+    $("d-loading").hidden=false; $("d-error").hidden=true; $("d-empty").hidden=true;
+    $("d-finder").hidden=true; $("d-none").hidden=true; $("d-list").replaceChildren();
+    try {
+      const r=await fetch("/pickup/api/vendors", { headers:{accept:"application/json"} });
+      if (!r.ok || r.redirected) throw new Error("Directory unavailable");
+      const j=await r.json();
+      if (!Array.isArray(j.vendors)) throw new Error("Unexpected directory response");
+      all=j.vendors.filter(v=>v&&typeof v.business_name==="string"&&v.business_name);
+      if (j.vendors.length!==all.length) throw new Error("Incomplete directory response");
+      if (!all.length) { $("d-empty").hidden=false; return; }
+      cat=""; $("d-q").value=""; $("d-chips").replaceChildren();
+      $("d-finder").hidden=false;
+      ["", ...new Set(all.map(v=>v.category))].forEach(c=>{ const b=el("button","chip",c||"All"); b.type="button"; b.dataset.cat=c; b.onclick=()=>{cat=c;draw()}; $("d-chips").append(b); });
+      draw();
+    } catch (_) { $("d-error").hidden=false; }
+    finally { loading=false; $("d-loading").hidden=true; }
+  }
+  $("d-retry").onclick=loadDirectory;
+  loadDirectory();
   $("d-q").addEventListener("input", draw);
   $("d-reset").onclick = () => { cat = ""; $("d-q").value = ""; draw(); };
 })();

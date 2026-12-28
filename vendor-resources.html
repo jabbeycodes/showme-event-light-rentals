@@ -107,7 +107,7 @@ try{if(localStorage.getItem("showme-vendor-access"))document.documentElement.cla
     <div class="members">
       <div class="unlocked" id="unlocked" tabindex="-1" hidden><p id="who"></p><button class="btn btn-ghost btn-sm" type="button" id="lock">Lock resources on this device</button></div>
       <p class="say" id="status" role="status">Opening your resources. One moment.</p>
-      <div class="cta-row"><button class="btn btn-wa" type="button" id="retry" hidden>Try again</button></div>
+      <div class="cta-row"><button class="btn btn-wa" type="button" id="retry" hidden>Try again</button><button class="btn btn-ghost" type="button" id="retry-unlock" hidden>Unlock again</button></div>
       <div id="tools" data-has-cta></div>
       <template id="vendor-ai-template">
 <section class="path vendor-ai" aria-labelledby="vendor-ai-title" data-clarity-mask="True">
@@ -196,7 +196,7 @@ addEventListener("click", (e) => { if (e.target.closest("[data-own-wa]")) { e.st
   });
   const read = () => { try { const a = JSON.parse(localStorage.getItem(KEY)); return a && typeof a.token === "string" ? a : null; } catch (e) { return null; } };
   const save = (a) => { access = a; try { a ? localStorage.setItem(KEY, JSON.stringify(a)) : localStorage.removeItem(KEY); } catch (e) {} };
-  const say = (text, retry = false) => { $("status").textContent = text; $("retry").hidden = !retry; };
+  const say = (text, retry = false) => { $("status").textContent = text; $("retry").hidden = !retry; $("retry-unlock").hidden = !retry; };
   function lock(message = "") {
     save(null); tools.replaceChildren(); $("print").replaceChildren(); delete document.body.dataset.print;
     $("unlocked").hidden = true; root.classList.remove("has-access"); $("u-msg").textContent = message; memberFocus();
@@ -238,7 +238,10 @@ addEventListener("click", (e) => { if (e.target.closest("[data-own-wa]")) { e.st
     try { r = await fetch("/pickup/api/vendor-resources", { headers: { authorization: "Bearer " + access.token }, cache: "no-store" }); html = await r.text(); }
     catch (e) { return say("We could not reach the server. Check your connection and try again.", true); }
     if (r.status === 401) return lock("Your access on this device has ended. Unlock again with your WhatsApp number and email address.");
-    if (!r.ok) return say("The resources are not loading right now. Please try again." + HELP, true);
+    if (!r.ok || r.redirected || !/^text\/html(?:;|$)/i.test(r.headers.get("content-type")||"")) return say("The resources are not loading right now. Please try again." + HELP, true);
+    // Reject full-page redirects and partial/incorrect fragments before mounting any script.
+    const fragmentCheck=document.createElement("template"); fragmentCheck.innerHTML=html;
+    if (/<!doctype|<html\b|<head\b|<body\b/i.test(html) || !["#quote","#q-print","#profit","#checklists","#templates"].every(id=>fragmentCheck.content.querySelector(id))) return say("We received an unexpected page instead of the member tools. Try again or unlock again." + HELP,true);
     say(""); $("who").textContent = "Resources unlocked on this device."; $("unlocked").hidden = false;
     /* createContextualFragment keeps the tool script runnable. innerHTML would not. */
     tools.replaceChildren(document.createRange().createContextualFragment(html));
@@ -281,6 +284,7 @@ addEventListener("click", (e) => { if (e.target.closest("[data-own-wa]")) { e.st
   });
   $("lock").addEventListener("click", () => { lock("Locked on this device. Any quotation draft stays saved in this browser."); $("u-phone").focus(); });
   $("retry").addEventListener("click", () => load(true));
+  $("retry-unlock").addEventListener("click", () => { lock("Unlock again with your registered WhatsApp number and email address."); $("u-phone").focus(); });
   const start = () => {
     access = read();
     if (access) load(false);

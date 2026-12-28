@@ -50,31 +50,32 @@
   /* Booking details: typed once, reused by every form and by the rig builder on the page */
   const KEY = "showme-plan";
   let plan = {};
-  try { plan = JSON.parse(sessionStorage.getItem(KEY)) || {}; } catch (e) {}
+  try { const saved = JSON.parse(sessionStorage.getItem(KEY)); if(saved && typeof saved === "object" && !Array.isArray(saved)) for(const k of ["date","venue","type"]) if(typeof saved[k] === "string") plan[k]=saved[k]; } catch (e) {}
   const nice = (iso) => { if (!iso) return ""; const d = new Date(iso + "T12:00:00"); return isNaN(d) ? iso : d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "long", year: "numeric" }); };
   window.showmePlan = () => ({ date: nice(plan.date), venue: plan.venue || "", type: plan.type || "" });
-  const now = new Date(), today = new Date(now - now.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+  const today = new Date().toISOString().slice(0, 10); // Event dates are in Ghana (UTC).
   const fields = $$("[data-field]");
 
   /* Every WhatsApp link carries what the visitor already typed. Without JS the links keep their blank labels. */
   const WA = "https://wa.me/233542087876?text=", BLANK = "\nEvent date: \nVenue: \nEvent type: ";
   const tail = () => { const p = window.showmePlan(); return "\nEvent date: " + p.date + "\nVenue: " + p.venue + "\nEvent type: " + p.type; };
-  const waLinks = $$(`a[href^="${WA}"]:not([data-send])`).map((a) => [a, decodeURIComponent(a.href.slice(WA.length))]).filter(([, text]) => text.endsWith(BLANK));
+  const waLinks = $$(`a[href^="${WA}"]:not([data-send])`).flatMap(a => { try { const text = decodeURIComponent(a.href.slice(WA.length)); return text.endsWith(BLANK) ? [[a,text]] : []; } catch (_) { return []; } });
 
   /* The gear list: built by rig.js on home and rates, then sent from the main button on any page */
   const LIST = "showme-list";
   let list = null;
-  const readList = () => { try { list = JSON.parse(sessionStorage.getItem(LIST)); } catch (e) {} };
+  const goodList = l => l && typeof l === "object" && l.qty && typeof l.qty === "object" && !Array.isArray(l.qty) && Array.isArray(l.lines) && l.lines.every(v=>typeof v === "string") && typeof l.total === "string";
+  const readList = () => { list=null; try { const saved=JSON.parse(sessionStorage.getItem(LIST)); if(goodList(saved)) list=saved; } catch (_) {} };
   const listText = (l) => "Hello ShowMe Event Light Rentals, I want to check my date for " + (l.preset ? "a setup like your " + l.preset + " example" : "this gear") + ":\n" + l.lines.join("\n") + "\nGear total from your website: " + l.total + tail();
-  const main = $$(".site-header .btn-wa, .book-bar .btn-wa").map((a) => [a, $("span", a), $("span", a).textContent]);
+  const main = $$(".site-header .btn-wa, .book-bar .btn-wa").filter(a=>a.href.startsWith(WA)&&$("span",a)).map(a=>[a,$("span",a),$("span",a).textContent,a.href]);
   const paint = () => {
     waLinks.forEach(([a, text]) => (a.href = WA + encodeURIComponent(text.slice(0, -BLANK.length) + tail())));
     const has = list && list.lines.length;
-    main.forEach(([a, label, text]) => { const bar = a.closest(".book-bar"); label.textContent = has ? (bar ? "Send list" + (!list.total.includes("+") ? " · " + list.total : "") : "Send my list") : text; if (has) a.href = WA + encodeURIComponent(listText(list)); });
+    main.forEach(([a, label, text, initial]) => { const bar = a.closest(".book-bar"); label.textContent = has ? (bar ? "Send list" + (!list.total.includes("+") ? " · " + list.total : "") : "Send my list") : text; if (has) a.href = WA + encodeURIComponent(listText(list)); else if(!waLinks.some(([l])=>l===a)) a.href=initial; });
   };
   window.showmeList = {
     get: () => list,
-    set: (l) => { list = l; try { sessionStorage.setItem(LIST, JSON.stringify(l)); } catch (e) {} paint(); },
+    set: (l) => { list = goodList(l) ? l : null; try { list ? sessionStorage.setItem(LIST, JSON.stringify(list)) : sessionStorage.removeItem(LIST); } catch (_) {} paint(); },
     href: (l) => WA + encodeURIComponent(l.lines.length ? listText(l) : "Hello ShowMe Event Light Rentals, I want to check my date for event lighting." + tail()),
   };
   readList();

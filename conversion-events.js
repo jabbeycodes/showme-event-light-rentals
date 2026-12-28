@@ -2,6 +2,7 @@
    queries, contact identifiers, cookies, storage, or raw page/referrer URLs. */
 (() => {
   'use strict';
+  if (location.origin !== 'https://rentals.showmeworld.app') return; // No preview or test traffic.
   if (navigator.globalPrivacyControl || navigator.doNotTrack === '1' || window.doNotTrack === '1') return;
   const path = location.pathname.replace(/\.html$/,'').replace(/\/$/,'') || '/';
   // Fixed coarse categories only. Exclude pickup, admin, legal, and unknown routes.

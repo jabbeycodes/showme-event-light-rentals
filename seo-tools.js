@@ -110,9 +110,8 @@
       $("[data-estimate-notes]", estimator).textContent = notes.join(" ") || "Free setup and dismantling, transportation within the agreed service area, onsite technician, programming and cabling included.";
       const area = get("area").value;
       $("[data-estimate-whatsapp]", estimator).href = wa(`Hello ShowMe Event Light Rentals, I used your lighting cost calculator.\nRecommended package: ${labels[category]} — ${name} (${money(price)})\nGuests: ${guests}\nSetting: ${setting}\nArea: ${area}\nOperating hours: ${hours}\nExtra fireworks fountain firings: ${pyro}\nLED screen: ${screen ? "yes, please quote by size" : "no"}\nKnown total: ${money(knownTotal)}${screen || hours > 6 ? " plus custom items" : ""}\nEvent date: \nVenue: \nPlease confirm availability and the final quote. Ref: lighting-cost-calculator`);
-      track("lighting_estimate_view", { category, package: name, value: knownTotal });
     };
-    $$("input, select", estimator).forEach((el) => el.addEventListener("input", render));
+    $$("input, select", estimator).forEach((el) => el.addEventListener("input", () => { render(); track("lighting_estimate_view"); }));
     $("[data-estimate-whatsapp]", estimator).addEventListener("click", () => track("lighting_estimate_whatsapp_click"));
     render();
   }

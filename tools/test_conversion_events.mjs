@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 const source=fs.readFileSync(new URL('../conversion-events.js',import.meta.url),'utf8');
-function loaded(path,{gpc=false,dnt='0'}={}){
+function loaded(path,{gpc=false,dnt='0',origin='https://rentals.showmeworld.app'}={}){
  const handlers={},requests=[];const window={};
- const location={pathname:path,origin:'https://rentals.showmeworld.app'};
+ const location={pathname:path,origin};
  vm.runInNewContext(source,{window,navigator:{globalPrivacyControl:gpc,doNotTrack:dnt},location,URL,fetch:(url,init)=>{requests.push({url,init,body:JSON.parse(init.body)});return Promise.resolve({ok:true})},document:{addEventListener:(event,handler)=>(handlers[event]??=[]).push(handler)}});
  const fire=(type,e)=>{for(const cb of handlers[type]||[])cb(e)};
  const link=(href,attrs={})=>({id:attrs.id,hasAttribute:n=>!!attrs[n],getAttribute:()=>href});
@@ -19,7 +19,7 @@ const v=loaded('/vendors');v.input('#vendorForm');v.click(v.link('https://chat.w
 const d=loaded('/vendor-directory');d.window.showmeTrack('vendor_contact',{phone:'private'});assert.equal(d.requests[0].body.event,'vendor_contact');
 const p=loaded('/wedding-budget-calculator-ghana');p.window.showmeTrack('wedding_budget_preset',{name:'private',value:900});p.window.showmeTrack('wedding_budget_preset');assert.equal(p.requests.length,1);
 for(const path of ['/pickup','/pickup-form','/pickup/t/secret','/pickup-admin','/pickup-admin/metrics','/privacy','/terms','/unknown-123']){const x=loaded(path);x.click(x.link('https://wa.me/233999999999'));x.input('#bookForm');assert.equal(x.requests.length,0,path);}
-for(const mode of [{gpc:true},{dnt:'1'}]){const x=loaded('/',mode);x.click(x.link('tel:233999999999'));assert.equal(x.requests.length,0);}
+for(const mode of [{gpc:true},{dnt:'1'},{origin:'https://preview.example.test'}]){const x=loaded('/',mode);x.click(x.link('tel:233999999999'));assert.equal(x.requests.length,0);}
 for(const req of [...h.requests,...b.requests,...v.requests,...d.requests,...p.requests]){
  assert.deepEqual(Object.keys(req.body).sort(),['event','surface']);assert.equal(req.url,'/pickup/api/conversion-event');assert.equal(req.init.credentials,'omit');assert.equal(req.init.referrerPolicy,'no-referrer');assert(!/secret|private|233999|\?/.test(req.init.body));
 }

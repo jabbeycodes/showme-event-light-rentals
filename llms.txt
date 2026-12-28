@@ -100,7 +100,7 @@
 - Event equipment rental: https://rentals.showmeworld.app/event-equipment-rental-accra
 - Outdoor event checklist: https://rentals.showmeworld.app/outdoor-event-equipment-checklist-ghana
 - Area guides: La/Labadi, Airport Residential, Adenta/Madina, Dansoman and Kasoa corridor pages are linked from the planning hub.
-- Full-service booking (no ID intake, we deliver/set up/run/dismantle): https://rentals.showmeworld.app/book
-- Shareable package links: https://rentals.showmeworld.app/share/<package-id> (for example /share/church-convention) opens full-service booking with that package preselected.
+- Full-service booking (no ID intake, we deliver/set up/run/dismantle): https://rentals.showmeworld.app/full-service-booking
+- Shareable package links: https://rentals.showmeworld.app/share/church-convention (example package link; use the requested package ID) opens full-service booking with that package preselected.
 
-- Availability: Most dates book out early. Check your date now before another event takes it. A date is not held until the 50% non-refundable deposit is paid.
+- Availability: Dates and equipment must be confirmed by the crew. A date is not held until confirmed availability and the 50% non-refundable deposit are secured.
