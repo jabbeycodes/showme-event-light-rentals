@@ -1,0 +1,31 @@
+/* ShowMe Event Vendor Circle: shared by vendors, vendor-resources and vendor-directory. Loads after style.css. */
+.vc-mark { flex: none; display: block; }
+.vc-brand { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; text-decoration: none; }
+.vc-brand .vc-mark { width: 42px; height: 42px; }
+.vc-name { display: grid; font: 400 1.5rem/1 var(--display); letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; }
+.vc-name small { margin-bottom: 4px; font: 600 .6875rem/1.2 var(--body); letter-spacing: .14em; color: var(--ivory-2); }
+.btn-join { background: var(--magenta); color: #fff; }
+.btn-join:hover { background: var(--magenta-press); }
+
+.vc-hero { display: flex; align-items: center; gap: clamp(var(--s5), 4vw, 56px); margin-top: var(--s4); }
+.vc-hero .vc-mark { width: clamp(104px, 17vw, 236px); height: auto; aspect-ratio: 1; }
+.page .vc-hero h1 { max-width: none; }
+.vc-hero h1 span { display: block; margin-bottom: .28em; font-size: .42em; letter-spacing: .06em; color: #D9C39A; }
+.vc-by { margin-top: var(--s3); font-size: .9375rem; color: var(--ivory-2); }
+.vc-lockup { display: flex; align-items: center; gap: var(--s4); margin-block: var(--s5) var(--s6); }
+.vc-lockup .vc-mark { width: 84px; height: 84px; }
+.vc-lockup .vc-name { font-size: clamp(2rem, 1.6rem + 1.6vw, 2.75rem); }
+.vc-lockup .vc-name small { font-size: .8125rem; margin-bottom: 6px; color: #D9C39A; }
+.vc-lockup .vc-by { margin-top: 6px; }
+
+.err { color: #FF9DBB; font-size: .9375rem; line-height: 1.4; }
+.field [aria-invalid=true] { border-color: var(--magenta-hi); box-shadow: inset 0 0 0 1px var(--magenta-hi); }
+
+@media (max-width: 760px) {
+  .site-header .btn-join { display: none; }
+  .book-bar { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .vc-hero { flex-direction: column; align-items: flex-start; gap: var(--s4); }
+}
+@media print { .vc-lockup { display: none; } }
