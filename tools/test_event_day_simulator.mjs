@@ -107,11 +107,77 @@ const bare=s=>({...s,elements:s.elements.map(({id,...e})=>e)});
  const d=back.elements.find(e=>e.kind==='dowry');same([d.x,d.y,d.w,d.h,d.rot,d.locked],[9,20,5.2,1.9,75,true]);
  assert(S.encode(S.change(S.change(S.create('birthday'),{w:60,l:60}),{guests:1000})).length<7000,'links stay short');
  same(bare(S.decode('')),bare(S.create('wedding')));
- for(const q of ['p=__proto__&v=constructor&g=99999&w=zzzzz&e=xx.1.1_st..._st.zzzz.zzzz.zzzz.zzzz.999.1_toString.1.1&c=red.%3Cb%3E.&o=9&n=zz&mode=vendor','g=abc&w=&l=-5&e=','p=church&e=ro.1','g=1e9&a=.&b=']){const s=S.decode(q);assert(S.PRESETS[s.preset]&&s.guests<=1000&&s.mode==='client');S.risks(s);S.solids(s);assert(!/NaN|undefined|Infinity/.test(S.planSvg(s)),q)}
- assert(S.decode('e='+Array(5000).fill('st.a.a').join('_')).elements.length<=340);
+ for(const q of ['p=__proto__&v=constructor&g=99999&w=zzzzz&e=xx.1.1_st..._st.zzzz.zzzz.zzzz.zzzz.999.1_toString.1.1&c=red.%3Cb%3E.&o=9&n=zz&mode=vendor','g=abc&w=&l=-5&e=','p=church&e=ro.1','g=1e9&a=.&b=']){const s=S.decode(q);assert(S.PRESETS[s.preset]&&s.guests>=10&&s.guests<=5000&&s.mode==='client');S.risks(s);S.solids(s);assert(!/NaN|undefined|Infinity/.test(S.planSvg(s)),q)}
+ assert(S.decode('e='+Array(5000).fill('st.a.a').join('_')).elements.length<=1300);
+ for(const k of ['round','cocktail','theatre']){let s=S.change(S.create('wedding'),{seating:k,guests:5000});s=S.change(s,S.suggestSize(s));const q=S.encode(s);assert(q.length<8000,k+' link for 5000 people');assert.equal(S.metrics(S.decode(q)).provided,S.metrics(s).provided,k+' seats come back')}
 }
 // Every size, style and preset draws clean numbers.
 for(const p of presets)for(const[w,l]of[[6,6],[60,80],[12,40]]){const s=S.change(S.create(p),{w,l,guests:1000});assert(!/NaN|undefined|Infinity/.test(S.planSvg(s)+J(S.solids(s))),p+w)}
+// How many people: clamps, typed rubbish, and the plus and minus steps.
+{
+ same([4,99999,'150','',null,'abc',150.4].map(v=>S.cleanGuests(v,77)),[10,5000,150,77,77,77,150]);
+ same([[150,1],[155,1],[155,-1],[10,-1],[500,1],[500,-1],[1000,1],[1000,-1],[4990,1],[5000,1]].map(([g,d])=>S.stepGuests(g,d)),[160,160,150,10,550,490,1100,950,5000,5000]);
+ same([S.change(S.create('wedding'),{guests:3}).guests,S.change(S.create('wedding'),{guests:9e9}).guests],[10,5000]);
+}
+// Budget. Amounts are the planner's, so every rule about them is checked.
+{
+ const line=(s,id,B)=>S.budgetLines(s,B).find(l=>l.id===id),w=S.create('wedding'),B=S.newBudget,edit=(edits,o={})=>({...B(),edits,...o}),r=v=>Math.round(v*100)/100;
+ for(const p of presets){
+  const s=S.create(p),L=S.budgetLines(s),T=S.budgetTotals(s,B(),L),ids=L.map(l=>l.id);assert.equal(new Set(ids).size,ids.length);
+  for(const l of L){assert(l.name&&l.per&&S.GROUPS[l.group],p+' '+l.id);assert(Number.isFinite(l.qty)&&l.qty>0&&Number.isFinite(l.unit)&&l.unit>0,p+' '+l.id+' has a starter figure');assert.equal(l.total,l.on?r(l.qty*l.unit):0);if(l.range)assert(l.listed||l.range[0]<l.range[1]);if(!l.listed)assert(!/showme/i.test(l.name),'only the package is a ShowMe price')}
+  const items=r(L.reduce((n,l)=>n+l.total,0)),service=r(L.filter(l=>l.svc).reduce((n,l)=>n+l.total,0)*.1);
+  near(T.items,items,p);near(T.service,service,p,.51);near(T.contingency,(items+service)*.1,p,.6);near(T.total,(items+service)*1.1,p,1.1);near(T.perGuest,T.total/s.guests,p,.51);near(T.deposit,T.total/2,p,.51);assert(Number.isInteger(T.total),p+" no false precision");near(T.deposit+T.balance,T.total,p);near(T.groups.reduce((n,g)=>n+g.total,0),items,p+' groups');assert.equal(T.remaining,T.total);
+  /* the lighting line is the real package, and a typed price can never replace it */
+  const pack=S.recommend(s),light=line(s,'light');assert.equal(light.unit,pack.price,p);assert(light.on&&light.listed&&light.name.includes(pack.name));assert.equal(line(s,'light',edit({light:{unit:1}})).unit,pack.price);
+ }
+ same(new Set(presets.map(p=>J(S.budgetLines(S.create(p)).filter(l=>l.on).map(l=>l.id)))).size,6,'each event starts with its own list');
+ /* everything the brief asks for is offered somewhere */
+ const all=new Set(presets.flatMap(p=>S.budgetLines(S.create(p)).map(l=>l.id)));
+ for(const id of 'hall canopy chairs tables linen decor flowers light sound dj band mc photo video drone livestream catering drinks water cake elders buses vendormove generator fuel security ushers makeup attire kente tirinsa akonta dowry rings registration officiant coffin portrait hearse thanksgiving branding badges publicity permits balloons kids booth favours naming planner invites led toilets parking firstaid vendormeals tips setup cleaning corkage overtime raincover'.split(' '))assert(all.has(id),'budget line '+id);
+ for(const[p,yes,no]of[['wedding',['rings','registration','cake'],['coffin','tirinsa','badges']],['traditional',['tirinsa','akonta','dowry','kente'],['coffin','branding']],['funeral',['coffin','hearse','portrait','thanksgiving'],['cake','rings','balloons']],['church',['speaker','publicity'],['coffin','rings']],['corporate',['branding','badges','publicity','permits'],['rings','kente']],['birthday',['balloons','kids','favours','booth'],['coffin','rings']]]){const L=S.budgetLines(S.create(p));for(const id of yes)assert(L.some(l=>l.id===id&&l.on),p+' starts with '+id);for(const id of no)assert(!L.some(l=>l.id===id),p+' never offers '+id)}
+ /* more people move the automatic lines */
+ const big=S.change(w,{guests:300});for(const[id,a,b]of[['catering',150,300],['chairs',150,300],['ushers',3,6],['security',2,3],['tables',15,30]])same([line(w,id).qty,line(big,id).qty],[a,b],id);assert(S.budgetTotals(big).total>S.budgetTotals(w).total);
+ near(S.moreGuests(w,B(),10),S.budgetTotals({...w,guests:160}).total-S.budgetTotals(w).total,'ten more');
+ /* a number somebody typed is never overwritten, and only that number is held */
+ const mine=edit({catering:{qty:120,unit:275.5},chairs:{unit:9}});for(const s of [w,big]){const c=line(s,'catering',mine);same([c.qty,c.unit,c.total],[120,275.5,33060]);assert.equal(c.autoQty,s.guests);assert(c.edited.qty&&c.edited.unit)}same([line(big,'chairs',mine).qty,line(big,'chairs',mine).unit],[300,9]);
+ assert.equal(line(w,'catering',edit({catering:{qty:0}})).total,0,'zero is a real answer');
+ const off=edit({catering:{on:false}});assert.equal(line(w,'catering',off).total,0);assert(S.budgetTotals(w,off).total<S.budgetTotals(w).total);assert(line(w,'band',edit({band:{on:true}})).total>0);
+ /* sliders, deposit, payments, limit */
+ const T=S.budgetTotals(w,{...B(),svc:0,cont:0,deposit:30,paid:1000,target:50000});assert.equal(T.total,T.items);near(T.deposit,T.total*.3,'deposit',.51);near(T.balance,T.total*.7,'balance',.51);near(T.remaining,T.total-1000,'remaining');near(T.depositLeft,T.deposit-1000,'deposit left');assert(T.over);near(T.left,50000-T.total,'left');assert(!S.budgetTotals(w,{...B(),target:9e6}).over);assert.equal(S.budgetTotals(w,{...B(),paid:9e7}).remaining,0);
+ /* own items */
+ const own={...B(),own:[{id:'own1',name:'=HYPERLINK("x")',qty:3,unit:250.5,on:true,note:'a, "b"'}]};assert.equal(line(w,'own1',own).total,751.5);near(S.budgetTotals(w,own).total-S.budgetTotals(w).total,751.5*1.1,'own item in the total',1.1);same([S.cedi(1234.5),S.cedi(1200)],['GH₵1,234.50','GH₵1,200']);
+ const csv=S.budgetCsv(w,own);assert(csv.includes(`"'=HYPERLINK(""x"")",3,250.5,751.5,Your price,"a, ""b"""`),'spreadsheet text is safe');assert(csv.split('\r\n').every(l=>!/^"?[^,]*,"?[=+@]/.test(l)));
+ /* reset clears prices, keeps what only the planner knows */
+ const keep=S.resetEstimates({...own,edits:{catering:{qty:9,unit:1,note:'Auntie Esi'},dj:{unit:5}},paid:400,target:7000,cont:3});same(keep.edits,{catering:{note:'Auntie Esi'}});same([keep.own.length,keep.paid,keep.target,keep.cont],[1,400,7000,10]);assert.equal(line(w,'catering',keep).qty,150);
+ /* a damaged or hostile saved budget cannot break the page */
+ for(const raw of [null,5,'x',[],{edits:[],own:{}},{edits:{catering:{qty:-5,unit:'9',on:'yes',note:7},__proto__x:{qty:1},light:{unit:1},generator:{on:true}},own:[null,{name:5,qty:1e99}],svc:999,cont:-4,deposit:NaN,target:Infinity,skip:[1,'x']}]){const c=S.cleanBudget(raw),t=S.budgetTotals(w,c);assert(Object.values(t).filter(v=>typeof v==='number').every(Number.isFinite));assert(c.svc<=30&&c.cont>=0&&!c.edits.light&&!c.edits.__proto__x)}
+ const good={...B(),edits:{catering:{qty:7,unit:8,on:true,note:'n'}},own:[{id:'own1',name:'Horse',qty:2,unit:3,on:true,note:''}],paid:5,target:6,pkg:'wedding-luxury',skip:['rain']};same(S.cleanBudget(JSON.parse(J(good))),good,'saved budget comes back');
+ /* a different real package may be picked, an invented one may not */
+ same([S.packageFor(w,{...B(),pkg:'wedding-luxury'}).price,S.packageFor(w,{...B(),pkg:'church-worship'}).id,S.packageFor(w,{...B(),pkg:'nope'}).id],[6500,S.recommend(w).id,S.recommend(w).id]);
+ /* what people forget, and the readiness score */
+ const tips=(s,b=B())=>S.reminders(s,b).map(t=>t.id),g=S.change(S.create('birthday'),{power:false});assert(tips(g).includes('generator')&&tips(g).includes('rain')&&!tips(w).includes('rain'));assert(tips(w).includes('tradlist')&&!tips(w,edit({tradlist:{on:true}})).includes('tradlist'));assert(!tips(w,{...B(),skip:['creep']}).includes('creep'));assert(tips(w,edit({vendormeals:{on:false}})).includes('vendormeals'));assert(tips(w,{...B(),cont:5}).includes('cont'));
+ for(const p of presets){const s=S.create(p);for(const t of S.reminders(s,B()))for(const id of t.fix||[])assert(line(s,id),p+' reminder adds '+id)}
+ const R=S.readiness(w,B()),done=S.readiness(w,{...B(),target:9e6,edits:Object.fromEntries(S.budgetLines(w).filter(l=>!l.listed).map(l=>[l.id,{unit:l.unit}]))});assert.equal(R.steps.reduce((n,q)=>n+q.points,0),100);assert(R.score<done.score&&R.next&&done.score===100&&!done.next);
+ /* seating styles, tickets and moments are tied to the same money */
+ const styles=S.styleCosts(w);assert.equal(styles.length,seating.length);for(const c of styles)near(c.total,S.budgetTotals({...w,seating:c.id}).total,c.id);assert(styles.find(c=>c.id==='theatre').total<styles.find(c=>c.id==='round').total);same([S.breakEven(1000,30),S.breakEven(1000,0)],[34,0]);
+ for(const p of presets){const s=S.create(p);for(const m of S.PRESETS[p].moments)assert(S.momentLines({...s,moment:m.id},S.budgetLines(s)).length,p+' '+m.id+' has a cost')}
+ /* money never reaches the plan link */
+ const link=S.encode(w);assert.equal(S.encode({...w,budget:mine,edits:mine.edits,target:98765}),link);assert(!/275|98765/.test(link));for(const k of ['budget','edits','target','paid','own'])assert(!(k in S.decode(link)),k);
+ const text=S.budgetText(w,mine);assert(text.includes('Total: '+S.cedi(S.budgetTotals(w,mine).total))&&text.includes('Planning estimate'));
+}
+// 360 motion: autoplay, pause, momentum, eased zoom, and the same numbers as the rig builder.
+{
+ const m=S.motion,run=(v,n,o)=>{for(let i=0;i<n;i++)m.step(v,1/60,o);return v},rig=read('rig.js');
+ for(const n of ['yaw+=dt*.16','exp(-dt*3.4)'])assert(rig.includes(n),'rig.js still has '+n);
+ let v=m.start(false);assert(m.playing(v));const y=v.yaw,c=v.clock;run(v,60);near(v.yaw-y,.16,'one second of slow turn',.001);near(v.clock-c,1,'people and light move',.001);
+ m.toggle(v);assert(!m.playing(v));let was=J(v);run(v,60);assert.equal(J(v),was,'pause stops everything');m.toggle(v);assert(m.playing(v)&&v.spin&&v.live);
+ v=m.start(true);assert(!m.playing(v),'reduced motion starts still');was=J(v);run(v,60);assert.equal(J(v),was);m.toggle(v);assert(m.playing(v),'and can still be played');
+ v=m.start(true);for(let i=0;i<6;i++)m.drag(v,.05,0,1/60);assert(v.vel>1&&v.vel<=6);const held=v.yaw;run(v,10,{held:true});assert.equal(v.yaw,held,'a held finger holds the view');const speed=v.vel;run(v,20);assert(v.yaw>held&&v.vel<speed&&v.vel>0,'momentum fades');near(v.vel,speed*Math.exp(-3.4/3),'rig builder decay',.001);run(v,300);assert.equal(v.vel,0);assert(!m.turning(v),'and the loop can rest');
+ m.drag(v,0,99,1);assert.equal(v.pitch,1.45);m.drag(v,0,-99,1);assert.equal(v.pitch,.05);
+ v=m.start(true);v.zoomTo=15;m.step(v,1/60);assert(v.dist<30&&v.dist>15,'zoom eases');run(v,120);assert.equal(v.dist,15);v.goal=[2,1];run(v,120);same([v.yaw,v.pitch,v.goal],[2,1,null]);
+ v.fly={from:{t:[0,0,0],yaw:2,pitch:1,dist:15},to:{t:[4,5,1],yaw:0,pitch:.5,dist:9},at:0,time:.9};run(v,70);same([v.t,v.yaw,v.dist,v.fly],[[4,5,1],0,9,null],'camera flight lands');
+ for(const M of S.PRESETS.funeral.moments)assert.equal(S.liveliness({...S.create('funeral'),moment:M.id}).sweep,0,'no moving beams at a funeral');assert(S.liveliness({...w0(),moment:'party'}).sweep>1);function w0(){return S.create('wedding')}
+}
 // Page contract.
 {
  const page=read('event-day-simulator.html'),js=read('event-day-simulator.js'),sheet=read('event-day-simulator.css'),main=page.match(/<main[\s\S]*<\/main>/)[0];
@@ -119,6 +185,9 @@ for(const p of presets)for(const[w,l]of[[6,6],[60,80],[12,40]]){const s=S.change
  const all=[...page.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]);assert.equal(new Set(all).size,all.length,'duplicate ids');
  for(const[n,t]of[['html',page],['js',js],['css',sheet]])assert(!/[—–]|&[mn]dash;|\\u201[34]/.test(t),'no em or en dashes in '+n);
  assert(!/type="time"|start time|\bstarts? at\b|\b\d{1,2}:\d{2}\s*(am|pm)?\b|\b\d{1,2}\s?(am|pm)\b/i.test(main+js.replace(/https?:\S+/g,'')),'no start time or clock');
+ for(const id of ['guests','f-guests','g-seating','g-budget','play','budget','b-target','b-cont','b-svc','b-deposit','b-paid','b-reset','b-wa','b-print'])assert(page.includes(`id="${id}"`),id);
+ assert(page.indexOf('id="f-guests"')<page.indexOf('id="sim-canvas"')&&page.includes('How many people are you expecting?'),'guests come first');for(const n of [50,100,200,300,500,1000])assert(page.includes(`data-guest-set="${n}"`),'chip '+n);assert.equal((page.match(/data-guests min="10" max="5000"/g)||[]).length,3,'guests editable in three places');
+ assert(!/pink/i.test(sheet+main)&&/id="b-wa"[^>]*href="https:\/\/wa\.me\/"/.test(page),'budget message is empty until it is asked for');
  assert(!/rig\.js/.test(page),'the old sample stage is gone');assert(js.includes('fetch("/pickup/api/vendor-resources"')&&js.includes('showme-vendor-access'),'vendor gate');
  for(const m of page.matchAll(/https:\/\/wa\.me\/(\d+)/g))assert.equal(m[1],'233542087876');assert(js.includes('wa.me/233542087876'));
  assert(page.includes('<link rel="canonical" href="https://rentals.showmeworld.app/event-day-simulator">'));
@@ -126,4 +195,4 @@ for(const p of presets)for(const[w,l]of[[6,6],[60,80],[12,40]]){const s=S.change
  assert(read('sitemap.xml').includes('/event-day-simulator<'));assert(read('llms.txt').includes('/event-day-simulator'));
  for(const f of ['index.html','vendors.html','vendor-resources.html'])assert(read(f).includes('href="/event-day-simulator"'),f);
 }
-console.log('PASS: package parity, preset scenes, seating maths and layouts, venues, canopies, decor and own colours, risks, element controls, one scene in two views, link round trip and bad input, page contract.');
+console.log('PASS: package parity, preset scenes, seating maths and layouts, venues, canopies, decor and own colours, risks, element controls, one scene in two views, guest number, budget maths and privacy, 360 motion, link round trip and bad input, page contract.');

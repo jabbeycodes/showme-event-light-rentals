@@ -1,7 +1,7 @@
 /* Event Day Simulator. One file, no library, no build step.
      1. ShowmeSim: plain functions. One state object holds the event and every element on the floor.
         partsOf() turns an element into simple shapes. Both views draw those same shapes from the same positions.
-     2. The page: 2D plan (SVG), 360 view (canvas), controls, share, vendor quote.
+     2. The page: 2D plan (SVG), 360 view (canvas), controls, guests and budget, share, vendor quote.
    All measurements are in metres. x and y are the centre of an element, from the top left corner of the venue floor.
    The focal area is at the top (y = 0) and the main entrance is at the bottom. Rotation is in degrees, clockwise.
    Tested by tools/test_event_day_simulator.mjs. */
@@ -11,7 +11,7 @@
   const RAD = PI / 180, EPS = 1e-6, MARGIN = 3.4, DECK = 0.6;
   const clamp = (v, a, b) => min(b, max(a, v));
   const r2 = (v) => round(v * 100) / 100 + 0;
-  const cedi = (n) => "GH₵" + Number(n).toLocaleString("en-US");
+  const cedi = (n) => "GH₵" + Number(n).toLocaleString("en-US", Number.isInteger(+n) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const list = (a) => (a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1]);
   const noise = (n) => { const v = sin(n * 127.1 + 11.7) * 43758.5453; return v - floor(v); };
 
@@ -411,8 +411,8 @@
   const VENDORS = { venue: "Venue", decor: "Decorator", catering: "Caterer", dj: "DJ and sound", mc: "MC", photo: "Photo and video", planner: "Planner", generator: "Generator", canopy: "Canopy", seats: "Chairs and tables", toilets: "Mobile toilets", security: "Security and parking" };
   const CHECKLIST = { measure: "Venue measured, ceiling height included", power: "Power points and load confirmed", loadin: "Load-in route and gate access agreed", canopy: "Canopy and chairs up before decor starts", stage: "Focal area built and checked", tables: "Tables, chairs and linen set", sound: "Sound and microphones tested", lights: "Lights focused on the focal area", exits: "Exits and aisles walked and clear", access: "Step-free route tested", food: "Catering area, water and bins ready", rain: "Rain plan agreed with the venue" };
   const LOADIN = { unknown: "Not confirmed yet", drive: "Vehicle can reach the venue door", carry: "Short carry from the gate", hard: "Stairs, long carry or narrow gate" };
-  const RANGE = { guests: [10, 1000], w: [6, 60], l: [6, 80], aisle: [0.6, 4], spacing: [0.3, 3], access: [0, 100] };
-  const MAX_ELEMENTS = 340;
+  const RANGE = { guests: [10, 5000], w: [6, 100], l: [6, 120], aisle: [0.6, 4], spacing: [0.3, 3], access: [0, 100] };
+  const MAX_ELEMENTS = 1300, LONG_LINK = 7000;
   const reflowKeys = ["guests", "w", "l", "seating", "aisle", "spacing"];
 
   function create(preset = "wedding", keep = {}) {
@@ -444,7 +444,8 @@
   /* The smallest easy size, in steps, that seats everyone in this style. */
   function suggestSize(s) {
     const P = PRESETS[s.preset], ratio = P.l / P.w;
-    for (let w = 10; w <= RANGE.w[1]; w += 1) {
+    /* half a square metre each is the tightest anyone can sit, so there is no point trying anything smaller */
+    for (let w = max(10, floor(sqrt(s.guests * 0.5 / ratio))); w <= RANGE.w[1]; w += w < 40 ? 1 : 2) {
       const n = { ...s, w, l: clamp(round(w * ratio), ...RANGE.l) }, f = presetFeatures(n);
       if (seatPlan(n, f).capacity >= s.guests && !clashes({ ...n, elements: f }).length) return { w: n.w, l: n.l };
     }
@@ -492,7 +493,7 @@
     const features = s.elements.filter((e) => !isSeat(e)), seats = s.elements.filter(isSeat), plan = seatPlan(s, features), S = SEATING[s.seating];
     const provided = guestSeats(s.elements), zone = guestSeats(features), chairs = s.elements.reduce((n, e) => n + (hasChairs(e.kind) ? seatsOf(e) : 0), 0);
     const units = seats.length, need = ceil(max(0, s.guests - zone) / plan.each), exits = s.elements.filter((e) => KINDS[e.kind].wall).length;
-    return { provided, zone, chairs, units, need, tables: units * S.tables, capacity: plan.capacity, area: r2(s.w * s.l), exits, exitsNeeded: s.guests <= 60 ? 1 : s.guests <= 600 ? 2 : 3, accessNeeded: ceil(s.guests / 50), seatsText: `${units} ${S.noun[units === 1 ? 0 : 1]}`, over: s.guests > plan.capacity, short: max(0, s.guests - provided) };
+    return { provided, zone, chairs, units, need, tables: units * S.tables, capacity: plan.capacity, area: r2(s.w * s.l), exits, exitsNeeded: s.guests <= 60 ? 1 : s.guests <= 600 ? 2 : s.guests <= 1000 ? 3 : 4, accessNeeded: ceil(s.guests / 50), seatsText: `${units} ${S.noun[units === 1 ? 0 : 1]}`, over: s.guests > plan.capacity, short: max(0, s.guests - provided) };
   }
   const hsl = (hex) => { const [r, g, b] = rgb(hex).map((v) => v / 255), a = max(r, g, b), i = min(r, g, b), l = (a + i) / 2, d = a - i; return [!d ? 0 : (a === r ? ((g - b) / d + 6) % 6 : a === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60, d ? d / (1 - abs(2 * l - 1)) : 0, l]; };
   const loud = (hex) => { const [h, sat, l] = hsl(hex); return sat > 0.5 && l > 0.28 && l < 0.85 && !(h < 12 || h > 350) && !(h > 34 && h < 52); };
@@ -541,7 +542,9 @@
     for (const k in put) q.set(k, put[k]);
     if (s.custom.some(Boolean)) q.set("c", s.custom.map((c) => c.slice(1).toLowerCase()).join("."));
     if (s.vendors.length) q.set("h", keys(VENDORS, s.vendors)); if (s.checks.length) q.set("t", keys(CHECKLIST, s.checks));
-    q.set("e", s.elements.map((e) => { const k = KINDS[e.kind]; return [k.code, n36(e.x), n36(e.y), e.w === k.w ? "" : n36(e.w), e.h === k.h ? "" : n36(e.h), e.rot && !k.wall ? e.rot : "", e.locked ? 1 : ""].join(".").replace(/\.+$/, ""); }).join("_"));
+    const pack = (els) => els.map((e) => { const k = KINDS[e.kind]; return [k.code, n36(e.x), n36(e.y), e.w === k.w ? "" : n36(e.w), e.h === k.h ? "" : n36(e.h), e.rot && !k.wall ? e.rot : "", e.locked ? 1 : ""].join(".").replace(/\.+$/, ""); }).join("_");
+    /* hundreds of tables would make a link too long to send. Then only fixed and locked items travel and the rest is laid out again */
+    const every = pack(s.elements), long = every.length > LONG_LINK; q.set("e", long ? pack(s.elements.filter((e) => !isSeat(e) || e.locked)) : every); if (long) q.set("z", 1);
     return q.toString();
   }
   /* Anything can arrive in a link, so every value is checked and a bad one falls back to the preset. A link never sets vendor mode. */
@@ -555,22 +558,23 @@
     const hex = (g("c") || "").split("."); s.custom = [0, 1, 2].map((i) => (HEX.test("#" + hex[i]) ? "#" + hex[i].toLowerCase() : ""));
     const names = (o, t) => Object.keys(o).filter((k, i) => (t || "").includes(i.toString(36))); s.vendors = names(VENDORS, g("h")); s.checks = names(CHECKLIST, g("t"));
     if (!q.has("e")) { const f = presetFeatures(s); return finish(s, [...f, ...seatPlan(s, f).seats]); }
-    const els = g("e").slice(0, 12000).split("_").slice(0, MAX_ELEMENTS).map((t) => t.split(".")).map(([code, x, y, w, h, rot, locked]) => {
+    const els = g("e").slice(0, 16000).split("_").slice(0, MAX_ELEMENTS).map((t) => t.split(".")).map(([code, x, y, w, h, rot, locked]) => {
       const kind = Object.prototype.hasOwnProperty.call(BY_CODE, code) ? BY_CODE[code] : "", X = from36(x), Y = from36(y); if (!kind || !Number.isFinite(X) || !Number.isFinite(Y)) return null;
       const k = KINDS[kind], len = (t, d) => { const v = from36(t); return Number.isFinite(v) ? clamp(v, 0.4, 40) : d; };
       return make(kind, X, Y, { w: len(w, k.w), h: len(h, k.h), rot: /^\d{1,3}$/.test(rot || "") ? +rot : 0, locked: locked === "1" });
     }).filter(Boolean);
+    if (g("z") === "1") { const f = els.filter((e) => !isSeat(e)).map((e) => fit(s, e)), kept = els.filter((e) => e.kind === s.seating && e.locked).map((e) => fit(s, e)); return finish(s, [...f, ...kept, ...seatPlan(s, f, kept).seats]); }
     return finish(s, els);
   }
 
   /* ---------- people, light, roof: also shared by both views ---------- */
   /* Everyone in the scene, in venue metres: who sits where, and who stands around the moment's focus. */
   function people(s) {
-    const m = momentOf(s), dress = PRESETS[s.preset].crowd, provided = guestSeats(s.elements), fill = m.seated * (provided > s.guests ? s.guests / provided : 1), out = [], tone = (n) => dress[floor(noise(n) * dress.length)];
+    const m = momentOf(s), dress = PRESETS[s.preset].crowd, provided = guestSeats(s.elements); let standing = 0; const fill = m.seated * (provided > s.guests ? s.guests / provided : 1), out = [], tone = (n) => dress[floor(noise(n) * dress.length)];
     s.elements.forEach((e, i) => {
       const k = KINDS[e.kind], share = k.seats ? fill : k.host || e.kind === "choir" || e.kind === "clergy" ? 1 : 0; if (!share) return;
       const base = onDeck(s, e) ? DECK : 0, rows = many(e.h, ROW);
-      chairsOf(e).forEach(([x, y], j) => { const n = i * 61 + j; if (noise(n) >= share) return; const [wx, wy] = toWorld(e, x, y), riser = e.kind === "choir" ? 0.25 * (floor((y + e.h / 2) / (e.h / rows)) + 1) : 0; out.push({ id: e.id, x: wx, y: wy, lx: x, ly: y, z: base + riser, sit: e.kind !== "cocktail" && e.kind !== "choir", c: k.host ? (j ? "#1D1D26" : "#F6F1E7") : tone(n + 7) }); });
+      chairsOf(e).forEach(([x, y], j) => { const n = i * 61 + j; if (noise(n) >= share) return; const [wx, wy] = toWorld(e, x, y), riser = e.kind === "choir" ? 0.25 * (floor((y + e.h / 2) / (e.h / rows)) + 1) : 0; out.push({ id: e.id, k: e.id + "." + j, x: wx, y: wy, lx: x, ly: y, z: base + riser, sit: e.kind !== "cocktail" && e.kind !== "choir", c: k.host ? (j ? "#1D1D26" : "#F6F1E7") : tone(n + 7) }); });
     });
     for (const kind in m.crowd) {
       const e = s.elements.find((q) => q.kind === kind); if (!e) continue;
@@ -580,7 +584,7 @@
         const u = noise(i * 3.1 + 5), t = noise(i * 5.7 + 9); let x, y;
         if (k.flat || kind === "stage") { x = n === 2 ? (i ? 0.32 : -0.32) : (u - 0.5) * (e.w - 0.6); y = n === 2 ? 0 : (t - 0.5) * (e.h - 0.6); }
         else { x = n === 1 ? 0 : (u - 0.5) * (e.w + 1.2); y = side * (e.h / 2 + (n === 1 ? 0.35 : 0.45 + t * (n > 12 ? 2.2 : 1))); }
-        const [wx, wy] = toWorld(e, x, y), deck = s.elements.some((q) => q.kind === "stage" && inside(q, wx, wy)); out.push({ id: "", x: wx, y: wy, z: deck ? DECK : 0, sit: false, c: n === 2 && k.flat ? (i ? "#1D1D26" : "#F6F1E7") : tone(i + 91) });
+        const [wx, wy] = toWorld(e, x, y), deck = s.elements.some((q) => q.kind === "stage" && inside(q, wx, wy)); out.push({ id: "", k: "s" + standing++, dance: kind === "dance" || kind === "aisle", x: wx, y: wy, z: deck ? DECK : 0, sit: false, c: n === 2 && k.flat ? (i ? "#1D1D26" : "#F6F1E7") : tone(i + 91) });
       }
     }
     return out;
@@ -642,6 +646,261 @@
     return out;
   }
 
+  /* ---------- guests ---------- */
+  const cleanGuests = (v, old = 100) => (v !== "" && v !== null && Number.isFinite(+v) ? clamp(round(+v), ...RANGE.guests) : old);
+  /* The plus and minus buttons land on round numbers and take bigger steps for bigger crowds. */
+  function stepGuests(g, dir) {
+    const by = dir > 0 ? (g >= 1000 ? 100 : g >= 500 ? 50 : 10) : g > 1000 ? 100 : g > 500 ? 50 : 10;
+    return cleanGuests(dir > 0 ? floor(g / by) * by + by : ceil(g / by) * by - by, g);
+  }
+
+  /* ---------- budget ---------- */
+  /* A budget is only what the planner changed. Everything else is worked out from the plan each time, so new guest
+     numbers move the automatic lines and can never overwrite a number somebody typed.
+     Amounts live in the page and in this browser. They are never part of the state, so they can never reach a link.
+     r is a market range taken from published guides. A line without r is a round starter figure, and the page says so. */
+  const RITES = { wedding: "Rings, church and registration", traditional: "Marriage list and rings", funeral: "Funeral arrangements", church: "Service and ministry", corporate: "Brand and programme", birthday: "Celebration extras" };
+  const GROUPS = { food: "Food and drinks", venue: "Venue", space: "Canopy, chairs and tables", decor: "Decor and flowers", light: "Lighting and screens", sound: "Sound and entertainment", rites: "Ceremony", media: "Photo and video", look: "Attire and beauty", team: "Team on the day", site: "Power, safety and comfort", move: "Transport", extras: "Invitations, gifts and thank yous", own: "Your own items" };
+  const groupName = (s, g) => (g === "rites" ? RITES[s.preset] : GROUPS[g]);
+  const LETTER = { wedding: "w", traditional: "t", funeral: "f", church: "c", corporate: "o", birthday: "b" };
+  const VENUE_COST = { hall: 12000, garden: 8000, beach: 8000, rooftop: 10000, church: 3000, compound: 1000, marquee: 8000 };
+  const CANOPY_COST = { aframe: 800, dome: 2500, stretch: 3000, pagoda: 700, clear: 5000 };
+  /* [id, group, name, quantity, price each, on by default, what one is, extras]
+     Letters stand for events: w wedding, t traditional, f funeral, c church, o corporate, b birthday.
+     A list of letters says where a line starts switched on. only says where it is offered at all. */
+  const COSTS = [
+    ["catering", "food", "Food and catering", (c) => c.g, { w: 200, t: 180, f: 150, c: 150, o: 220, b: 170 }, "wtfob", "guest", { r: [150, 400], svc: 1 }],
+    ["drinks", "food", "Drinks", (c) => c.g, { w: 40, t: 35, f: 25, c: 20, o: 35, b: 45 }, "wtfob", "guest", { svc: 1 }],
+    ["water", "food", "Water and ice", (c) => c.g, 8, "wtfcob", "guest"],
+    ["cake", "food", "Cake", 1, { w: 2500, t: 1500, o: 1500, b: 1200 }, (c) => c.has("cake"), "cake", { only: "wtob" }],
+    ["smallchops", "food", "Small chops and starters", (c) => c.g, 35, "", "guest", { svc: 1 }],
+    ["vendormeals", "food", "Meals for vendors and crew", (c) => c.crew, 60, "wtfcob", "crew member"],
+    ["corkage", "food", "Corkage for your own drinks", 1, 1000, "", "event", { only: "wtob" }],
+    ["hall", "venue", "Venue hire", 1, (c) => VENUE_COST[c.s.venue], (c) => c.s.venue !== "compound" && !(c.p === "c" && c.s.venue === "church"), "event"],
+    ["permits", "venue", "Permits and licences", 1, 800, (c) => c.p === "o" || c.s.venue === "beach", "event"],
+    ["overtime", "venue", "Overtime and extra hours", 1, 1000, "", "event"],
+    ["canopy", "space", "Canopy or tent", (c) => max(1, ceil(c.s.w * c.s.l / (c.s.canopy === "pagoda" ? 50 : 100))), (c) => CANOPY_COST[c.s.canopy] || 800, (c) => c.s.canopy !== "none", (c) => (c.s.canopy === "pagoda" ? "50 sq m" : "100 sq m")],
+    ["chairs", "space", "Chairs", (c) => c.chairs || c.g, 15, (c) => c.chairs > 0, "chair"],
+    ["tables", "space", "Tables", (c) => c.tables || 1, 40, (c) => c.tables > 0, "table"],
+    ["linen", "space", "Table linen and settings", (c) => c.tables || 1, 60, (c) => c.tables > 0, "table"],
+    ["lounge", "space", "Lounge sets", (c) => c.lounge || 1, 600, (c) => c.lounge > 0, "set"],
+    ["dance", "space", "Dance floor hire", 1, 1500, (c) => c.has("dance"), "event", { only: "wtob" }],
+    ["stage", "space", "Stage or platform hire", 1, 2500, (c) => c.has("stage") && c.p !== "c", "event"],
+    ["raincover", "space", "Rain cover and side walls", 1, 1500, "", "event", { only: (c) => c.out }],
+    ["decor", "decor", "Decor and backdrop", 1, { w: 12000, t: 8000, f: 5000, c: 2500, o: 5000, b: 3000 }, "wtfcob", "event", { r: { w: [12000, 40000] } }],
+    ["flowers", "decor", "Flowers and centrepieces", (c) => c.tables || 6, (c) => (c.p === "w" || c.p === "t" ? 150 : 80), "wtfcob", "table or stand"],
+    ["balloons", "decor", "Balloon backdrop", 1, 1000, "b", "backdrop", { only: "wtcob", from: 1000 }],
+    ["draping", "decor", "Ceiling draping", 1, 3000, "", "event"],
+    ["light", "light", "ShowMe lighting package", 1, 0, "wtfcob", "event day"],
+    ["led", "light", "LED screen", 1, 2500, (c) => c.has("screen"), "screen", { r: [1300, 8500] }],
+    ["sound", "sound", "Sound system and microphones", (c) => ceil(c.g / 400), 2000, "wtfcob", "400 guests"],
+    ["dj", "sound", "DJ", 1, 2500, (c) => c.has("dj") && "wtob".includes(c.p), "event", { only: "wtfob" }],
+    ["mc", "sound", "MC", 1, (c) => (c.p === "f" ? 1000 : 2000), "wtfo", "event"],
+    ["band", "sound", "Live band or artiste", 1, 6000, "", "event"],
+    ["cultural", "sound", "Drummers and cultural troupe", 1, 2000, "t", "group", { only: "wtfo" }],
+    ["rings", "rites", "Rings", 1, { w: 3000, t: 1500 }, "wt", "pair", { only: "wt" }],
+    ["registration", "rites", "Marriage registration", 1, 1000, "wt", "couple", { only: "wt", r: [500, 1500] }],
+    ["officiant", "rites", "Officiant and church offering", 1, 1000, "wf", "event", { only: "wtf" }],
+    ["tradlist", "rites", "Traditional marriage list", 1, 15000, "", "list", { only: "w", r: [10000, 30000] }],
+    ["tirinsa", "rites", "Tiri nsa, the head drinks", 1, 2500, "t", "family", { only: "t" }],
+    ["akonta", "rites", "Akonta sekan, for the bride's brothers", 1, 1000, "t", "family", { only: "t" }],
+    ["dowry", "rites", "Gifts and dowry items", 1, 9000, "t", "list", { only: "t" }],
+    ["parents", "rites", "Drinks and envelopes for parents and elders", 1, 1500, "t", "family", { only: "t" }],
+    ["okyeame", "rites", "Okyeame, the family spokesperson", 1, 800, "t", "family", { only: "t" }],
+    ["coffin", "rites", "Coffin or casket", 1, 7000, "f", "coffin", { only: "f" }],
+    ["morgue", "rites", "Morgue and preparation", 1, 3000, "f", "family", { only: "f" }],
+    ["burial", "rites", "Burial plot and permit", 1, 4000, "f", "plot", { only: "f" }],
+    ["hearse", "rites", "Hearse and burial transport", 1, 2500, "f", "day", { only: "f" }],
+    ["portrait", "rites", "Portrait and obituary posters", 1, 1200, "f", "set", { only: "f" }],
+    ["wreaths", "rites", "Wreaths", 3, 300, "f", "wreath", { only: "f" }],
+    ["thanksgiving", "rites", "Thanksgiving service", 1, 3000, "f", "service", { only: "f" }],
+    ["speaker", "rites", { c: "Guest minister and honorarium", o: "Guest speaker" }, 1, 2000, "c", "person", { only: "co" }],
+    ["choir", "rites", "Choir and instrumentalists", 1, 1200, "c", "group", { only: "cf" }],
+    ["communion", "rites", "Communion and offering materials", 1, 400, "", "service", { only: "c" }],
+    ["publicity", "rites", { c: "Publicity and flyers", o: "Promotion and adverts" }, 1, (c) => (c.p === "o" ? 3000 : 1000), "co", "event", { only: "co" }],
+    ["branding", "rites", "Branding and banners", 1, 4000, "o", "event", { only: "co" }],
+    ["badges", "rites", "Registration desk and badges", (c) => c.g, 15, "o", "guest", { only: "o" }],
+    ["materials", "rites", "Folders and conference materials", (c) => c.g, 25, "", "guest", { only: "o" }],
+    ["wifi", "rites", "Event internet", 1, 500, "", "event", { only: "o" }],
+    ["kids", "rites", "Children's games and entertainment", 1, 1200, "b", "event", { only: "bwc" }],
+    ["naming", "rites", "Naming ceremony items", 1, 800, "", "set", { only: "b" }],
+    ["photo", "media", "Photography", 1, { w: 4000, t: 3000, f: 2000, c: 1500, o: 3000, b: 1500 }, "wtfob", "event"],
+    ["video", "media", "Video", 1, { w: 4000, t: 3000, f: 2000, c: 1500, o: 3000, b: 1500 }, "wtfo", "event"],
+    ["livestream", "media", "Livestream", 1, 1500, "c", "event"],
+    ["drone", "media", "Drone filming", 1, 1500, "", "event"],
+    ["attire", "look", { w: "Outfits for the couple", t: "Outfits for the couple", b: "Celebrant's outfit" }, 1, { w: 8000, t: 3000, b: 1000 }, "wtb", "set", { only: "wtb" }],
+    ["kente", "look", "Kente", 1, 5000, "t", "set", { only: "wt" }],
+    ["makeup", "look", "Makeup and hair", 1, { w: 2000, t: 1500, b: 600 }, "wtb", "person", { only: "wtb" }],
+    ["party", "look", "Bridal party outfits", 1, 3000, "", "group", { only: "w" }],
+    ["cloth", "look", { w: "Family cloth", t: "Family cloth", f: "Mourning cloth for the family" }, 20, 150, "f", "person", { only: "wtf" }],
+    ["planner", "team", "Planner or coordinator", 1, 5000, "wo", "event"],
+    ["ushers", "team", "Ushers and protocol", (c) => max(2, ceil(c.g / 50)), 150, "wtfcob", "50 guests"],
+    ["security", "team", "Security", (c) => max(2, ceil(c.g / 100)), 200, "wtfcob", "100 guests"],
+    ["setup", "team", "Setup and takedown crew", (c) => max(3, ceil(c.g / 50)), 150, "wtfcob", "50 guests"],
+    ["cleaning", "team", "Cleaning", (c) => max(2, ceil(c.g / 100)), 150, "wtfcob", "100 guests"],
+    ["waiters", "team", "Waiters", (c) => max(2, ceil(c.g / 25)), 100, "", "25 guests", { only: "wtfob" }],
+    ["generator", "site", "Generator", (c) => max(1, c.count("generator")), 1500, (c) => c.s.power, "generator", { stay: 1 }],
+    ["fuel", "site", "Generator fuel", (c) => max(1, c.count("generator")), 600, (c) => c.s.power, "generator", { stay: 1 }],
+    ["toilets", "site", "Mobile toilets", (c) => ceil(c.g / 75), 400, (c) => c.out && c.has("toilets"), "75 guests"],
+    ["parking", "site", "Parking attendants", (c) => max(1, ceil(c.g / 150)), 100, (c) => c.g >= 100, "150 guests"],
+    ["firstaid", "site", "First aid", 1, 800, (c) => c.g >= 200, "event"],
+    ["fans", "site", "Fans or air coolers", (c) => ceil(c.g / 75), 150, "", "75 guests"],
+    ["elders", "move", "Transport for elders and family", 1, 800, "wtf", "day"],
+    ["buses", "move", "Buses for guests", (c) => max(1, ceil(c.g / 120)), 1200, "f", "120 guests"],
+    ["car", "move", "Car for the couple", 1, 1500, "w", "day", { only: "wt" }],
+    ["vendormove", "move", "Vendor and crew transport", 1, 1000, "wtfcob", "event"],
+    ["rooms", "move", "Rooms for out of town crew", 1, 1500, "", "night"],
+    ["invites", "extras", "Invitations", (c) => ceil(c.g / 2), 10, "wtob", "2 guests"],
+    ["printing", "extras", { f: "Order of day booklets", c: "Programme sheets", d: "Programmes and printing" }, (c) => c.g, (c) => (c.p === "f" ? 15 : 5), "fco", "guest"],
+    ["favours", "extras", { b: "Party packs", d: "Favours and souvenirs" }, (c) => c.g, 20, "b", "guest"],
+    ["booth", "extras", "Photo booth", 1, 1500, (c) => c.has("booth"), "event"],
+    ["wrapping", "extras", "Gift wrapping", 1, 300, "wt", "event", { only: "wtb" }],
+    ["airtime", "extras", "Airtime and data", 1, 300, "wtfcob", "event"],
+    ["tips", "extras", "Tips and appreciation", 1, (c) => (c.p === "w" || c.p === "f" ? 1500 : 800), "wtfcob", "event"],
+  ].map(([id, group, name, qty, unit, on, per, x = {}]) => ({ id, group, name, qty, unit, on, per, ...x }));
+  const COST_IDS = new Set(COSTS.map((d) => d.id)), OWN_MAX = 30, MONEY = 1e8;
+  const amount = (v, top = MONEY) => clamp(round((Number(v) || 0) * 100) / 100, 0, top);
+  const newBudget = () => ({ edits: {}, own: [], svc: 10, cont: 10, deposit: 50, paid: 0, target: 0, ticket: 0, pkg: "", skip: [] });
+  /* Saved budgets come back from the browser, so check every field before using it. */
+  function cleanBudget(raw) {
+    const B = newBudget(); if (!raw || typeof raw !== "object") return B;
+    const text = (v, n) => (typeof v === "string" ? v.slice(0, n) : ""), num = (v, top) => (typeof v === "number" && Number.isFinite(v) ? amount(v, top) : undefined);
+    for (const [k, top] of [["svc", 30], ["cont", 30], ["deposit", 100], ["paid", MONEY], ["target", MONEY], ["ticket", 1e6]]) { const v = num(raw[k], top); if (v !== undefined) B[k] = v; }
+    if (raw.edits && typeof raw.edits === "object") for (const id of Object.keys(raw.edits)) {
+      const e = raw.edits[id], o = {}; if (!COST_IDS.has(id) || !e || typeof e !== "object") continue;
+      const q = num(e.qty, 1e6), u = num(e.unit); if (q !== undefined) o.qty = q; if (u !== undefined && id !== "light") o.unit = u; if (typeof e.on === "boolean" && id !== "generator") o.on = e.on; if (text(e.note, 160)) o.note = text(e.note, 160);
+      if (Object.keys(o).length) B.edits[id] = o;
+    }
+    if (Array.isArray(raw.own)) raw.own.slice(0, OWN_MAX).forEach((e, i) => { if (e && typeof e === "object") B.own.push({ id: "own" + (i + 1), name: text(e.name, 80), qty: num(e.qty, 1e6) ?? 1, unit: num(e.unit) ?? 0, on: e.on !== false, note: text(e.note, 160) }); });
+    B.pkg = text(raw.pkg, 60); if (Array.isArray(raw.skip)) B.skip = raw.skip.filter((v) => typeof v === "string").slice(0, 40);
+    return B;
+  }
+  /* Back to the starting estimates. Prices, quantities and ticks go. What only the planner knows stays: own items, notes,
+     the limit, the ticket price and what is already paid. */
+  function resetEstimates(B) {
+    const edits = {}; for (const id in B.edits) if (B.edits[id].note) edits[id] = { note: B.edits[id].note };
+    return { ...newBudget(), edits, own: B.own.map((e) => ({ ...e })), target: B.target, ticket: B.ticket, paid: B.paid };
+  }
+  function costContext(s) {
+    const S = SEATING[s.seating], n = {}; let zone = 0;
+    for (const e of s.elements) { n[e.kind] = (n[e.kind] || 0) + 1; if (KINDS[e.kind].seats && !KINDS[e.kind].auto) zone += seatsOf(e); }
+    const units = s.seating === "theatre" ? 0 : ceil(max(0, s.guests - zone) / seatsOf({ kind: s.seating, w: S.w, h: S.h })), sofa = s.seating === "lounge";
+    return { s, g: s.guests, p: LETTER[s.preset], out: VENUES[s.venue].out, has: (k) => !!n[k], count: (k) => n[k] || 0, crew: 8 + ceil(s.guests / 50), tables: sofa ? 0 : units * S.tables, lounge: (sofa ? units : 0) + (n.loungeset || 0), chairs: sofa ? 0 : s.seating === "cocktail" ? ceil(s.guests * 0.3) : s.guests };
+  }
+  /* The real ShowMe package on the lighting line: the one that fits, or another real one the planner picked. */
+  function packageFor(s, B) {
+    const fit = recommend(s), cat = fit.cat, own = B && PACKAGES[cat].find((p) => cat + "-" + p[0] === B.pkg);
+    return own ? { ...fit, id: B.pkg, name: own[1], price: own[2], kit: own[3], href: "/full-service-booking?package=" + B.pkg } : fit;
+  }
+  function budgetLines(s, B = newBudget()) {
+    const c = costContext(s), give = (v) => (typeof v === "function" ? v(c) : v && typeof v === "object" && !Array.isArray(v) ? v[c.p] ?? v.d : v), at = (v, none) => (typeof v === "string" ? v.includes(c.p) : v === undefined ? none : !!v(c)), out = [];
+    for (const d of COSTS) {
+      if (!at(d.only, true)) continue;
+      const e = B.edits[d.id] || {}, start = at(d.on, false), listed = d.id === "light", pack = listed && packageFor(s, B), autoQty = give(d.qty), autoUnit = listed ? pack.price : give(d.unit), qty = e.qty ?? autoQty, unit = listed ? autoUnit : e.unit ?? autoUnit, on = e.on ?? start;
+      out.push({ id: d.id, group: d.group, name: listed ? `ShowMe ${pack.name} lighting package` : give(d.name), per: give(d.per), qty, unit, autoQty, autoUnit, on, start, shown: start || !!d.stay || Object.keys(e).length > 0, range: Array.isArray(d.r) ? d.r : d.r ? d.r[c.p] || null : null, from: d.from || 0, svc: !!d.svc, listed, scales: typeof d.qty === "function", edited: { qty: e.qty !== undefined, unit: e.unit !== undefined, on: e.on !== undefined }, note: e.note || "", total: on ? amount(qty * unit) : 0 });
+    }
+    for (const e of B.own) out.push({ ...e, group: "own", per: "item", autoQty: 1, autoUnit: 0, start: true, shown: true, range: null, from: 0, svc: false, listed: false, own: true, scales: false, edited: { qty: true, unit: true, on: false }, total: e.on ? amount(e.qty * e.unit) : 0 });
+    return out;
+  }
+  /* Worked-out amounts are whole cedis. Pesewas only show when somebody typed them. */
+  function budgetTotals(s, B = newBudget(), lines = budgetLines(s, B)) {
+    const sum = (f) => amount(lines.reduce((n, l) => n + (f(l) ? l.total : 0), 0)), items = sum(() => true), service = round(sum((l) => l.svc) * B.svc / 100), subtotal = amount(items + service), contingency = round(subtotal * B.cont / 100), total = amount(subtotal + contingency);
+    const deposit = round(total * B.deposit / 100), groups = Object.keys(GROUPS).map((id) => ({ id, name: groupName(s, id), total: sum((l) => l.group === id), on: lines.filter((l) => l.group === id && l.on).length })).filter((g) => g.on || g.total);
+    const real = sum((l) => l.listed || l.own || l.edited.unit);
+    return { items, service, subtotal, contingency, total, perGuest: round(total / max(1, s.guests)), deposit, balance: amount(total - deposit), paid: B.paid, remaining: amount(max(0, total - B.paid)), depositLeft: amount(max(0, deposit - B.paid)), left: round((B.target - total) * 100) / 100, over: B.target > 0 && total > B.target, groups, quoted: items ? real / items : 0 };
+  }
+  /* What more people really cost: the same plan and prices, priced again for a bigger crowd. */
+  const moreGuests = (s, B, n) => round((budgetTotals({ ...s, guests: s.guests + n }, B).total - budgetTotals(s, B).total) * 100) / 100;
+  function styleCosts(s, B = newBudget()) {
+    const f = s.elements.filter((e) => !isSeat(e)), now = budgetTotals(s, B).total;
+    return Object.keys(SEATING).map((k) => { const n = { ...s, seating: k }, l = budgetLines(n, B), seats = amount(l.filter((q) => ["chairs", "tables", "linen", "lounge", "flowers"].includes(q.id)).reduce((t, q) => t + q.total, 0)), total = budgetTotals(n, B, l).total; return { id: k, label: SEATING[k].label, seats, total, change: amount(abs(total - now)) * (total < now ? -1 : 1), fits: seatPlan(n, f).capacity >= s.guests }; });
+  }
+  /* What people forget. fix: lines to switch on. do: something to change on the plan or in the budget. */
+  function reminders(s, B, lines = budgetLines(s, B)) {
+    const off = (id) => { const l = lines.find((q) => q.id === id); return !!l && !l.on; }, c = costContext(s), out = [], put = (id, title, text, o = {}) => { if (!B.skip.includes(id)) out.push({ id, title, text, ...o }); }, feed = !off("catering");
+    if (!s.power) put("generator", "No backup power", c.out ? "Outdoor lights, sound and catering need steady power." : "Light-off can stop the music and the lights. Ask what the venue has, or budget for a generator.", { do: "power", label: "Add a generator" });
+    if (c.out && off("raincover")) put("rain", "No money set aside for rain", "Side walls or a rain cover cost less than losing the day.", { fix: ["raincover"], label: "Add rain cover" });
+    if (c.out && off("toilets") && s.guests >= 60) put("toilets", "Toilets", `Can ${s.guests} people use what the venue has? If not, add mobile toilets.`, { fix: ["toilets"], label: "Add toilets" });
+    if (off("vendormeals")) put("vendormeals", "Vendors need to eat", "Crew on site all day usually expect a plate.", { fix: ["vendormeals"], label: "Add vendor meals" });
+    if (feed && !B.svc) put("svc", "Service charge", "Caterers and venues often add 10 to 15% to the food bill.", { do: "svc", label: "Add 10% service" });
+    if (B.cont < 10) put("cont", "Small safety cushion", "Planners usually keep 10% aside for prices that move and people who turn up.", { do: "cont", label: "Set contingency to 10%" });
+    if (feed) put("creep", `Plan for ${ceil(s.guests * 0.06)} extra people`, `Numbers often grow about 6% between the RSVP and the day. For this plan that adds about ${cedi(round(moreGuests(s, B, ceil(s.guests * 0.06))))}.`, { do: "creep", label: `Plan for ${s.guests + ceil(s.guests * 0.06)}` });
+    if (s.preset === "wedding" && off("tradlist")) put("tradlist", "Traditional marriage is its own budget", "The list, drinks and gifts commonly run GH₵10,000 to 30,000. The bride's family gives the actual list.", { fix: ["tradlist"], label: "Add the marriage list" });
+    if ("wtf".includes(c.p) && off("elders")) put("elders", "Getting the elders there", "Someone usually pays for the car that brings the elders and takes them home.", { fix: ["elders"], label: "Add elder transport" });
+    if (off("tips")) put("tips", "Tips and appreciation", "Small envelopes on the day add up. Put a number on them now.", { fix: ["tips"], label: "Add tips" });
+    if (s.guests >= 100 && off("firstaid")) put("firstaid", "First aid", "Know who helps if someone feels faint in the heat.", { fix: ["firstaid"], label: "Add first aid" });
+    if ((c.p === "o" || c.p === "c") && c.out && off("permits")) put("permits", "Permits", "Public and outdoor events may need clearance. Ask the assembly and the police early.", { fix: ["permits"], label: "Add permits" });
+    if (off("overtime") && !off("hall")) put("overtime", "Overtime", "Events run late. Ask the venue, the DJ and the crew what an extra hour costs.", { fix: ["overtime"], label: "Add overtime" });
+    if (!B.edits.vendormove && !off("vendormove")) put("vendormove", "Vendor transport", "Ask every vendor if transport is inside the price, above all outside Accra.");
+    return out;
+  }
+  /* A score out of 100 made of plain questions, so there is always a clear next step. */
+  function readiness(s, B, lines = budgetLines(s, B), T = budgetTotals(s, B, lines), problems = risks(s)) {
+    const on = (id) => lines.some((l) => l.id === id && l.on), high = problems.filter((r) => r.level === "high").length, quoted = min(1, T.quoted / 0.6);
+    const steps = [
+      { id: "target", points: 10, got: B.target > 0 ? 10 : 0, text: "Set the most you want to spend" },
+      { id: "inside", points: 20, got: B.target > 0 && !T.over ? 20 : 0, text: "Bring the total inside your budget" },
+      { id: "quotes", points: 25, got: round(25 * quoted), text: "Swap the starter estimates for real quotes, biggest lines first" },
+      { id: "cushion", points: 10, got: B.cont >= 10 ? 10 : round(B.cont), text: "Keep 10% aside for surprises" },
+      { id: "plan", points: 20, got: high ? 0 : 20, text: "Fix the warnings on the plan" },
+      { id: "power", points: 10, got: on("generator") ? 10 : 0, text: "Budget for backup power" },
+      { id: "care", points: 5, got: on("vendormeals") && on("security") && on("tips") ? 5 : 0, text: "Cover vendor meals, security and tips" },
+    ];
+    return { score: steps.reduce((n, q) => n + q.got, 0), steps, next: steps.filter((q) => q.got < q.points).sort((a, b) => (b.points - b.got) - (a.points - a.got))[0] || null };
+  }
+  /* Which budget lines pay for an item on the plan, and so for each moment. */
+  const PAYS = { stage: ["stage"], sweetheart: ["decor"], headtable: ["decor"], couple: ["decor", "attire"], backdrop: ["decor"], dance: ["dance", "dj"], aisle: ["decor"], cake: ["cake"], gifts: ["favours", "wrapping"], dj: ["dj", "sound"], speakers: ["sound"], light: ["light"], booth: ["booth"], catering: ["catering"], bar: ["drinks"], dowry: ["dowry", "tirinsa"], altar: ["decor", "officiant"], pulpit: ["speaker", "sound"], lectern: ["sound", "mc"], choir: ["choir"], clergy: ["officiant", "speaker"], family: ["elders", "chairs"], vip: ["chairs"], mourners: ["cloth", "elders"], coffin: ["coffin", "wreaths"], portrait: ["portrait"], screen: ["led"], registration: ["badges", "printing"], loungeset: ["lounge"], entrance: ["ushers"], generator: ["generator", "fuel"], toilets: ["toilets"], parking: ["parking"], theatre: ["chairs"], lounge: ["lounge"] };
+  const linesFor = (kinds, lines) => { const ids = [...new Set(kinds.flatMap((k) => PAYS[k] || (KINDS[k].auto ? ["tables", "chairs", "linen"] : [])))]; return ids.map((id) => lines.find((l) => l.id === id)).filter((l) => l && l.on); };
+  const momentLines = (s, lines) => linesFor([...momentOf(s).focus, "light"], lines);
+  const breakEven = (total, price) => (price > 0 ? ceil(total / price) : 0);
+  const qtyText = (l) => (l.qty === 1 ? "" : ` (${l.qty.toLocaleString("en-US")} x ${cedi(l.unit)})`);
+  function budgetText(s, B) {
+    const lines = budgetLines(s, B), T = budgetTotals(s, B, lines);
+    return [`${PRESETS[s.preset].label} budget for ${s.guests} guests`, "", ...T.groups.filter((g) => g.total).map((g) => `${g.name}: ${cedi(g.total)}`), ...(T.service ? [`Service charge (${B.svc}%): ${cedi(T.service)}`] : []), `Contingency (${B.cont}%): ${cedi(T.contingency)}`, "", `Total: ${cedi(T.total)}`, `Per guest: ${cedi(T.perGuest)}`, ...(B.target ? [T.over ? `Over budget by ${cedi(-T.left)}` : `Left in the budget: ${cedi(T.left)}`] : []), "", "Planning estimate. Confirm every price with your vendors."].join("\n");
+  }
+  /* A leading =, +, - or @ would run as a formula in a spreadsheet, so typed text is made safe. */
+  function budgetCsv(s, B) {
+    const cell = (v) => { const t = String(v), q = typeof v === "string" && /^[=+\-@\t\r]/.test(t) ? "'" + t : t; return /[",\n\r]/.test(q) ? '"' + q.replace(/"/g, '""') + '"' : q; }, lines = budgetLines(s, B), T = budgetTotals(s, B, lines);
+    return [["Category", "Item", "Quantity", "Price each (GHS)", "Total (GHS)", "Price source", "Note"], ...lines.filter((l) => l.on).map((l) => [groupName(s, l.group), l.name || "Item", l.qty, l.unit, l.total, l.listed ? "ShowMe listed price" : l.edited.unit ? "Your price" : "Starter estimate", l.note]), ["", `Service charge ${B.svc}%`, "", "", T.service, "", ""], ["", `Contingency ${B.cont}%`, "", "", T.contingency, "", ""], ["", "Total", "", "", T.total, "", ""], ["", "Per guest", "", "", T.perGuest, "", ""]].map((r) => r.map(cell).join(",")).join("\r\n");
+  }
+
+  /* ---------- how the 360 view moves ---------- */
+  /* The same feel as the rig builder (rig.js): slow turn, momentum that fades, eased turns and zoom, one play button.
+     v is a plain object, so the rules can be tested without a canvas. */
+  const TURN = { spin: 0.16, fade: 3.4, stop: 0.02, ease: 9, zoom: 12, top: 6 }, PITCH = [0.05, 1.45];
+  const ease = (dt, k) => 1 - Math.exp(-min(0.4, dt) * k);
+  const motion = {
+    start: (still) => ({ t: [0, 0, 0], yaw: 0.36, pitch: 0.8, dist: 30, zoomTo: 30, vel: 0, velP: 0, spin: !still, live: !still, goal: null, fly: null, clock: 2.4, sway: 0 }),
+    playing: (v) => v.spin || v.live,
+    /* play starts the turn, the people and the light together. pause stops all of it */
+    toggle(v) { const on = !motion.playing(v); return Object.assign(v, { spin: on, live: on, vel: 0, velP: 0, goal: null }); },
+    halt: (v) => Object.assign(v, { spin: false, live: false, vel: 0, velP: 0 }),
+    turning: (v) => !!v.goal || !!v.fly || abs(v.vel) > TURN.stop || abs(v.velP) > TURN.stop || v.dist !== v.zoomTo,
+    /* a finger or mouse turns the view and leaves speed behind for the release */
+    drag(v, dyaw, dpitch, dt) {
+      const top = (n) => clamp(n, -TURN.top, TURN.top); v.yaw += dyaw; v.pitch = clamp(v.pitch + dpitch, ...PITCH);
+      v.vel = v.vel * 0.6 + top(dyaw / dt) * 0.4; v.velP = v.velP * 0.6 + top(dpitch / dt) * 0.4; return v;
+    },
+    /* held: a finger is down. close: the camera stands inside the room, so it looks left and right instead of going round */
+    step(v, dt, { held = false, close = false } = {}) {
+      if (v.live) v.clock += dt;
+      if (v.fly) {
+        const f = v.fly; f.at = min(1, f.at + dt / f.time); const k = f.at < 0.5 ? 4 * f.at ** 3 : 1 - (-2 * f.at + 2) ** 3 / 2, mid = (a, b) => a + (b - a) * k;
+        v.t = f.from.t.map((n, i) => mid(n, f.to.t[i])); v.yaw = mid(f.from.yaw, f.to.yaw); v.pitch = mid(f.from.pitch, f.to.pitch); v.dist = v.zoomTo = mid(f.from.dist, f.to.dist);
+        if (f.at === 1) { v.fly = null; v.sway = 0; } return v;
+      }
+      if (v.dist !== v.zoomTo) { v.dist += (v.zoomTo - v.dist) * ease(dt, TURN.zoom); if (abs(v.zoomTo - v.dist) < 0.02) v.dist = v.zoomTo; }
+      if (v.goal) { const a = v.goal[0] - v.yaw, b = v.goal[1] - v.pitch, k = ease(dt, TURN.ease); v.yaw += a * k; v.pitch += b * k; if (abs(a) + abs(b) < 0.004) { [v.yaw, v.pitch] = v.goal; v.goal = null; } }
+      else if (!held && (abs(v.vel) > TURN.stop || abs(v.velP) > TURN.stop)) {
+        v.yaw += v.vel * dt; v.pitch = clamp(v.pitch + v.velP * dt, ...PITCH); const k = Math.exp(-dt * TURN.fade); v.vel *= k; v.velP *= k;
+        if (abs(v.vel) <= TURN.stop) v.vel = 0; if (abs(v.velP) <= TURN.stop || v.pitch === PITCH[0] || v.pitch === PITCH[1]) v.velP = 0;
+      } else if (v.spin && !held) { v.sway += dt; v.yaw += close ? cos(v.sway * 0.35) * 0.13 * dt : TURN.spin * dt; }
+      return v;
+    },
+  };
+  /* How much people move and light sweeps at a moment. Funerals stay still, and only the lively moments sweep. */
+  function liveliness(s) { const m = momentOf(s), quiet = s.preset === "funeral"; return { sway: quiet ? 0.12 : 0.35 + 0.65 * m.beam, sweep: quiet ? 0 : m.tint === "accent" ? 1.3 * m.beam : 0.12, pulse: quiet ? 0.03 : m.tint === "accent" ? 0.2 : 0.07 }; }
+
   /* ---------- the plan, as SVG text, for the screen and for paper ---------- */
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const f2 = (v) => String(r2(v));
@@ -690,7 +949,7 @@
   }
   const describe = (s, e) => `${e.label}${e.count ? `, ${e.count} ${e.kind === "cocktail" ? "places" : "seats"}` : ""}, ${size(s, e.x)} from the left, ${size(s, e.y)} from the front${e.rot && !KINDS[e.kind].wall ? `, turned ${e.rot} degrees` : ""}${e.locked ? ", locked" : ""}`;
 
-  window.ShowmeSim = { PACKAGES, PRESETS, VENUES, CANOPIES, DECOR, SEATING, KINDS, PALETTE, VENDORS, CHECKLIST, LOADIN, RANGE, MARGIN, create, change, arrange, suggestSize, move, nudge, rotate, resize, lock, remove, duplicate, add, fit, seatsOf, chairsOf, partsOf, seatPlan, metrics, clashes, risks, missing, summary, recommend, gearList, colours, momentOf, focusOf, people, beams, roof, tint, solids, planSvg, corners, bounds, inside, overlap, toWorld, encode, decode, cedi };
+  window.ShowmeSim = { PACKAGES, PRESETS, VENUES, CANOPIES, DECOR, SEATING, KINDS, PALETTE, VENDORS, CHECKLIST, LOADIN, RANGE, MARGIN, create, change, arrange, suggestSize, move, nudge, rotate, resize, lock, remove, duplicate, add, fit, seatsOf, chairsOf, partsOf, seatPlan, metrics, clashes, risks, missing, summary, recommend, gearList, colours, momentOf, focusOf, people, beams, roof, tint, solids, planSvg, corners, bounds, inside, overlap, toWorld, encode, decode, cedi, cleanGuests, stepGuests, GROUPS, COSTS, newBudget, cleanBudget, resetEstimates, budgetLines, budgetTotals, packageFor, moreGuests, styleCosts, reminders, readiness, momentLines, linesFor, breakEven, budgetText, budgetCsv, groupName, motion, liveliness };
 
   /* ====================================================================== the page */
   const root = typeof document === "undefined" ? null : document.getElementById("sim");
@@ -726,12 +985,15 @@
   const ticks = (id, o, name) => $(id).replaceChildren(...Object.entries(o).map(([k, t]) => { const i = el("input", { type: "checkbox", value: k }); i.dataset.list = name; return el("label", { className: "tool-check" }, i, el("span", { textContent: t })); }));
   ticks("vendor-list", VENDORS, "vendors"); ticks("setup-list", CHECKLIST, "checks");
 
-  $("presets").addEventListener("click", (e) => { const b = e.target.closest("[data-preset]"); if (!b || b.dataset.preset === state.preset) return; picked = ""; commit(change(state, { preset: b.dataset.preset })); view("aerial"); announce(`${PRESETS[state.preset].label}. ${PRESETS[state.preset].about}`); });
+  $("presets").addEventListener("click", (e) => { const b = e.target.closest("[data-preset]"); if (!b || b.dataset.preset === state.preset) return; picked = "";
+    /* how many people are coming is your fact, not the preset's, so a number you chose stays when you try another event */
+    const yours = state.guests !== PRESETS[state.preset].guests ? state.guests : 0; let n = change(state, { preset: b.dataset.preset }); if (yours) { n = change(n, { guests: yours }); if (metrics(n).over) n = change(n, suggestSize(n)); }
+    power = still() ? 1 : 0.15; commit(n); view("aerial"); announce(`${PRESETS[state.preset].label} for ${state.guests} people. ${PRESETS[state.preset].about}`); });
   $("decors").addEventListener("click", (e) => { const b = e.target.closest("[data-decor]"); if (b) commit(change(state, { decor: b.dataset.decor }), DECOR[b.dataset.decor].label + " decor."); });
-  $("moments").addEventListener("click", (e) => { const b = e.target.closest("[data-moment]"); if (b) { commit({ ...state, moment: b.dataset.moment }, "", "moment"); const m = momentOf(state); announce(m.name + ". " + m.copy, 100); } });
+  $("moments").addEventListener("click", (e) => { const b = e.target.closest("[data-moment]"); if (b) { walk = true; commit({ ...state, moment: b.dataset.moment }, "", "moment"); const m = momentOf(state); announce(m.name + ". " + m.copy, 100); } });
   for (const [id, key] of [["f-venue", "venue"], ["f-canopy", "canopy"], ["f-seating", "seating"], ["f-loadin", "loadin"]]) $(id).addEventListener("change", (e) => { commit(change(state, { [key]: e.target.value })); announce(`${e.target.selectedOptions[0].textContent}. ${M.seatsText}, ${M.provided} seats.`); });
   const FT = 3.28084, out = (m) => (state.units === "ft" ? round(m * FT * 10) / 10 : r2(m)), into = (v) => (state.units === "ft" ? v / FT : +v);
-  const NUMBERS = { "f-guests": ["guests"], "f-access": ["access"], "f-w": ["w", 1], "f-l": ["l", 1], "f-aisle": ["aisle", 1], "f-spacing": ["spacing", 1] };
+  const NUMBERS = { "f-access": ["access"], "f-w": ["w", 1], "f-l": ["l", 1], "f-aisle": ["aisle", 1], "f-spacing": ["spacing", 1] };
   for (const id in NUMBERS) {
     const [key, metric] = NUMBERS[id], f = $(id);
     /* wait for a usable number, so typing 150 does not rebuild for 1 and 15 */
@@ -743,7 +1005,7 @@
   $$("[data-colour]").forEach((f) => f.addEventListener("input", () => { const custom = [...state.custom]; custom[+f.dataset.colour] = f.value.toLowerCase(); commit({ ...state, custom }, "", "colour" + f.dataset.colour); }));
   $("colour-reset").addEventListener("click", () => commit({ ...state, custom: ["", "", ""] }, "Back to the template colours."));
   root.addEventListener("change", (e) => { const n = e.target.dataset.list; if (n) commit({ ...state, [n]: $$(`[data-list="${n}"]`).filter((i) => i.checked).map((i) => i.value) }); });
-  $("fit-size").addEventListener("click", () => { const z = suggestSize(state); if (!commit(change(state, z), `Space set to ${z.w} by ${z.l} metres.`)) announce("This size already fits.", 50); });
+  $$("[data-fit]").forEach((b) => b.addEventListener("click", () => { const z = suggestSize(state), n = change(state, z); commit(shape(n.elements) === shape(state.elements) && n.w === state.w && n.l === state.l ? state : n); announce(M.over ? "Even the largest floor here cannot seat everyone this way. Try theatre rows." : `Space set to ${floorSize(state)}.`, 50); }));
   $$("[data-rearrange]").forEach((b) => b.addEventListener("click", () => commit(arrange(state), "Seating rearranged around your items.")));
   $("reset").addEventListener("click", () => { picked = ""; commit(create(state.preset, { units: state.units, snap: state.snap, vendors: state.vendors, checks: state.checks, mode: state.mode }), PRESETS[state.preset].label + " reset to its starting plan."); view("aerial"); });
   $("undo").addEventListener("click", undo);
@@ -766,14 +1028,14 @@
     $$("[data-units]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.units === state.units)); $$("[data-unit]").forEach((n) => (n.textContent = state.units));
     $$("[data-list]").forEach((i) => (i.checked = state[i.dataset.list].includes(i.value)));
     $$("[data-preset]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.preset === state.preset)); $$("[data-decor]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.decor === state.decor));
-    $("undo").disabled = !past.length;
+    $("undo").disabled = !past.length; paintGuests();
   }
 
   /* ---------- text around the views ---------- */
   const row = (r) => { const li = el("li", { className: "risk" }, el("b", { textContent: r.title }), el("span", { textContent: r.text })); li.dataset.level = r.level; return li; };
   let momentsFor = "";
   function paintText() {
-    const P = PRESETS[state.preset], m = momentOf(state), s = summary(state, M), all = risks(state, M), p = recommend(state);
+    const P = PRESETS[state.preset], m = momentOf(state), s = summary(state, M), all = risks(state, M), p = packageFor(state, bud());
     if (momentsFor !== state.preset) { momentsFor = state.preset; $("moments").replaceChildren(...P.moments.map((q, i) => { const b = el("button", { type: "button" }, el("small", { textContent: "Moment " + (i + 1) }), el("b", { textContent: q.name })); b.dataset.moment = q.id; return b; })); $("tips").replaceChildren(...P.tips.map((t) => el("li", { textContent: t }))); }
     $$("[data-moment]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.moment === m.id));
     $("moment-name").textContent = m.name; $("moment-copy").textContent = m.copy;
@@ -785,7 +1047,7 @@
     const gone = missing(state); $("missing").textContent = gone.length ? `Still to book for this event: ${list(gone.map((v) => VENDORS[v]))}.` : "The usual vendors for this event are all booked.";
     $("setup-count").textContent = `${state.checks.length} of ${Object.keys(CHECKLIST).length} done`;
     $("power-note").textContent = state.power ? "Generator planned. Keep it outside, downwind of guests, with a cable route away from the aisle." : VENUES[state.venue].out ? "No generator planned. Most outdoor events need one." : "Using venue power. Ask about backup for light-off.";
-    $("pkg-name").textContent = p.name; $("pkg-family").textContent = p.family; $("pkg-price").textContent = cedi(p.price); $("pkg-deposit").textContent = cedi(p.price / 2); $("pkg-gear").textContent = gearList(p.kit).join(", ") + ", with DMX controller and complete cabling."; $("pkg-book").href = p.href; $("pkg-book").textContent = `Request the ${p.name} package`;
+    $("pkg-name").textContent = p.name; $("pkg-family").textContent = p.family; $("pkg-price").textContent = cedi(p.price); $("pkg-deposit").textContent = cedi(p.price / 2); $("pkg-gear").textContent = gearList(p.kit).join(", ") + ", with DMX controller and complete cabling." + (state.guests > 800 ? " For a crowd this size, ask us about a larger custom setup too." : ""); $("pkg-book").href = p.href; $("pkg-book").textContent = `Request the ${p.name} package`;
     const cams = $$('[data-cam="aisle"]')[0]; cams.textContent = state.elements.some((e) => e.kind === "dance") ? "Dance floor" : "Aisle";
   }
 
@@ -796,7 +1058,7 @@
   }
   const node = (id) => plan.querySelector(`[data-id="${id}"]`);
   function paintPicked() {
-    const e = chosen(); if (!e) picked = "";
+    const e = chosen(); if (!e) picked = ""; paintItemMoney();
     $("item").replaceChildren(el("option", { value: "", textContent: "Choose an item" }), ...state.elements.map((q) => el("option", { value: q.id, textContent: q.label + (q.locked ? " (locked)" : "") }))); $("item").value = picked;
     $("item-tools").disabled = $("item-tools").hidden = !e; $("item-hint").hidden = !!e; if (!e) return;
     const wall = KINDS[e.kind].wall, still = e.locked;
@@ -853,7 +1115,10 @@
   $("item-copy").addEventListener("click", copyItem); $("item-lock").addEventListener("click", () => act(lock(state, picked))); $("item-delete").addEventListener("click", dropItem);
 
   /* ---------- 360 view ---------- */
-  const ctx = canvas.getContext("2d"), NEAR = 0.25; let cam = null, geo = null, camName = "aerial", labels = false, frame = 0, tween = 0, VW = 0, VH = 0;
+  /* The gestures, momentum, play button and frame loop follow rig.js, the stage on the home page. */
+  const ctx = canvas.getContext("2d"), NEAR = 0.25, saver = !!(navigator.connection && navigator.connection.saveData), still = () => calm.matches || saver;
+  const cam = motion.start(still()); let placed = false, geo = null, camName = "aerial", fitted = "", labels = false, VW = 0, VH = 0, cap = min(2, devicePixelRatio || 1);
+  let raf = 0, last = 0, dirty = false, seen = true, slow = 0, grab = null, pinch = null, walk = false, walking = false, crowdNow = [], beamsNow = [], mood = null, stir = still() ? 0 : 1, power = still() ? 1 : 0.15, memo = new Map();
   if (!ctx) $("sim-stage").classList.add("no-picture");
   function refresh() { geo = null; draw(); }
   const focalPoint = () => { const e = state.elements.find((q) => q.kind === PRESETS[state.preset].focal) || state.elements.find((q) => !isSeat(q)); return e ? [e.x, e.y] : [state.w / 2, 2]; };
@@ -866,25 +1131,65 @@
     if (name === "aisle") return dance ? orbit([dance.x + dance.w * 0.8, dance.y + dance.h * 1.35 + 1, 3.6], [dance.x, dance.y, 0.6]) : orbit([c, L - 1.2, 1.9], [fx, fy, 1.1]);
     return { t: [c, L * 0.54, 0], yaw: 0.36, pitch: 0.8, dist: max(W * 1.24, L * 1.3) + (VW < 520 ? 2 : 5) };
   }
-  function view(name) {
-    camName = name; $$("[data-cam]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.cam === name)); if (!name) return;
-    const from = cam, to = camera(name); cancelAnimationFrame(tween); if (!from || calm.matches) { cam = to; return draw(); }
-    const t0 = performance.now(), turn = atan2(sin(to.yaw - from.yaw), cos(to.yaw - from.yaw));
-    const go = (now) => { const k = clamp((now - t0) / 520, 0, 1), q = 1 - (1 - k) ** 3, at = (a, b) => a + (b - a) * q; cam = { t: from.t.map((v, i) => at(v, to.t[i])), yaw: from.yaw + turn * q, pitch: at(from.pitch, to.pitch), dist: at(from.dist, to.dist) }; paint3d(); if (k < 1) tween = requestAnimationFrame(go); else cam.yaw = to.yaw; };
-    tween = requestAnimationFrame(go);
+  const reach = () => [2.5, camera("aerial").dist * 1.5], closeUp = () => cam.dist < max(state.w, state.l) * 0.8;
+  function fly(to) {
+    cam.goal = null; cam.vel = cam.velP = 0;
+    if (still() || !placed) { Object.assign(cam, { t: to.t, yaw: to.yaw, pitch: to.pitch, dist: to.dist, zoomTo: to.dist, fly: null }); placed = !!VW; return draw(); }
+    const yaw = cam.yaw + atan2(sin(to.yaw - cam.yaw), cos(to.yaw - cam.yaw)); cam.fly = { from: { t: [...cam.t], yaw: cam.yaw, pitch: cam.pitch, dist: cam.dist }, to: { ...to, yaw }, at: 0, time: 0.9 }; draw();
   }
-  const turnView = (dy, dp) => { cancelAnimationFrame(tween); cam = { ...cam, yaw: cam.yaw + dy, pitch: clamp(cam.pitch + dp, 0.03, 1.53) }; if (camName) view(""); draw(); };
-  const zoomView = (k) => { cancelAnimationFrame(tween); const d = clamp(cam.dist * k, 2, 160), moved = abs(d - cam.dist) > 0.01; cam = { ...cam, dist: d }; if (camName) view(""); draw(); return moved; };
-  function draw() { if (!frame) frame = requestAnimationFrame(() => { frame = 0; paint3d(); }); }
+  function markCam(name) { camName = name; $$("[data-cam]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.cam === name)); }
+  function view(name) { markCam(name); fitted = state.w + "x" + state.l; fly(camera(name)); }
+  /* a new floor size moves the aerial camera back or closer, without losing the angle you are looking from */
+  function refit() { const now = state.w + "x" + state.l; if (now === fitted) return; fitted = now; if (camName === "aerial" && placed) fly({ ...camera("aerial"), yaw: cam.yaw, pitch: cam.pitch }); }
+  function paintPlay() { const on = motion.playing(cam), b = $("play"); b.setAttribute("aria-label", on ? "Pause movement" : "Play movement"); b.dataset.on = on; b.querySelector("path").setAttribute("d", on ? "M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" : "M8 5v14l11-7z"); $("play-text").textContent = on ? "Pause" : "Play"; }
+  function play() { motion.toggle(cam); if (cam.live) stir = 1; paintPlay(); say(); draw(); }
+  const stopTurn = () => { cam.spin = false; cam.fly = null; paintPlay(); };
+  function say() {
+    const d = ((round(cam.yaw / RAD) % 360) + 360) % 360, [near, far] = reach(); canvas.setAttribute("aria-valuenow", d); canvas.setAttribute("aria-valuetext", `Turned ${d} degrees, tilt ${round(cam.pitch / RAD)} degrees, ${round(cam.zoomTo)} metres away`);
+    for (const [k, off] of [["in", cam.zoomTo <= near + 0.01], ["out", cam.zoomTo >= far - 0.01], ["up", cam.pitch >= PITCH[1] - 0.001], ["down", cam.pitch <= PITCH[0] + 0.001]]) $$(`[data-view="${k}"]`)[0].setAttribute("aria-disabled", off);
+  }
+  function turnView(dy, dp = 0) {
+    stopTurn(); markCam(""); const [y, p] = cam.goal || [cam.yaw, cam.pitch], to = [y + dy, clamp(p + dp, ...PITCH)]; cam.vel = cam.velP = 0;
+    if (still()) { [cam.yaw, cam.pitch] = to; cam.goal = null; } else cam.goal = to; say(); draw();
+  }
+  function zoomView(k, now) { const to = clamp(cam.zoomTo * k, ...reach()); if (cam.fly) cam.fly = null; cam.zoomTo = to; if (now || still()) cam.dist = to; if (camName) markCam(""); say(); draw(); }
 
-  function build() {
-    const all = solids(state), R = roof(state);
-    geo = { low: all.filter((q) => q.low), high: all.filter((q) => !q.low), people: people(state), beams: beams(state), roof: R, trees: scenery(state), chairs: all.reduce((n, q) => n + (q.chair ? 1 : 0), 0) };
-    for (const q of [...geo.low, ...geo.high]) q.mid = q.chair ? [q.chair[0], q.chair[1], q.z0 + 0.4] : [...q.poly.reduce((a, p) => [a[0] + p[0] / q.poly.length, a[1] + p[1] / q.poly.length], [0, 0]), (q.z0 + q.z1) / 2];
+  /* One loop. 30 frames a second while it plays by itself, full speed while you turn it, nothing at all when it is
+     paused, off the screen or in a hidden tab. */
+  const busy = () => motion.playing(cam) || motion.turning(cam) || walking || power < 1 || !!(mood && mood.moving);
+  function draw() { dirty = true; wake(); }
+  function wake() { if (raf || !seen || document.hidden || !(dirty || busy())) return; last = performance.now() - 34; raf = requestAnimationFrame(tick); }
+  function tick(now) {
+    raf = 0; const gap = now - last; if (!dirty && !grab && !pinch && !motion.turning(cam) && !walking && gap < 30) { raf = requestAnimationFrame(tick); return; }
+    last = now; const dt = clamp(gap / 1000, 0.001, 0.05), was = motion.turning(cam); motion.step(cam, dt, { held: !!(grab && grab.on) || !!pinch, close: closeUp() }); if (was && !motion.turning(cam)) say();
+    if (!geo) build(); settle(dt); dirty = false; paint3d();
+    /* If a phone cannot keep up, lower the picture resolution, not the smoothness */
+    slow = slow * 0.9 + (gap > 48 && gap < 400 ? 0.1 : 0); if (slow > 0.6 && cap > 1) { cap = max(1, cap - 0.25); slow = 0; resize3d(); paint3d(); }
+    if (busy() && seen && !document.hidden) raf = requestAnimationFrame(tick);
   }
+  /* Light, beams and people ease towards the chosen moment, so changing it is something you watch happen */
+  function settle(dt) {
+    const m = momentOf(state), life = liveliness(state), goal = [m.level, m.beam, ...tint(state), life.sway, life.sweep, life.pulse], slowly = still() ? 1 : ease(dt, 3.2); let far = 0;
+    if (!mood) mood = { v: goal, moving: false }; else { mood.v = mood.v.map((v, i) => { const d = goal[i] - v; far += abs(d) / (i > 1 && i < 5 ? 255 : 1); return v + d * slowly; }); mood.moving = far > 0.004; if (!mood.moving) mood.v = goal; if (far) memo.clear(); }
+    if (power < 1) { power = min(1, power + dt * 1.6); memo.clear(); }
+    beamsNow.forEach((b, i) => { const to = geo.beams[i]; b.to = b.to.map((v, j) => v + (to.to[j] - v) * slowly); b.c = b.c.map((v, j) => v + (to.c[j] - v) * slowly); b.r += (to.r - b.r) * slowly; b.a += (to.a - b.a) * slowly; b.from = to.from; });
+    if (walking) { walking = false; const step = still() ? 1 : ease(dt, 3); for (const p of crowdNow) { const dx = p.tx - p.x, dy = p.ty - p.y, d = p.to - p.on; if (abs(dx) + abs(dy) + abs(d) < 0.02) { p.x = p.tx; p.y = p.ty; p.z = p.tz; p.on = p.to; continue; } walking = true; p.x += dx * step; p.y += dy * step; p.z += (p.tz - p.z) * step; p.on += d * step; } if (!walking) geo.queue = geo.queue.filter((q) => q.type !== 1 || q.q.on > 0); }
+  }
+  function build() {
+    const all = solids(state), R = roof(state), low = [], queue = []; let chairs = 0; memo.clear();
+    for (const q of all) { const mid = q.chair ? [q.chair[0], q.chair[1], q.z0 + 0.4] : [0, 1].map((i) => q.poly.reduce((n, p) => n + p[i], 0) / q.poly.length).concat((q.z0 + q.z1) / 2), item = { d: 0, type: q.chair ? 4 : 0, q, mid }; if (q.chair) chairs++; (q.low ? low : queue).push(item); }
+    /* on a new moment the same guests walk to their new places. Any other change puts them there at once */
+    const before = walk && !still() ? new Map(crowdNow.map((p) => [p.k, p])) : null, now = people(state).map((p, i) => ({ ...p, tx: p.x, ty: p.y, tz: p.z, on: 1, to: 1, ph: noise(i + 3) * 6.28 }));
+    if (before) { for (const p of now) { const o = before.get(p.k); if (o) { p.x = o.x; p.y = o.y; p.z = o.z; p.on = o.on; before.delete(p.k); } else p.on = 0; } for (const o of before.values()) now.push({ ...o, to: 0 }); }
+    walking = !!before; walk = false; crowdNow = now; const beam = beams(state); if (beamsNow.length !== beam.length) beamsNow = beam.map((b) => ({ ...b }));
+    for (const p of now) queue.push({ d: 0, type: 1, q: p, mid: [p.x, p.y, 0.8] }); for (const t of scenery(state)) queue.push({ d: 0, type: 2, q: t, mid: [t.x, t.y, 1] }); if (R) for (const [x, y] of R.posts) queue.push({ d: 0, type: 3, q: [x, y], mid: [x, y, 1.5] });
+    /* small far-off chairs are drawn simply. The bigger the event, the sooner that starts */
+    geo = { low, queue, beams: beam, roof: R, chairs, simple: chairs > 420, plain: chairs <= 160 ? 0 : chairs <= 420 ? 14 : chairs <= 1200 ? 26 : 60 };
+  }
+  function resize3d() { const r = canvas.getBoundingClientRect(); if (!r.width) return false; const k = min(cap, devicePixelRatio || 1); VW = r.width; VH = r.height; const w = round(VW * k), h = round(VH * k); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } return true; }
   function paint3d() {
-    if (!ctx || !cam || !VW) return; if (!geo) build();
-    const { w: W, l: L } = state, V = VENUES[state.venue], m = momentOf(state), light = tint(state), F = min(VH * 1.05, VW * 0.78), cx = VW / 2, cy = VH / 2;
+    if (!ctx || !placed || !VW) return; if (!geo) build(); if (!mood) settle(0.016);
+    const { w: W, l: L } = state, V = VENUES[state.venue], [level, glow, l0, l1, l2, lively, sweep, pulse] = mood.v, up01 = 0.35 + 0.65 * power, light = [l0, l1, l2], F = min(VH * 1.05, VW * 0.78), cx = VW / 2, cy = VH / 2, clock = cam.clock;
     const sy = sin(cam.yaw), cyw = cos(cam.yaw), sp = sin(cam.pitch), cp = cos(cam.pitch), eye = [cam.t[0] + cam.dist * sy * cp, cam.t[1] + cam.dist * cyw * cp, max(0.4, cam.t[2] + cam.dist * sp)];
     const right = [cyw, -sy, 0], up = [-sy * sp, -cyw * sp, cp], fwd = [-sy * cp, -cyw * cp, -sp];
     const see = (p) => { const a = p[0] - eye[0], b = p[1] - eye[1], c = p[2] - eye[2]; return [a * right[0] + b * right[1], a * up[0] + b * up[1] + c * up[2], a * fwd[0] + b * fwd[1] + c * fwd[2]]; };
@@ -895,18 +1200,18 @@
       let q = pts.map(see); if (q.some((p) => p[2] < NEAR)) { const o = []; for (let i = 0; i < q.length; i++) { const a = q[i], b = q[(i + 1) % q.length]; if (a[2] >= NEAR) o.push(a); if (a[2] >= NEAR !== b[2] >= NEAR) { const t = (NEAR - a[2]) / (b[2] - a[2]); o.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, NEAR]); } } q = o; }
       if (q.length < 3) return; ctx.beginPath(); q.forEach((p, i) => { const [x, y] = flat(p); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (line) { ctx.strokeStyle = line; ctx.lineWidth = width; ctx.stroke(); }
     }
-    const memo = new Map(), amb = 0.46 + 0.56 * m.level;
-    const shade = (hex, k, lit) => { const b = round(k * 20), key = hex + b + (lit ? "f" : ""); let v = memo.get(key); if (!v) { const base = rgb(hex), l = lit ? max(amb, 0.78) : amb; v = css(base.map((c, i) => clamp(c * l * (b / 20) + light[i] * (lit ? 0.1 : 0.045), 0, 255))); memo.set(key, v); } return v; };
+    const amb = (0.46 + 0.56 * level) * up01;
+    const shade = (hex, k, lit) => { const b = round(k * 20), key = hex + b + (lit ? "f" : ""); let v = memo.get(key); if (!v) { const base = rgb(hex), l = lit ? max(amb, 0.78 * up01) : amb; v = css(base.map((c, i) => clamp(c * l * (b / 20) + light[i] * (lit ? 0.1 : 0.045), 0, 255))); memo.set(key, v); } return v; };
     const rect = (x0, y0, x1, y1, z = 0) => [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]];
 
     ctx.setTransform(canvas.width / VW, 0, 0, canvas.width / VW, 0, 0); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
     /* setting */
     const hor = clamp(cy - F * Math.tan(cam.pitch), -VH, VH * 1.2), sky = ctx.createLinearGradient(0, min(0, hor - VH * 0.9), 0, max(1, hor + 4));
-    if (V.out) { const warm = mix([20, 24, 44], [150, 98, 84], m.level * 0.8); sky.addColorStop(0, css(mix([7, 8, 18], [38, 56, 96], m.level))); sky.addColorStop(0.7, css(mix([14, 17, 34], [76, 84, 118], m.level))); sky.addColorStop(1, css(warm)); } else { sky.addColorStop(0, "#08080C"); sky.addColorStop(1, "#15151A"); }
+    if (V.out) { const warm = mix([20, 24, 44], [150, 98, 84], level * 0.8); sky.addColorStop(0, css(mix([7, 8, 18], [38, 56, 96], level))); sky.addColorStop(0.7, css(mix([14, 17, 34], [76, 84, 118], level))); sky.addColorStop(1, css(warm)); } else { sky.addColorStop(0, "#08080C"); sky.addColorStop(1, "#15151A"); }
     ctx.fillStyle = sky; ctx.fillRect(0, 0, VW, VH);
-    const far = 90; face(rect(W / 2 - far, L / 2 - far, W / 2 + far, L / 2 + far, -0.05), shade(V.around, 0.8));
+    const far = max(90, W, L); face(rect(W / 2 - far, L / 2 - far, W / 2 + far, L / 2 + far, -0.05), shade(V.around, 0.8));
     if (state.venue === "beach") { face(rect(W / 2 - far, L / 2 - far, W / 2 + far, -3), shade("#2F6F86", 1)); face(rect(W / 2 - far, -3.4, W / 2 + far, -3), shade("#DCEBEE", 1)); }
-    if (state.venue === "rooftop") for (let i = 0; i < 16; i++) { const a = i / 16 * 2 * PI + 0.2, d = 46 + noise(i) * 18, x = W / 2 + cos(a) * d, y = L / 2 + sin(a) * d, w = 4 + noise(i + 2) * 5; prism([[x - w, y - w], [x + w, y - w], [x + w, y + w], [x - w, y + w]], -6, 1 + noise(i + 4) * 9, "#2A3040"); }
+    if (state.venue === "rooftop") for (let i = 0; i < 16; i++) { const a = i / 16 * 2 * PI + 0.2, d = max(W, L) * 0.5 + 34 + noise(i) * 18, x = W / 2 + cos(a) * d, y = L / 2 + sin(a) * d, w = 4 + noise(i + 2) * 5; prism([[x - w, y - w], [x + w, y - w], [x + w, y + w], [x - w, y + w]], -6, 1 + noise(i + 4) * 9, "#2A3040"); }
     face(rect(0, 0, W, L), shade(V.floor, 1));
     const lines = (n, f) => { for (let i = 1; i < n; i++) face(f(i), "rgb(255 255 255 / .05)"); }, gap = { hall: 1, marquee: 1.2, church: 2, rooftop: 2 }[state.venue]; if (gap) { lines(W / gap, (i) => rect(i * gap - 0.02, 0, i * gap + 0.02, L, 0.005)); if (state.venue === "rooftop") lines(L / gap, (i) => rect(0, i * gap - 0.02, W, i * gap + 0.02, 0.005)); }
     /* walls seen from the inside. A wall between you and the room is left out. */
@@ -915,7 +1220,7 @@
       const clear = state.venue === "rooftop"; if (clear) ctx.globalAlpha = 0.35; face([[...a, 0], [...b, 0], [...b, V.h], [...a, V.h]], shade(V.wall, n[1] ? 0.78 : 0.66)); ctx.globalAlpha = 1; if (!inward) continue;
       const len = hypot(b[0] - a[0], b[1] - a[1]), at = (t, z) => [a[0] + (b[0] - a[0]) * t + n[0] * 0.03, a[1] + (b[1] - a[1]) * t + n[1] * 0.03, z], bays = max(2, round(len / 4));
       if (state.venue === "church" && n[0]) for (let i = 0; i < bays; i++) { const t = (i + 0.5) / bays, d = 0.7 / len; face([at(t - d, 1.6), at(t + d, 1.6), at(t + d, 4.4), at(t, 5.3), at(t - d, 4.4)], shade(["#5B7DB8", "#B8893B", "#8E3B4E"][i % 3], 1.15, true)); }
-      if (state.venue === "hall") for (let i = 0; i < bays; i++) { const t = (i + 0.5) / bays, d = 0.5 / len; ctx.globalAlpha = 0.14 + m.beam * 0.22; face([at(t - d, 0.1), at(t + d, 0.1), at(t + d * 1.7, V.h - 0.3), at(t - d * 1.7, V.h - 0.3)], css(light)); ctx.globalAlpha = 1; }
+      if (state.venue === "hall") for (let i = 0; i < bays; i++) { const t = (i + 0.5) / bays, d = 0.5 / len; ctx.globalAlpha = (0.14 + glow * 0.22) * power * (1 - pulse * stir * (0.5 + 0.5 * sin(clock * 1.1 + i * 0.9))); face([at(t - d, 0.1), at(t + d, 0.1), at(t + d * 1.7, V.h - 0.3), at(t - d * 1.7, V.h - 0.3)], css(light)); ctx.globalAlpha = 1; }
       if (state.venue === "marquee") for (let i = 1; i < bays; i++) face([at(i / bays - 0.03 / len, 0), at(i / bays + 0.03 / len, 0), at(i / bays + 0.03 / len, V.h), at(i / bays - 0.03 / len, V.h)], shade("#8E929C", 0.8));
     }
     function prism(poly, z0, z1, hex, lit) {
@@ -923,39 +1228,53 @@
       for (let i = 0; i < n; i++) { const a = poly[i], b = poly[(i + 1) % n]; let nx = b[1] - a[1], ny = a[0] - b[0]; const ex = (a[0] + b[0]) / 2, ey = (a[1] + b[1]) / 2; if (nx * (ex - mx) + ny * (ey - my) < 0) { nx = -nx; ny = -ny; } if (nx * (eye[0] - ex) + ny * (eye[1] - ey) <= 0) continue; const d = hypot(nx, ny) || 1; face([[a[0], a[1], z0], [b[0], b[1], z0], [b[0], b[1], z1], [a[0], a[1], z1]], shade(hex, 0.72 + 0.14 * ny / d + 0.08 * nx / d, lit)); }
       if (eye[2] > z1) face(poly.map((p) => [p[0], p[1], z1]), shade(hex, 1, lit)); else if (eye[2] < z0) face(poly.map((p) => [p[0], p[1], z0]), shade(hex, 0.45, lit));
     }
+    /* where each beam lands right now: its aim plus a slow sweep, and a soft swell in strength */
+    const shine = beamsNow.map((b, i) => ({ ...b, to: [b.to[0] + cos(clock * 0.75 + i * 1.7) * sweep * stir, b.to[1] + sin(clock * 0.6 + i * 2.3) * sweep * stir], a: b.a * power * (1 - pulse * stir * (0.5 + 0.5 * sin(clock * 1.5 + i * 1.3))) }));
     /* floor pieces and platforms, then pools of light, then everything standing, far to near */
-    const lowFirst = geo.low.map((q) => [q.z1 > 0.1 ? 1 : 0, depth(q.mid), q]).sort((a, b) => a[0] - b[0] || (a[0] ? b[1] - a[1] : a[2].z1 - b[2].z1)); for (const [, , q] of lowFirst) prism(q.poly, q.z0, q.z1, q.c, q.focus);
+    for (const q of geo.low) q.d = depth(q.mid); geo.low.sort((a, b) => (a.q.z1 > 0.1) - (b.q.z1 > 0.1) || (a.q.z1 > 0.1 ? b.d - a.d : a.q.z1 - b.q.z1)); for (const { q } of geo.low) prism(q.poly, q.z0, q.z1, q.c, q.focus);
     const under = geo.roof && eye[2] < geo.roof.eave; if (under) drawRoof();
     ctx.globalCompositeOperation = "lighter";
-    for (const b of geo.beams) for (const [k, a] of [[1.35, 0.07], [0.8, 0.13]]) { ctx.globalAlpha = a * (0.3 + b.a); face(Array.from({ length: 20 }, (_, i) => [b.to[0] + cos(i / 10 * PI) * b.r * k, b.to[1] + sin(i / 10 * PI) * b.r * k, 0.07]), css(b.c)); }
+    for (const b of shine) for (const [k, a] of [[1.35, 0.07], [0.8, 0.13]]) { ctx.globalAlpha = a * (0.3 + b.a); face(Array.from({ length: 20 }, (_, i) => [b.to[0] + cos(i / 10 * PI) * b.r * k, b.to[1] + sin(i / 10 * PI) * b.r * k, 0.07]), css(b.c)); }
     ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
-    const queue = []; for (const q of geo.high) queue.push([depth(q.mid), 0, q]); for (const p of geo.people) queue.push([depth([p.x, p.y, 0.8]) - 0.12, 1, p]); for (const t of geo.trees) queue.push([depth([t.x, t.y, 1]), 2, t]); if (geo.roof) for (const [x, y] of geo.roof.posts) queue.push([depth([x, y, 1.5]), 3, [x, y]]);
-    queue.sort((a, b) => b[0] - a[0]); const simple = geo.chairs > 420;
-    for (const [d, type, q] of queue) {
+    /* the list keeps its order between frames, so sorting it again is nearly free */
+    const queue = geo.queue; for (const o of queue) { const m = o.mid; if (o.type === 1) { m[0] = o.q.x; m[1] = o.q.y; } o.d = (m[0] - eye[0]) * fwd[0] + (m[1] - eye[1]) * fwd[1] + (m[2] - eye[2]) * fwd[2] - (o.type === 1 ? 0.12 : 0); } queue.sort((a, b) => b.d - a.d);
+    for (const { d, type, q } of queue) {
       if (d < -3) continue;
-      if (type === 1) person(q); else if (type === 2) tree(q); else if (type === 3) prism([[q[0] - 0.06, q[1] - 0.06], [q[0] + 0.06, q[1] - 0.06], [q[0] + 0.06, q[1] + 0.06], [q[0] - 0.06, q[1] + 0.06]], 0, geo.roof.type === "stretch" ? 2.5 : geo.roof.eave, "#B9B2A6");
-      else if (q.chair) { const [x, y, a] = q.chair, c = cos(a), n = sin(a), at = (u, v) => [x + u * c - v * n, y + u * n + v * c], box = (u0, v0, u1, v1) => [at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1)], seat = () => prism(box(-0.21, -0.2, 0.21, 0.2), q.z0 + (simple ? 0 : 0.36), q.z0 + 0.46, q.c, q.focus), back = () => prism(box(-0.21, 0.17, 0.21, 0.22), q.z0 + (simple ? 0.46 : 0), q.z0 + 0.95, q.c, q.focus); const b = at(0, 0.3), nearBack = depth([b[0], b[1], 0]) < depth([x, y, 0]); if (nearBack) { seat(); back(); } else { back(); seat(); } }
+      if (type === 1) person(q); else if (type === 4) chair(q, d); else if (type === 2) tree(q); else if (type === 3) prism([[q[0] - 0.06, q[1] - 0.06], [q[0] + 0.06, q[1] - 0.06], [q[0] + 0.06, q[1] + 0.06], [q[0] - 0.06, q[1] + 0.06]], 0, geo.roof.type === "stretch" ? 2.5 : geo.roof.eave, "#B9B2A6");
       else prism(q.poly, q.z0, q.z1, q.c, q.focus);
     }
+    function chair(q, d) {
+      const [x, y, a] = q.chair, c = cos(a), n = sin(a);
+      if (d > NEAR && F / d < geo.plain) { /* a seat and a back as two flat blocks */
+        const s = see([x, y, q.z0 + 0.46]); if (s[2] < 0.7) return; const k = F / s[2], X = cx + s[0] * k, Y = cy - s[1] * k; if (X < -20 || X > VW + 20 || Y < -20 || Y > VH + 20) return;
+        const b = see([x - 0.2 * n, y + 0.2 * c, q.z0 + 0.46]), kb = F / b[2], bx = cx + b[0] * kb, by = cy - b[1] * kb, w = 0.42 * k, seat = () => { ctx.fillStyle = shade(q.c, 1, q.focus); ctx.fillRect(X - w / 2, Y - 0.2 * k * sp, w, max(1, 0.4 * k * sp + 0.1 * k * cp)); }, back = () => { ctx.fillStyle = shade(q.c, 0.78, q.focus); ctx.fillRect(bx - w / 2, by - 0.48 * k * cp, w, max(1, 0.5 * k * cp)); };
+        if (b[2] < s[2]) { seat(); back(); } else { back(); seat(); } return;
+      }
+      const at = (u, v) => [x + u * c - v * n, y + u * n + v * c], box = (u0, v0, u1, v1) => [at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1)], seat = () => prism(box(-0.21, -0.2, 0.21, 0.2), q.z0 + (geo.simple ? 0 : 0.36), q.z0 + 0.46, q.c, q.focus), back = () => prism(box(-0.21, 0.17, 0.21, 0.22), q.z0 + (geo.simple ? 0.46 : 0), q.z0 + 0.95, q.c, q.focus), b = at(0, 0.3), nearBack = depth([b[0], b[1], 0]) < depth([x, y, 0]); if (nearBack) { seat(); back(); } else { back(); seat(); }
+    }
+    /* people breathe when seated, shift their weight when standing and bounce on the dance floor */
     function person(p) {
-      const top = see([p.x, p.y, p.z + (p.sit ? 1.12 : 1.42)]), foot = see([p.x, p.y, p.z + (p.sit ? 0.55 : 0.12)]); if (top[2] < 0.7 || foot[2] < 0.7) return; const a = flat(top), b = flat(foot), k = F / top[2];
-      if (a[0] < -40 || a[0] > VW + 40) return; ctx.strokeStyle = shade(p.c, 0.92); ctx.lineCap = "round"; ctx.lineWidth = max(1, 0.34 * k); ctx.beginPath(); ctx.moveTo(a[0], a[1] + 0.12 * k); ctx.lineTo(b[0], b[1]); ctx.stroke();
-      ctx.fillStyle = shade(["#5A3A28", "#6E4830", "#4A2F22", "#7A5238"][floor(noise(p.x * 7 + p.y * 3) * 4)], 1.05); ctx.beginPath(); ctx.arc(a[0], a[1] - 0.17 * k, max(0.8, 0.125 * k), 0, 7); ctx.fill();
+      if (p.on <= 0.02) return; const s = lively * stir, dx = s * (p.sit ? 0.022 * sin(clock * 0.9 + p.ph) : p.dance ? 0.1 * sin(clock * 1.55 + p.ph) : 0.05 * sin(clock * 1.2 + p.ph)), dz = p.sit ? 0 : s * (p.dance ? 0.17 * abs(sin(clock * 3.1 + p.ph * 0.4)) : 0.035 * abs(sin(clock * 1.9 + p.ph))), z = p.z + dz;
+      const top = see([p.x + dx * cyw, p.y - dx * sy, z + (p.sit ? 1.12 : 1.42) * p.on]), foot = see([p.x, p.y, z + (p.sit ? 0.55 : 0.12) * p.on]); if (top[2] < 0.7 || foot[2] < 0.7) return; const a = flat(top), b = flat(foot), k = F / top[2] * p.on;
+      if (a[0] < -40 || a[0] > VW + 40 || a[1] > VH + 40) return; const skin = shade(["#5A3A28", "#6E4830", "#4A2F22", "#7A5238"][floor(noise(p.tx * 7 + p.ty * 3) * 4)], 1.05);
+      if (k < 9) { const w = max(1, 0.34 * k), h = max(1.2, 0.26 * k); ctx.fillStyle = shade(p.c, 0.92); ctx.fillRect(a[0] - w / 2, a[1], w, max(1, b[1] - a[1])); ctx.fillStyle = skin; ctx.fillRect(a[0] - h / 2, a[1] - h, h, h); return; }
+      ctx.strokeStyle = shade(p.c, 0.92); ctx.lineCap = "round"; ctx.lineWidth = max(1, 0.34 * k); ctx.beginPath(); ctx.moveTo(a[0], a[1] + 0.12 * k); ctx.lineTo(b[0], b[1]); ctx.stroke();
+      ctx.fillStyle = skin; ctx.beginPath(); ctx.arc(a[0], a[1] - 0.17 * k, max(0.8, 0.125 * k), 0, 7); ctx.fill();
     }
     function tree(t) {
       const tall = t.type === "palm" ? 5.2 : 2.6; prism([[t.x - 0.12, t.y - 0.12], [t.x + 0.12, t.y - 0.12], [t.x + 0.12, t.y + 0.12], [t.x - 0.12, t.y + 0.12]], 0, tall, "#6B4A33"); const q = see([t.x, t.y, tall]); if (q[2] < 1) return; const [x, y] = flat(q), k = F / q[2];
-      if (t.type === "palm") { ctx.strokeStyle = shade("#4F7F45", 1); ctx.lineWidth = max(1, 0.22 * k); ctx.lineCap = "round"; for (let i = 0; i < 7; i++) { const a = i / 7 * 2 * PI + t.r; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + cos(a) * k, y - 0.7 * k, x + cos(a) * 1.9 * k, y + (0.35 + 0.3 * sin(a)) * k); ctx.stroke(); } return; }
+      if (t.type === "palm") { ctx.strokeStyle = shade("#4F7F45", 1); ctx.lineWidth = max(1, 0.22 * k); ctx.lineCap = "round"; for (let i = 0; i < 7; i++) { const a = i / 7 * 2 * PI + t.r; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + cos(a) * k, y - 0.7 * k, x + cos(a) * 1.9 * k, y + (0.35 + 0.3 * sin(a) + 0.08 * stir * sin(clock + i)) * k); ctx.stroke(); } return; }
       for (const [dx, dy, r, c] of [[-0.55, 0.1, 0.85, 0.72], [0.55, 0, 0.9, 0.8], [0, -0.6, 1, 0.95]]) { ctx.fillStyle = shade("#41703B", c); ctx.beginPath(); ctx.arc(x + dx * t.r * k, y + dy * t.r * k, r * t.r * k, 0, 7); ctx.fill(); }
     }
     function drawRoof() {
       const R = geo.roof, clear = R.type === "clear", c1 = rgb(colours(state)[0]), cloth = clear ? [190, 215, 235] : mix([236, 230, 218], c1, 0.28);
       const faces = R.faces.map((f) => [f.reduce((n, p) => n + depth(p) / f.length, 0), f]).sort((a, b) => b[0] - a[0]);
-      for (const [, f] of faces) { const slope = abs(f[0][2] - f[2][2]); ctx.globalAlpha = 1; face(f, css(cloth.map((v) => v * (0.5 + 0.5 * m.level) * (1 - min(0.3, slope * 0.06))), clear ? 0.05 : under ? 0.42 : 0.12), css(clear ? [215, 230, 240] : [244, 237, 225], clear ? 0.5 : under ? 0.3 : 0.32), 1); }
+      for (const [, f] of faces) { const slope = abs(f[0][2] - f[2][2]); ctx.globalAlpha = 1; face(f, css(cloth.map((v) => v * (0.5 + 0.5 * level) * (1 - min(0.3, slope * 0.06))), clear ? 0.05 : under ? 0.42 : 0.12), css(clear ? [215, 230, 240] : [244, 237, 225], clear ? 0.5 : under ? 0.3 : 0.32), 1); }
     }
     if (geo.roof && !under) drawRoof();
     /* beams last, so they glow over the scene */
     ctx.globalCompositeOperation = "lighter";
-    for (const b of geo.beams) { const p = see(b.from), t = see([b.to[0], b.to[1], 0.1]); if (p[2] < 0.5 || t[2] < 0.5) continue; const a = flat(p), e = flat(t), k = F / t[2] * b.r * 0.9, dx = e[0] - a[0], dy = e[1] - a[1], d = hypot(dx, dy) || 1, nx = -dy / d * k, ny = dx / d * k, g = ctx.createLinearGradient(a[0], a[1], e[0], e[1]); g.addColorStop(0, css(b.c, 0.5 * b.a)); g.addColorStop(1, css(b.c, 0.03)); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(a[0] - nx * 0.05, a[1] - ny * 0.05); ctx.lineTo(a[0] + nx * 0.05, a[1] + ny * 0.05); ctx.lineTo(e[0] + nx, e[1] + ny); ctx.lineTo(e[0] - nx, e[1] - ny); ctx.fill(); ctx.fillStyle = css(mix(b.c, [255, 255, 255], 0.5), 0.35 + 0.5 * b.a); ctx.beginPath(); ctx.arc(a[0], a[1], max(2, F / p[2] * 0.14), 0, 7); ctx.fill(); }
+    for (const b of shine) { const p = see(b.from), t = see([b.to[0], b.to[1], 0.1]); if (p[2] < 0.5 || t[2] < 0.5) continue; const a = flat(p), e = flat(t), k = F / t[2] * b.r * 0.9, dx = e[0] - a[0], dy = e[1] - a[1], d = hypot(dx, dy) || 1, nx = -dy / d * k, ny = dx / d * k, g = ctx.createLinearGradient(a[0], a[1], e[0], e[1]); g.addColorStop(0, css(b.c, 0.5 * b.a)); g.addColorStop(1, css(b.c, 0.03)); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(a[0] - nx * 0.05, a[1] - ny * 0.05); ctx.lineTo(a[0] + nx * 0.05, a[1] + ny * 0.05); ctx.lineTo(e[0] + nx, e[1] + ny); ctx.lineTo(e[0] - nx, e[1] - ny); ctx.fill(); ctx.fillStyle = css(mix(b.c, [255, 255, 255], 0.5), 0.35 + 0.5 * b.a); ctx.beginPath(); ctx.arc(a[0], a[1], max(2, F / p[2] * 0.14), 0, 7); ctx.fill(); }
     ctx.globalCompositeOperation = "source-over";
     const sel = editing && chosen(); if (sel) face(corners(sel, 0.15).map((p) => [...p, 0.09 + (onDeck(state, sel) ? DECK : 0)]), "", "#FFFFFF", 2.5);
     /* names */
@@ -964,32 +1283,202 @@
     lastEye = { eye, right, up, fwd, F, cx, cy };
   }
   let lastEye = null;
-  const pointers = new Map(); let pinch = 0, travelled = 0;
-  canvas.addEventListener("pointerdown", (e) => { if (e.button) return; pointers.set(e.pointerId, [e.clientX, e.clientY]); travelled = 0; pinch = 0; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} });
-  canvas.addEventListener("pointermove", (e) => {
-    const p = pointers.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; pointers.set(e.pointerId, [e.clientX, e.clientY]); travelled += abs(dx) + abs(dy);
-    if (pointers.size === 1) { if (travelled > 3) turnView(-dx * 0.0065, dy * 0.005); } else { const [a, b] = [...pointers.values()], d = hypot(a[0] - b[0], a[1] - b[1]); if (pinch && d) zoomView(pinch / d); pinch = d; }
+
+  /* Touch: sideways turns, and tilts once it is turning. Up and down scrolls the page until then. Two fingers zoom and
+     tilt. Mouse: drag turns and tilts. Letting go mid-swing keeps the speed and lets it fade. */
+  const pointers = new Map(), grip = () => { const [a, b] = [...pointers.values()]; return { d: max(24, hypot(a.x - b.x, a.y - b.y)), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+  function swing(dx, dy, dt) { const k = 5.2 / max(320, min(VW, 620)); motion.drag(cam, -dx * k, dy * k * 0.7, dt); if (camName) markCam(""); draw(); }
+  canvas.addEventListener("pointerdown", (e) => {
+    if (e.button) return; pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }); cam.vel = cam.velP = 0; cam.goal = null; cam.zoomTo = cam.dist; try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    if (pointers.size === 1) grab = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, on: false }; else if (pointers.size === 2) { grab = null; pinch = grip(); stopTurn(); }
   });
-  const lift = (e) => { if (!pointers.delete(e.pointerId)) return; pinch = 0; if (e.type === "pointerup" && travelled < 5 && editing && !pointers.size) tapScene(e); };
-  ["pointerup", "pointercancel", "lostpointercapture"].forEach((t) => canvas.addEventListener(t, lift));
+  canvas.addEventListener("pointermove", (e) => {
+    const p = pointers.get(e.pointerId); if (!p) return; p.x = e.clientX; p.y = e.clientY;
+    if (pinch) { const g = grip(); swing(g.x - pinch.x, g.y - pinch.y, 1); cam.vel = cam.velP = 0; zoomView(pinch.d / g.d, true); pinch = g; return; }
+    if (!grab || e.pointerId !== grab.id) return; const dx = e.clientX - grab.x, dy = e.clientY - grab.y;
+    if (!grab.on) { if (hypot(dx, dy) < 4 || (e.pointerType === "touch" && abs(dx) <= abs(dy))) return; grab.on = true; stopTurn(); }
+    swing(dx, dy, max(1, e.timeStamp - grab.t) / 1000); Object.assign(grab, { x: e.clientX, y: e.clientY, t: e.timeStamp });
+  });
+  const letGo = (e) => {
+    if (!pointers.delete(e.pointerId)) return;
+    if (pinch) { if (pointers.size < 2) { pinch = null; const [r] = pointers; if (r) grab = { id: r[0], x: r[1].x, y: r[1].y, t: e.timeStamp, on: true }; } else pinch = grip(); say(); wake(); return; }
+    if (!grab || e.pointerId !== grab.id) return; const tap = e.type === "pointerup" && !grab.on;
+    if (still() || e.type !== "pointerup" || e.timeStamp - grab.t > 90) cam.vel = cam.velP = 0; grab = null; say(); wake();
+    if (tap) { stopTurn(); draw(); if (editing) tapScene(e); }
+  };
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach((t) => canvas.addEventListener(t, letGo));
+  const holdPage = (e) => { if (e.cancelable && (e.touches.length > 1 || (grab && grab.on))) e.preventDefault(); };
+  canvas.addEventListener("touchstart", holdPage, { passive: false }); canvas.addEventListener("touchmove", holdPage, { passive: false });
   /* a tap in the 360 view picks the item under it, using the same positions as the plan */
   function tapScene(e) {
     if (!lastEye) return; const r = canvas.getBoundingClientRect(), { eye, right, up, fwd, F, cx, cy } = lastEye, u = (e.clientX - r.left - cx) / F, v = -(e.clientY - r.top - cy) / F, d = [0, 1, 2].map((i) => fwd[i] + right[i] * u + up[i] * v); if (d[2] > -0.01) return;
     for (const z of [1, 0.5, 0]) { const t = (z - eye[2]) / d[2], x = eye[0] + d[0] * t, y = eye[1] + d[1] * t, hit = [...state.elements].filter((q) => inside(q, x, y)).sort((a, b) => a.w * a.h - b.w * b.h)[0]; if (hit && (z === 0 || !KINDS[hit.kind].flat && hit.kind !== "stage")) { pick(hit.id); announce(describe(state, hit), 50); return; } } pick("");
   }
-  /* at the zoom limit the page scrolls again */
-  canvas.addEventListener("wheel", (e) => { if (zoomView(Math.exp(clamp(e.deltaY, -120, 120) * 0.0016))) e.preventDefault(); }, { passive: false });
-  const VIEW = { left: () => turnView(-0.3, 0), right: () => turnView(0.3, 0), up: () => turnView(0, 0.16), down: () => turnView(0, -0.16), in: () => zoomView(0.82), out: () => zoomView(1.22), reset: () => view("aerial") };
-  canvas.addEventListener("keydown", (e) => { const k = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down", "+": "in", "=": "in", "-": "out", 0: "reset" }[e.key]; if (k && !e.ctrlKey && !e.metaKey) { e.preventDefault(); VIEW[k](); } });
+  /* The wheel zooms only when it starts over the view. A page scroll already under way passes through, and so does a
+     fresh scroll once the zoom limit is reached. */
+  let paged = -1e4, wheeled = -1e4; addEventListener("scroll", (e) => { paged = e.timeStamp; }, { passive: true });
+  canvas.addEventListener("wheel", (e) => {
+    if (!e.cancelable) return; const now = e.timeStamp, d = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 100 : 1), [near, far] = reach();
+    if (!e.ctrlKey) { if (!d || now - paged < 200) return; if ((d > 0 ? cam.zoomTo >= far - 0.01 : cam.zoomTo <= near + 0.01) && now - wheeled > 400) return; }
+    e.preventDefault(); wheeled = now; zoomView(Math.exp(clamp(d, -120, 120) * (e.ctrlKey ? 0.01 : 0.0015)));
+  }, { passive: false });
+  /* Safari reports trackpad pinches as gesture events */
+  let scale = 1; canvas.addEventListener("gesturestart", (e) => { e.preventDefault(); scale = 1; }); canvas.addEventListener("gesturechange", (e) => { e.preventDefault(); if (!pointers.size) zoomView(scale / e.scale, true); scale = e.scale; });
+  const VIEW = { left: () => turnView(-PI / 6), right: () => turnView(PI / 6), up: () => turnView(0, PI / 12), down: () => turnView(0, -PI / 12), in: () => zoomView(1 / 1.25), out: () => zoomView(1.25), reset: () => view("aerial"), play };
+  const KEYS = { ArrowLeft: () => turnView(-PI / 12), ArrowRight: () => turnView(PI / 12), ArrowUp: () => turnView(0, PI / 24), ArrowDown: () => turnView(0, -PI / 24), PageDown: () => turnView(-PI / 4), PageUp: () => turnView(PI / 4), "+": () => zoomView(1 / 1.2), "=": () => zoomView(1 / 1.2), "-": () => zoomView(1.2), 0: VIEW.reset, " ": play };
+  canvas.addEventListener("keydown", (e) => { const f = KEYS[e.key]; if (!f || e.ctrlKey || e.metaKey || e.altKey) return; e.preventDefault(); if (e.key !== " " || !e.repeat) f(); });
   $$("[data-view]").forEach((b) => b.addEventListener("click", () => VIEW[b.dataset.view]()));
   $$("[data-cam]").forEach((b) => b.addEventListener("click", () => { view(b.dataset.cam); announce(b.textContent + " view.", 50); }));
   $("labels").addEventListener("click", () => { labels = !labels; $("labels").setAttribute("aria-pressed", labels); draw(); });
-  new ResizeObserver(() => { const r = canvas.getBoundingClientRect(); if (!r.width) return; const k = min(2, devicePixelRatio || 1); VW = r.width; VH = r.height; canvas.width = round(VW * k); canvas.height = round(VH * k); if (!cam || camName === "aerial") cam = camera("aerial"); paint3d(); }).observe(canvas);
+  calm.addEventListener("change", () => { if (calm.matches) { motion.halt(cam); cam.goal = cam.fly = null; paintPlay(); draw(); } });
+  new IntersectionObserver((e) => { seen = e[e.length - 1].isIntersecting; wake(); }, { rootMargin: "80px" }).observe(canvas);
+  document.addEventListener("visibilitychange", wake);
+  new ResizeObserver(() => { if (!resize3d()) return; if (!placed) fly(camera(camName || "aerial")); else if (camName === "aerial" && !cam.fly) cam.dist = cam.zoomTo = camera("aerial").dist; paint3d(); say(); }).observe(canvas);
+
+  /* ---------- budget on the page ---------- */
+  /* Saved in this browser only, one budget for each kind of event. Nothing here is sent anywhere, and no amount goes into the link. */
+  const SHELF = "showme-event-budget", store = (() => { let raw = null; try { raw = JSON.parse(localStorage.getItem(SHELF)); } catch (e) {} const plans = {}, r = raw && typeof raw === "object" ? raw : {}; for (const k in PRESETS) if (r.plans && r.plans[k]) plans[k] = cleanBudget(r.plans[k]); return { plans, saved: (Array.isArray(r.saved) ? r.saved : []).filter((v) => v && typeof v.q === "string").slice(0, 3).map((v) => ({ q: v.q.slice(0, 20000), budget: cleanBudget(v.budget) })) }; })();
+  const bud = () => (store.plans[state.preset] = store.plans[state.preset] || newBudget());
+  let saveTimer = 0, backup = null, LINES = [], TOTAL = null;
+  const saveNow = () => { clearTimeout(saveTimer); saveTimer = 0; try { localStorage.setItem(SHELF, JSON.stringify(store)); $("b-saved").textContent = "Saved on this device only."; } catch (e) { $("b-saved").textContent = "This browser will not save your budget. Print it or download it before you leave."; } };
+  const save = () => { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 250); };
+  addEventListener("pagehide", () => { if (saveTimer) saveNow(); });
+  /* totals count up and down instead of jumping */
+  function roll(node, to) {
+    const from = node.shownValue; node.shownValue = to; cancelAnimationFrame(node.rolling); if (from === undefined || from === to || calm.matches || document.hidden) { node.textContent = cedi(to); return; }
+    const t0 = performance.now(), go = (now) => { const k = clamp((now - t0) / 450, 0, 1), v = from + (to - from) * (1 - (1 - k) ** 3); node.textContent = cedi(k < 1 ? round(v) : to); if (k < 1) node.rolling = requestAnimationFrame(go); }; node.rolling = requestAnimationFrame(go);
+  }
+  function editLine(id, patch) {
+    const B = bud(), own = B.own.find((e) => e.id === id), e = own || { ...(B.edits[id] || {}) };
+    for (const k in patch) if (patch[k] === undefined) { if (own) e[k] = k === "qty" ? 1 : k === "unit" ? 0 : ""; else delete e[k]; } else e[k] = patch[k];
+    if (!own) { if (Object.keys(e).length) B.edits[id] = e; else delete B.edits[id]; } changed();
+  }
+  const sayTotal = () => announce(`Total ${cedi(TOTAL.total)}, ${cedi(TOTAL.perGuest)} per guest.${TOTAL.over ? ` Over budget by ${cedi(-TOTAL.left)}.` : ""}`, 900);
+  function changed() { save(); paintBudget(); paintText(); paintLinks(); sayTotal(); }
+  /* the generator is one thing in two places: the plan and the budget */
+  function switchLine(id, on) { if (id === "generator") { commit(change(state, { power: on })); sayTotal(); } else editLine(id, { on }); }
+
+  const nodes = new Map(); let listKey = "";
+  const numberIn = (label, props, on) => { const i = el("input", { type: "number", min: 0, step: "any", inputMode: "decimal", ...props }); i.setAttribute("aria-label", label); i.addEventListener("input", () => on(i.value === "" || !Number.isFinite(+i.value) ? undefined : amount(i.value))); i.addEventListener("blur", () => paintBudget()); return i; };
+  function makeRow(l) {
+    const id = l.id, r = { li: el("li", { className: "b-row" }) }; r.li.dataset.line = id;
+    r.on = el("input", { type: "checkbox" }); r.on.setAttribute("aria-label", "Include " + (l.name || "this item")); r.on.addEventListener("change", () => switchLine(id, r.on.checked));
+    r.name = l.own ? el("input", { type: "text", maxLength: 80, className: "b-own-name", placeholder: "Item name" }) : el("span", { className: "b-name" });
+    if (l.own) { r.name.setAttribute("aria-label", "Item name"); r.name.addEventListener("input", () => editLine(id, { name: r.name.value })); }
+    r.why = el("small", { className: "b-why" }); r.tag = el("span", { className: "b-tag" });
+    r.qty = numberIn("Quantity, " + (l.name || "your item"), { max: 1e6 }, (v) => editLine(id, { qty: v === undefined ? v : amount(v, 1e6) }));
+    if (l.listed) { r.unit = el("select"); r.unit.setAttribute("aria-label", "ShowMe lighting package"); r.unit.addEventListener("change", () => { const B = bud(); B.pkg = r.unit.value; changed(); paintQuote(); }); }
+    else r.unit = numberIn("Price each in Ghana cedis, " + (l.name || "your item"), { max: MONEY }, (v) => editLine(id, { unit: v }));
+    r.total = el("b", { className: "b-line-total" });
+    r.noteOpen = el("button", { type: "button", className: "b-link", textContent: "Add a note" }); r.note = el("input", { type: "text", maxLength: 160, className: "b-note", placeholder: "Vendor name, phone or what is included", hidden: true }); r.note.setAttribute("aria-label", "Note for " + (l.name || "this item"));
+    r.noteOpen.addEventListener("click", () => { r.note.hidden = !r.note.hidden; r.noteOpen.setAttribute("aria-expanded", !r.note.hidden); if (!r.note.hidden) r.note.focus(); }); r.noteOpen.setAttribute("aria-expanded", false); r.note.addEventListener("input", () => editLine(id, { note: r.note.value || undefined }));
+    r.back = el("button", { type: "button", className: "b-link", textContent: l.own ? "Remove" : "Use the estimate" }); r.back.setAttribute("aria-label", l.own ? "Remove this item" : `Use the starting estimate for ${l.name} again`);
+    r.back.addEventListener("click", () => { if (l.own) { const B = bud(); B.own = B.own.filter((e) => e.id !== id); changed(); $("b-own-name").focus(); } else { editLine(id, { qty: undefined, unit: undefined }); r.qty.focus(); } });
+    r.li.append(el("div", { className: "b-what" }, el("label", { className: "b-tick" }, r.on), el("div", { className: "b-text" }, r.name, el("span", { className: "b-meta" }, r.tag, " ", r.why))), el("label", { className: "b-cell b-qty" }, el("span", { textContent: l.listed ? "Days" : "Quantity" }), r.qty), el("label", { className: "b-cell b-unit" }, el("span", { textContent: l.listed ? "Package" : "Price each (GH₵)" }), r.unit), r.total, el("div", { className: "b-extra" }, r.noteOpen, r.back), r.note);
+    return r;
+  }
+  const put = (f, v) => { if (f !== document.activeElement && f.value !== String(v)) f.value = v; };
+  function fillRow(r, l) {
+    r.on.checked = l.on; r.li.classList.toggle("is-off", !l.on); if (l.own) put(r.name, l.name); else if (r.name.textContent !== l.name) r.name.textContent = l.name;
+    put(r.qty, l.qty); r.qty.placeholder = l.autoQty;
+    if (l.listed) { const cat = recommend(state), all = PACKAGES[cat.cat], key = cat.id; if (r.key !== key) { r.key = key; r.unit.replaceChildren(...all.map((p) => { const id = cat.cat + "-" + p[0]; return el("option", { value: id === cat.id ? "" : id, textContent: `${p[1]}, ${cedi(p[2])}${id === cat.id ? " (fits your event)" : ""}` }); })); } const own = bud().pkg; r.unit.value = own && own !== cat.id && all.some((p) => cat.cat + "-" + p[0] === own) ? own : ""; }
+    else { put(r.unit, l.unit); r.unit.placeholder = l.autoUnit; }
+    r.tag.textContent = l.listed ? "Listed price" : l.own || l.edited.unit ? "Your price" : "Estimate"; r.tag.dataset.kind = l.listed ? "listed" : l.own || l.edited.unit ? "yours" : "estimate";
+    const share = /^\d/.test(l.per) ? `1 for every ${l.per}` : `per ${l.per}`, scope = l.range ? `Typical range ${cedi(l.range[0])} to ${l.range[1].toLocaleString("en-US")} ${share}` : l.from ? `Usually from about ${cedi(l.from)}` : share;
+    r.why.textContent = l.own ? "" : [l.listed ? `${share}, from the ShowMe packages page` : scope, l.edited.qty && l.qty !== l.autoQty ? `quantity set by you, the plan suggests ${l.autoQty.toLocaleString("en-US")}` : ""].filter(Boolean).join(". ");
+    r.total.textContent = l.on ? cedi(l.total) : "Not included"; put(r.note, l.note); if (l.note && r.note.hidden && document.activeElement !== r.note) { r.note.hidden = false; r.noteOpen.setAttribute("aria-expanded", true); } r.noteOpen.textContent = l.note ? "Note" : "Add a note"; r.back.hidden = !l.own && !l.edited.qty && !l.edited.unit;
+  }
+  const small = () => matchMedia("(max-width: 760px)").matches;
+  function paintList() {
+    const shown = LINES.filter((l) => l.shown), spare = LINES.filter((l) => !l.shown), key = state.preset + "|" + shown.map((l) => l.id).join() + "|" + spare.map((l) => l.id).join();
+    if (key !== listKey) {
+      const same = listKey.split("|")[0] === state.preset, open = new Map($$(".b-group").map((d) => [d.dataset.group, d.open])), at = document.activeElement && document.activeElement.closest && document.activeElement.closest("[data-line]"), held = at && at.dataset.line, which = held && nodes.has(held) ? Object.entries(nodes.get(held)).find(([, n]) => n === document.activeElement) : null; listKey = key; nodes.clear(); let n = 0;
+      $("b-groups").replaceChildren(...Object.keys(GROUPS).map((g) => {
+        const here = shown.filter((l) => l.group === g), more = spare.filter((l) => l.group === g); if (!here.length && !more.length) return null;
+        const d = el("details", { className: "b-group", open: same && open.has(g) ? open.get(g) : !small() || n < 2 }), sum = el("b"); d.dataset.group = g; n++; sum.dataset.groupTotal = g;
+        d.append(el("summary", {}, el("span", { textContent: groupName(state, g) }), sum), el("ul", { className: "b-rows" }, ...here.map((l) => { const r = makeRow(l); nodes.set(l.id, r); return r.li; })));
+        if (more.length) d.append(el("div", { className: "b-spare" }, el("span", { textContent: "You may also need" }), ...more.map((l) => { const b = el("button", { type: "button", className: "chip", textContent: "+ " + l.name }); b.dataset.addLine = l.id; return b; })));
+        return d;
+      }).filter(Boolean));
+      if (which && nodes.has(held) && nodes.get(held)[which[0]].focus) nodes.get(held)[which[0]].focus({ preventScroll: true });
+    }
+    for (const l of shown) fillRow(nodes.get(l.id), l);
+    for (const n of $$("[data-group-total]")) n.textContent = cedi((TOTAL.groups.find((g) => g.id === n.dataset.groupTotal) || { total: 0 }).total);
+  }
+  $("b-groups").addEventListener("click", (e) => { const b = e.target.closest("[data-add-line]"); if (b) { switchLine(b.dataset.addLine, true); jump(b.dataset.addLine, true); } });
+  function jump(id, quiet) { const r = nodes.get(id); if (!r) return; r.li.closest("details").open = true; if (!quiet) r.li.scrollIntoView({ block: "center", behavior: calm.matches ? "auto" : "smooth" }); r.unit.focus({ preventScroll: true }); if (r.unit.select) r.unit.select(); }
+
+  /* the same amounts, shown beside the tools that cause them: the tabs, and the item you picked */
+  function paintMoney(box, ids) {
+    const mine = ids.map((id) => LINES.find((l) => l.id === id)).filter((l) => l && l.on), key = state.preset + mine.map((l) => l.id).join(); box.hidden = !mine.length;
+    if (box.dataset.key !== key) { box.dataset.key = key; box.fields = mine.map((l) => { const out = el("span"), go = el("button", { type: "button", className: "b-link", textContent: "Open in budget" }), f = l.listed ? null : numberIn("Price each in Ghana cedis, " + l.name, { max: MONEY }, (v) => editLine(l.id, { unit: v })), name = el("span"); go.setAttribute("aria-label", `Open ${l.name} in the budget`); go.addEventListener("click", () => jump(l.id)); return { out, f, name, node: el("div", { className: "money-line" }, el("label", {}, name, ...(f ? [f] : [])), el("p", {}, out, go)) }; }); box.replaceChildren(el("h4", { textContent: "What it costs" }), ...box.fields.map((f) => f.node)); }
+    mine.forEach((l, i) => { const f = box.fields[i]; f.name.textContent = l.listed ? l.name : `${l.name}, price each (GH₵)`; if (f.f) put(f.f, l.unit); f.out.textContent = `${l.qty.toLocaleString("en-US")} x ${cedi(l.unit)} = ${cedi(l.total)}`; });
+  }
+  function paintItemMoney() { const e = chosen(); paintMoney($("item-money"), e ? linesFor([e.kind], LINES).map((l) => l.id) : []); }
+
+  function paintBudget() {
+    const B = bud(); LINES = budgetLines(state, B); TOTAL = budgetTotals(state, B, LINES); const T = TOTAL; paintList();
+    for (const id of ["b-total", "g-total", "bar-total"]) roll($(id), T.total); for (const id of ["b-per", "g-per"]) roll($(id), round(T.perGuest));
+    for (const [id, v] of [["b-items", T.items], ["b-service", T.service], ["b-contingency", T.contingency], ["b-deposit-out", T.deposit], ["b-balance", T.balance], ["b-remaining", T.remaining], ["b-deposit-left", T.depositLeft]]) $(id).textContent = cedi(v);
+    for (const [id, k] of [["b-target", "target"], ["b-paid", "paid"], ["b-ticket", "ticket"]]) put($(id), B[k] || ""); put($("b-svc"), B.svc); put($("b-deposit"), B.deposit); put($("b-cont"), B.cont); $("b-cont-out").textContent = B.cont + "%";
+    const used = B.target ? T.total / B.target : 0; $("b-meter").hidden = !B.target; $("b-bar").style.width = min(100, used * 100) + "%"; $("b-meter").dataset.over = T.over; $("b-meter").setAttribute("aria-valuenow", round(min(100, used * 100))); $("b-meter").setAttribute("aria-valuetext", `${round(used * 100)}% of your budget used`);
+    $("b-left").textContent = !B.target ? "Set a limit and see at once if you are inside it." : T.over ? `Over by ${cedi(-T.left)}. Try fewer guests, a different seating style, or cut the longest bar below.` : `${cedi(T.left)} left. ${round(used * 100)}% used.`; $("b-left").dataset.over = T.over;
+    $("b-quoted").textContent = `${round(T.quoted * 100)}% of the item costs use your own or listed prices. The rest are estimates.`;
+    const ten = moreGuests(state, B, 10); $("b-ten").textContent = ten ? `10 more people would add about ${cedi(round(ten))} to this plan.` : "";
+    /* where the money goes: one colour, longest first, every bar with its own number */
+    const parts = [...T.groups.map((g) => [g.name, g.total]), ["Service charge", T.service], ["Contingency", T.contingency]].filter((g) => g[1]).sort((a, b) => b[1] - a[1]), top = parts.length ? parts[0][1] : 1, list = $("b-shares");
+    while (list.children.length > parts.length) list.lastChild.remove(); while (list.children.length < parts.length) list.append(el("li", {}, el("span"), el("b"), el("i", { ariaHidden: "true" }))); parts.forEach(([name, v], i) => { const li = list.children[i]; li.children[0].textContent = name; li.children[1].textContent = `${cedi(v)}, ${round(v / T.total * 100)}%`; li.children[2].style.width = max(1, v / top * 100) + "%"; });
+    const R = readiness(state, B, LINES, T, risks(state, M)); $("b-score").textContent = R.score; $("b-ring").style.setProperty("--score", R.score); $("b-next").textContent = R.next ? "Next: " + R.next.text.charAt(0).toLowerCase() + R.next.text.slice(1) + "." : "Everything on this list is covered."; $("b-steps").replaceChildren(...R.steps.map((q) => { const li = el("li", { textContent: q.text }); li.dataset.done = q.got >= q.points; li.append(el("span", { textContent: `${q.got} of ${q.points}` })); return li; }));
+    const tips = reminders(state, B, LINES), hold = document.activeElement && document.activeElement.dataset.tip; $("b-tips-none").hidden = !!tips.length; $("b-tips").replaceChildren(...tips.map((t) => { const yes = t.label && el("button", { type: "button", className: "btn btn-ghost", textContent: t.label }), no = el("button", { type: "button", className: "b-link", textContent: "Not needed" }); no.setAttribute("aria-label", "Not needed: " + t.title); if (yes) { yes.dataset.tip = t.id; yes.addEventListener("click", () => fixTip(t)); } no.addEventListener("click", () => { bud().skip.push(t.id); changed(); $("tips-title").focus(); }); return el("li", {}, el("div", {}, el("b", { textContent: t.title }), el("p", { textContent: t.text })), el("div", { className: "tip-do" }, ...(yes ? [yes] : []), no)); })); if (hold && !$("b-tips").contains(document.activeElement)) $("tips-title").focus({ preventScroll: true });
+    const sells = ["corporate", "church"].includes(state.preset), need = breakEven(T.total, B.ticket); $("b-tickets").hidden = !sells; $("b-even").textContent = need ? `You need ${need.toLocaleString("en-US")} paid tickets to cover this budget${need > state.guests ? `. That is more than your ${state.guests.toLocaleString("en-US")} guests, so raise the price or find sponsors` : `, out of ${state.guests.toLocaleString("en-US")} guests`}.` : "Leave this empty if the event is free.";
+    $$("[data-money]").forEach((box) => paintMoney(box, box.dataset.money.split(" "))); paintItemMoney(); if ($("b-styles-box").open) paintStyles(); $("b-undo").hidden = !backup || backup.preset !== state.preset;
+    const pays = momentLines(state, LINES); $("moment-money").replaceChildren(el("span", { textContent: "Paying for this moment:" }), ...pays.map((l) => { const b = el("button", { type: "button", className: "chip", textContent: `${l.name} ${cedi(l.total)}` }); b.addEventListener("click", () => jump(l.id)); return b; })); $("moment-money").hidden = !pays.length;
+  }
+  function fixTip(t) {
+    if (t.do === "power") commit(change(state, { power: true })); else if (t.do === "svc") { bud().svc = 10; changed(); } else if (t.do === "cont") { bud().cont = 10; changed(); }
+    else if (t.do === "creep") { bud().skip.push("creep"); save(); setGuests(state.guests + ceil(state.guests * 0.06)); } else { const B = bud(); for (const id of t.fix) B.edits[id] = { ...(B.edits[id] || {}), on: true }; changed(); }
+  }
+  /* one number typed for each setting */
+  for (const [id, k, top] of [["b-target", "target", MONEY], ["b-paid", "paid", MONEY], ["b-ticket", "ticket", 1e6], ["b-svc", "svc", 30], ["b-cont", "cont", 30], ["b-deposit", "deposit", 100]]) { $(id).addEventListener("input", (e) => { bud()[k] = amount(e.target.value, top); changed(); }); $(id).addEventListener("blur", () => paintBudget()); }
+  $("b-own").addEventListener("submit", (e) => {
+    e.preventDefault(); const B = bud(), name = $("b-own-name").value.trim(), qty = $("b-own-qty").value, unit = $("b-own-unit").value; if (!name) { said("b-own-say", "Give the item a name first."); $("b-own-name").focus(); return; } if (B.own.length >= OWN_MAX) return said("b-own-say", `You can add up to ${OWN_MAX} items of your own.`);
+    const used = new Set(B.own.map((q) => q.id)); let n = 1; while (used.has("own" + n)) n++; B.own.push({ id: "own" + n, name: name.slice(0, 80), qty: qty === "" ? 1 : amount(qty, 1e6), unit: amount(unit), on: true, note: "" }); changed(); e.target.reset(); $("b-own-qty").value = 1; said("b-own-say", `${name} added.`); $("b-own-name").focus();
+  });
+  $("b-reset").addEventListener("click", () => { backup = { preset: state.preset, budget: bud() }; store.plans[state.preset] = resetEstimates(bud()); listKey = ""; changed(); announce("Prices and quantities are back to the starting estimates. Your own items, notes and payments stay. You can put your numbers back.", 50); $("b-undo").focus(); });
+  $("b-undo").addEventListener("click", () => { if (!backup) return; store.plans[backup.preset] = backup.budget; backup = null; listKey = ""; changed(); announce("Your numbers are back.", 50); $("b-reset").focus(); });
+  $("b-open").addEventListener("click", () => { const all = $$(".b-group"), on = all.some((d) => !d.open); all.forEach((d) => (d.open = on)); });
+  /* amounts go into a message only here, when somebody asks for it */
+  $("b-wa").addEventListener("click", (e) => { e.currentTarget.href = "https://wa.me/?text=" + encodeURIComponent(budgetText(state, bud())); setTimeout(() => { $("b-wa").href = "https://wa.me/"; }, 1000); });
+  $("b-copy").addEventListener("click", async () => said("b-say", await copy(budgetText(state, bud())) ? "Budget copied." : "Copying is blocked here. Use WhatsApp or download it instead."));
+  $("b-csv").addEventListener("click", () => { const a = el("a", { href: URL.createObjectURL(new Blob(["\ufeff" + budgetCsv(state, bud())], { type: "text/csv;charset=utf-8" })), download: `${state.preset}-budget.csv` }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); said("b-say", "Spreadsheet downloaded."); });
+  $("b-print").addEventListener("click", async () => { await sheet(); printSheet(); });
+
+  function paintStyles() { $("b-styles").replaceChildren(...styleCosts(state, bud()).map((c) => { const on = c.id === state.seating, b = el("button", { type: "button" }, el("b", { textContent: c.label }), el("span", { textContent: `${cedi(c.seats)} for seats, tables and centrepieces` }), el("span", { textContent: on ? "Your choice now" : c.change ? `Total goes ${c.change > 0 ? "up" : "down"} ${cedi(abs(c.change))}` : "Same total" }), el("small", { textContent: c.fits ? "Fits your space" : "Needs a bigger space" })); b.setAttribute("aria-pressed", on); b.dataset.style = c.id; return b; })); }
+  $("b-styles-box").addEventListener("toggle", () => { if ($("b-styles-box").open) paintStyles(); });
+  $("b-styles").addEventListener("click", (e) => { const b = e.target.closest("[data-style]"); if (!b || b.dataset.style === state.seating) return; const id = b.dataset.style; commit(change(state, { seating: id })); $$(`[data-style="${id}"]`)[0].focus({ preventScroll: true }); announce(`${SEATING[id].label}. Total ${cedi(TOTAL.total)}.`); });
+
+  /* up to three versions side by side */
+  function paintSaved() {
+    $("v-save").disabled = store.saved.length >= 3; $("v-list").replaceChildren(...store.saved.map((v, i) => { const s = decode(v.q), T = budgetTotals(s, v.budget), open = el("button", { type: "button", className: "btn btn-ghost", textContent: "Open" }), drop = el("button", { type: "button", className: "b-link", textContent: "Remove" }); open.setAttribute("aria-label", "Open version " + (i + 1)); drop.setAttribute("aria-label", "Remove version " + (i + 1));
+      open.addEventListener("click", () => { picked = ""; commit({ ...s, mode: state.mode }); store.plans[s.preset] = cleanBudget(v.budget); listKey = ""; changed(); view("aerial"); announce(`Version ${i + 1} is open.`, 50); }); drop.addEventListener("click", () => { store.saved.splice(i, 1); save(); paintSaved(); $("v-save").focus(); });
+      return el("li", {}, el("b", { textContent: `Version ${i + 1}` }), el("strong", { textContent: cedi(T.total) }), el("p", { textContent: `${PRESETS[s.preset].label}, ${s.guests.toLocaleString("en-US")} guests, ${cedi(round(T.perGuest))} each. ${SEATING[s.seating].label}. ${VENUES[s.venue].label}. ${decorName(s)}.` }), el("div", { className: "tip-do" }, open, drop)); }));
+  }
+  $("v-save").addEventListener("click", () => { if (store.saved.length >= 3) return; store.saved.push({ q: encode(state), budget: cleanBudget(JSON.parse(JSON.stringify(bud()))) }); save(); paintSaved(); announce("Version saved. Change the plan and save another to compare.", 50); });
+
+  /* ---------- how many people ---------- */
+  function setGuests(g, key = "") { const n = cleanGuests(g, state.guests); if (n !== state.guests) commit(change(state, { guests: n }), "", key); else fillForm(true); announce(`${n} people. ${M.seatsText}, ${M.provided} seats. Total ${cedi(TOTAL.total)}. ${M.over ? "Too many people for this space." : ""}`, 500); }
+  $$("[data-guests]").forEach((f) => { f.addEventListener("input", () => { const v = +f.value; if (f.value !== "" && v >= RANGE.guests[0] && v <= RANGE.guests[1]) setGuests(v, "guests"); }); f.addEventListener("change", () => setGuests(f.value, "guests")); });
+  $$("[data-guest-step]").forEach((b) => b.addEventListener("click", () => setGuests(stepGuests(state.guests, +b.dataset.guestStep), "guests")));
+  $$("[data-guest-set]").forEach((b) => b.addEventListener("click", () => setGuests(b.dataset.guestSet)));
+  function paintGuests() {
+    $$("[data-guests]").forEach((f) => put(f, state.guests)); $$("[data-guest-step]").forEach((b) => (b.disabled = state.guests === RANGE.guests[+b.dataset.guestStep > 0 ? 1 : 0])); $$("[data-guest-set]").forEach((b) => b.setAttribute("aria-pressed", +b.dataset.guestSet === state.guests));
+    const n = state.guests.toLocaleString("en-US"); $("guest-warn").hidden = !M.over && !M.short; $("guest-warn-text").textContent = M.over ? `This space holds about ${M.capacity.toLocaleString("en-US")} people with ${SEATING[state.seating].label.toLowerCase()}. You are expecting ${n}.` : `${M.short.toLocaleString("en-US")} of your ${n} people have no seat on the plan.`;
+  }
 
   /* ---------- share ---------- */
   /* Every shared link opens in client mode. view=1 opens it as a clean presentation. */
   const shareUrl = () => location.origin + location.pathname + "?" + encode(state) + "&view=1";
-  function shareText() { const s = summary(state, M), p = recommend(state); return `${s.line}\nSeating: ${s.seats}.\nDecor: ${s.decor}.\nSuggested lighting: ShowMe ${p.name} package, ${cedi(p.price)}.`; }
+  function shareText() { const s = summary(state, M), p = packageFor(state, bud()); return `${s.line}\nSeating: ${s.seats}.\nDecor: ${s.decor}.\nLighting: ShowMe ${p.name} package, ${cedi(p.price)}.`; }
   function paintLinks() {
     const text = shareText() + "\nSee the plan: " + shareUrl(); $("share-wa").href = "https://wa.me/?text=" + encodeURIComponent(text);
     $("ask-wa").href = "https://wa.me/233542087876?text=" + encodeURIComponent("Hello ShowMe Event Light Rentals, I made this plan and I want to check my date.\n" + text); paintQuote();
@@ -1003,16 +1492,23 @@
 
   /* ---------- the sheet: full screen for a client, and on paper ---------- */
   async function sheet(q) {
-    const s = summary(state, M), p = recommend(state), P = PRESETS[state.preset], [x, y, w, h] = planBox(state), map = document.createElementNS("http://www.w3.org/2000/svg", "svg"), pic = el("img", { alt: "360 view of the plan" });
+    const s = summary(state, M), p = packageFor(state, bud()), P = PRESETS[state.preset], [x, y, w, h] = planBox(state), map = document.createElementNS("http://www.w3.org/2000/svg", "svg"), pic = el("img", { alt: "360 view of the plan" });
     map.setAttribute("viewBox", `${x} ${y} ${w} ${h}`); map.setAttribute("role", "img"); map.setAttribute("aria-label", "Floor plan"); map.innerHTML = planSvg(state, { paper: true });
-    const was = picked; picked = ""; paint3d(); try { pic.src = canvas.toDataURL("image/jpeg", 0.88); await pic.decode(); } catch (e) {} picked = was; draw();
+    /* paper gets the whole room from the usual angle, whatever way the view is turned right now */
+    const was = picked, held = { ...cam }; picked = ""; if (cam.dist > max(state.w, state.l) * 0.8) Object.assign(cam, camera("aerial")); paint3d(); try { pic.src = canvas.toDataURL("image/jpeg", 0.88); } catch (e) {} Object.assign(cam, held); picked = was; draw(); try { await pic.decode(); } catch (e) {}
     const facts = [["Venue", s.venue], ["Cover", s.cover], ["Seating", s.seats], ["Seats provided", String(M.provided)], ["Focal area", s.focal], ["Decor", s.decor]];
     const table = (caption, rows) => el("table", {}, el("caption", { textContent: caption }), el("tbody", {}, ...rows.map(([a, b]) => el("tr", {}, el("th", { scope: "row", textContent: a }), el("td", { textContent: b })))));
     $("present-body").replaceChildren(el("p", { className: "present-from", textContent: q && q.from ? "Prepared by " + q.from : "ShowMe Event Light Rentals, Event Day Simulator" }), el("h2", { id: "present-title", textContent: P.label + " plan" }), el("p", { className: "lead", textContent: s.line }),
       el("div", { className: "present-views" }, el("figure", {}, map, el("figcaption", { textContent: "Floor plan" })), el("figure", {}, pic, el("figcaption", { textContent: "360 view: " + momentOf(state).name }))),
       table("The plan", facts), el("h3", { textContent: "Moments" }), el("ol", { className: "present-moments" }, ...P.moments.map((m) => el("li", {}, el("b", { textContent: m.name }), " " + m.copy))),
-      q && q.rows.length ? table("Quote", [...q.rows.map((r) => [`${r.name || "Item"}${r.qty !== 1 ? ` x ${r.qty}` : ""}`, cedi(r.qty * r.price)]), ["Total", cedi(q.total)], ...(q.pct ? [[`Deposit (${q.pct}%)`, cedi(q.deposit)]] : [])]) : table("Suggested lighting package", [[`${p.name}, ${p.family}`, cedi(p.price) + " per event day"], ["Includes", gearList(p.kit).join(", ")]]),
+      q && q.rows.length ? table("Quote", [...q.rows.map((r) => [`${r.name || "Item"}${r.qty !== 1 ? ` x ${r.qty}` : ""}`, cedi(r.qty * r.price)]), ["Total", cedi(q.total)], ...(q.pct ? [[`Deposit (${q.pct}%)`, cedi(q.deposit)]] : [])]) : table("Suggested lighting package", [[`${p.name}, ${p.family}`, cedi(p.price) + " per event day"], ["Includes", gearList(p.kit).join(", ")]]), ...(!q && editing ? budgetSheet() : []),
       el("p", { className: "present-fine", textContent: "A planning guide. Measure the venue and confirm numbers, power and exits before you pay for anything." }));
+  }
+  /* the budget is printed for the person who made it. It is not on a vendor's quote or on a shared view */
+  function budgetSheet() {
+    const B = bud(), T = budgetTotals(state, B), cell = (t, tag = "td") => el(tag, { textContent: t }), body = (...rows) => el("tbody", {}, ...rows), line = (name, v, cls = "") => el("tr", { className: cls }, el("th", { scope: "row", colSpan: 3, textContent: name }), cell(cedi(v))), head = el("tr", {}, ...["Item", "Quantity", "Price each", "Total"].map((t) => el("th", { scope: "col", textContent: t })));
+    return [el("table", { className: "present-budget" }, el("caption", { textContent: "Budget" }), el("thead", {}, head), ...T.groups.map((g) => body(el("tr", { className: "is-group" }, el("th", { scope: "rowgroup", colSpan: 3, textContent: g.name }), cell(cedi(g.total))), ...LINES.filter((l) => l.group === g.id && l.on).map((l) => el("tr", {}, el("th", { scope: "row" }, (l.name || "Item") + (l.listed || l.own || l.edited.unit ? "" : " (estimate)"), ...(l.note ? [el("small", { textContent: l.note })] : [])), cell(l.qty.toLocaleString("en-US")), cell(cedi(l.unit)), cell(cedi(l.total)))))),
+      body(...(T.service ? [line(`Service charge (${B.svc}%)`, T.service)] : []), line(`Contingency (${B.cont}%)`, T.contingency), line("Total", T.total, "is-total"), line("Per guest", T.perGuest), ...(B.target ? [line(T.over ? "Over budget by" : "Left in the budget", abs(T.left))] : []), line(`Deposits to plan for (${B.deposit}%)`, T.deposit), line("Paid so far", T.paid), line("Still to pay", T.remaining))), el("p", { className: "present-fine", textContent: "Lines marked estimate are round starting figures, not quotes. The ShowMe lighting line is the listed package price." })];
   }
   const printSheet = () => { document.body.dataset.print = "present"; print(); };
   addEventListener("afterprint", () => { delete document.body.dataset.print; });
@@ -1054,7 +1550,7 @@
   function paintMode() {
     const vendor = state.mode === "vendor", open = access === "open"; root.dataset.editing = editing; root.dataset.mode = state.mode;
     $$("[data-mode-to]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.modeTo === state.mode)); $("edit").setAttribute("aria-pressed", editing); $("edit").textContent = editing ? "See the clean view" : "Change this plan";
-    $("vendor-locked").hidden = !vendor || open; $("vendor-ready").hidden = $("vendor-open").hidden = !(vendor && open);
+    $("vendor-locked").hidden = !vendor || open; $("vendor-ready").hidden = $("vendor-open").hidden = !(vendor && open); $("bar-budget").hidden = !editing; $("bar-package").hidden = editing;
   }
   $$("[data-mode-to]").forEach((b) => b.addEventListener("click", () => { const mode = b.dataset.modeTo; if (state.mode === mode) return; state = { ...state, mode }; paintMode(); if (mode === "vendor") { setEditing(true); checkAccess(); } announce(mode === "vendor" ? "Vendor mode." : "Client mode.", 100); }));
   function setEditing(on) { editing = on; if (!on) picked = ""; paintMode(); drawPlan(); paintPicked(); draw(); }
@@ -1063,10 +1559,10 @@
   /* Quote lines stay in this page. They never go into the link, the address bar or any request. */
   const lines = $("q-lines"); let autoLine = null;
   function addLine({ name = "", qty = 1, price = "", focus = false } = {}) {
-    const n = lines.childElementCount + 1; if (n > 14) return null;
+    const n = lines.childElementCount + 1; if (n > 90) return null;
     const cell = (label, props) => el("label", { className: "tool-field" }, label, el("input", props));
     const li = el("li", { className: "q-line" }, cell("Item", { type: "text", maxLength: 80, className: "q-name", placeholder: "Hall decoration", value: name }), cell("Quantity", { type: "number", min: 0, step: 1, inputMode: "numeric", className: "q-qty", value: qty }), cell("Price each (GH₵)", { type: "number", min: 0, step: 50, inputMode: "decimal", className: "q-price", value: price }), el("button", { type: "button", className: "q-drop", ariaLabel: "Remove item " + n, textContent: "Remove" }));
-    lines.append(li); $("q-add").disabled = n >= 14; if (focus) li.querySelector("input").focus(); return li;
+    lines.append(li); $("q-add").disabled = n >= 90; if (focus) li.querySelector("input").focus(); return li;
   }
   $("q-add").addEventListener("click", () => addLine({ focus: true }));
   lines.addEventListener("click", (e) => { const b = e.target.closest(".q-drop"); if (!b) return; const li = b.closest("li"); if (li === autoLine) autoLine = null; li.remove(); $$(".q-drop", lines).forEach((d, i) => d.setAttribute("aria-label", "Remove item " + (i + 1))); $("q-add").disabled = false; $("q-add").focus(); paintQuote(); });
@@ -1078,10 +1574,15 @@
   const packageLine = (p) => `ShowMe ${p.name} lighting package`;
   function quoteText() { const q = quote(), s = summary(state, M); return [q.from ? "Quote from " + q.from : "Event quote", s.line, `Seating: ${s.seats}. Decor: ${s.decor}.`, "", ...q.rows.map((r) => `${r.name || "Item"}${r.qty !== 1 ? ` x ${r.qty}` : ""}: ${cedi(r.qty * r.price)}`), "Total: " + cedi(q.total), ...(q.pct ? [`Deposit (${q.pct}%): ${cedi(q.deposit)}`] : []), "", "See the plan: " + shareUrl()].join("\n"); }
   function paintQuote() {
-    const p = recommend(state); $("q-listed").textContent = `${p.name} is listed at ${cedi(p.price)} on the packages page.`;
+    const p = packageFor(state, bud()); $("q-listed").textContent = `${p.name} is listed at ${cedi(p.price)} on the packages page.`;
     if (autoLine) { autoLine.querySelector(".q-name").value = packageLine(p); autoLine.querySelector(".q-price").value = p.price; } /* follows the plan until you edit it */
     if (access !== "open") return; const q = quote(); $("q-total").textContent = cedi(q.total); $("q-deposit-out").textContent = cedi(q.deposit); $("q-wa").href = "https://wa.me/?text=" + encodeURIComponent(quoteText());
   }
+  /* turns the budget into quote lines. The margin is worked into each price and is never shown. The ShowMe price stays as listed */
+  $("q-fill").addEventListener("click", () => {
+    if (!allowed()) return; const m = clamp(Number($("q-margin").value) || 0, 0, 100), add = (v) => amount(v * (1 + m / 100)), use = LINES.filter((l) => l.on && l.total > 0); autoLine = null; lines.replaceChildren();
+    for (const l of use) addLine({ name: l.name || "Item", qty: l.qty, price: l.listed ? l.unit : add(l.unit) }); if (TOTAL.service) addLine({ name: "Service charge", qty: 1, price: add(TOTAL.service) }); paintQuote(); said("q-fill-say", `${lines.childElementCount} lines added${m ? `, with ${m}% worked into each price except the ShowMe package` : ""}. Contingency is left out.`);
+  });
   const allowed = () => state.mode === "vendor" && access === "open";
   $("q-copy").addEventListener("click", async () => { if (allowed()) said("q-say", await copy(quoteText()) ? "Quote copied with the plan link." : "Copying is blocked here. Use WhatsApp instead."); });
   $("q-present").addEventListener("click", async () => { if (allowed()) { await sheet(quote()); $("present").showModal(); } });
@@ -1089,6 +1590,6 @@
 
   /* ---------- start ---------- */
   /* The single redraw. State goes in once, both views come out. */
-  function paintAll() { M = metrics(state); fillForm(); paintText(); drawPlan(); paintPicked(); refresh(); paintMode(); paintLinks(); syncUrl(); }
-  autoLine = addLine({ name: "", price: 0 }); openTab(tabs[0]); view("aerial"); paintAll();
+  function paintAll() { M = metrics(state); fillForm(); paintBudget(); paintText(); drawPlan(); paintPicked(); refit(); refresh(); paintMode(); paintLinks(); syncUrl(); }
+  autoLine = addLine({ name: "", price: 0 }); openTab(tabs[0]); view("aerial"); paintAll(); paintPlay(); paintSaved(); $("b-own-qty").value = 1;
 })();
