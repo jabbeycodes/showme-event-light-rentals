@@ -32,8 +32,15 @@ EVENTS = [
     ("Event planning", "/event-planning-ghana"), ("Event guides", "/blog"), ("Lighting calculator", "/event-lighting-cost-calculator-accra"),
 ]
 VENDORS = [("Vendor Circle", "/vendors"), ("Free vendor resources", "/vendor-resources"), ("Vendor directory", "/vendor-directory")]
-BOOK = [("Full-service booking", "/book"), ("Pickup form", "/pickup"), ("Contact", "/contact")]
-MOBILE = [*DESKTOP[:4], ("Individual rates", "/rates"), ("Build your rig", "/#rig"), ("Equipment catalogue", "/#gear"), *DESKTOP[4:6], ("Event guides", "/blog"), ("Lighting calculator", "/event-lighting-cost-calculator-accra"), *VENDORS[1:], ("Partner information", "/#partners"), ("How booking works", "/#booking"), ("Frequently asked questions", "/#faq"), *BOOK]
+BOOK = [("Full-service booking", "/full-service-booking"), ("Pickup form", "/pickup"), ("Contact", "/contact")]
+MOBILE_GROUPS = [
+    ("Rent & price", [DESKTOP[0], DESKTOP[3], ("Individual rates", "/rates"), ("Build your rig", "/#rig"), ("Equipment catalogue", "/#gear")]),
+    ("Plan your event", [DESKTOP[1], DESKTOP[2], DESKTOP[4], ("Event guides", "/blog"), ("Lighting calculator", "/event-lighting-cost-calculator-accra")]),
+    ("Vendor network", VENDORS + [("Partner information", "/#partners")]),
+    ("Booking & help", BOOK + [("How booking works", "/#booking"), ("FAQ", "/#faq")]),
+]
+MOBILE = [item for _, items in MOBILE_GROUPS for item in items]
+
 
 def listing(items, route):
     return "<ul>" + "".join(f'<li><a href="{escape(path, quote=True)}"' + (' aria-current="page"' if path == route else '') + f'>{escape(label)}</a></li>' for label, path in items) + "</ul>"
@@ -41,6 +48,12 @@ def listing(items, route):
 def nav(label, items, route, heading=False, cls=""):
     class_attr = f' class="{cls}"' if cls else ""
     return f'<nav{class_attr} aria-label="{escape(label, quote=True)}">' + (f"<h2>{escape(label)}</h2>" if heading else "") + listing(items, route) + "</nav>"
+
+def mobile_nav(route):
+    return '<nav aria-label="Menu">' + "".join(
+        f'<h2 class="menu-group-heading">{escape(label)}</h2>' + listing(items, route)
+        for label, items in MOBILE_GROUPS
+    ) + "</nav>"
 
 def replace1(source, pattern, replacement, label):
     updated, n = re.subn(pattern, lambda m: replacement, source, flags=re.S)
@@ -53,7 +66,7 @@ def transform(html, route):
     if not re.search(r'<header\b[^>]*class="site-header"', html):
         return html  # dedicated booking/pickup flows, etc.
     html = replace1(html, r'<nav\s+class="nav"\s+aria-label="Main">.*?</nav>', nav("Main", DESKTOP, route, cls="nav"), "desktop nav")
-    html = replace1(html, r'<nav\s+aria-label="Menu">.*?</nav>', nav("Menu", MOBILE, route), "mobile menu")
+    html = replace1(html, r'<nav\s+aria-label="Menu">.*?</nav>', mobile_nav(route), "mobile menu")
     html = replace1(html, r'<nav\s+aria-label="(?:Site|Equipment and pricing)">.*?</nav>', nav("Equipment and pricing", GEAR, route, heading=True), "equipment footer")
     html = replace1(html, r'<nav\s+aria-label="(?:Lighting by event|Events and planning)">.*?</nav>', nav("Events and planning", EVENTS, route, heading=True), "event footer")
     # The existing gear strip sits outside the four-column footer grid. Repurpose it for the vendor links;
@@ -63,17 +76,26 @@ def transform(html, route):
         html = replace1(html, r'(<div class="wrap footer-base">)', nav("Vendor network", VENDORS, route, heading=True) + '\n<div class="wrap footer-base">', "footer base")
     else:
         html = replace1(html, r'<nav\s+aria-label="Vendor network">.*?</nav>', nav("Vendor network", VENDORS, route, heading=True), "vendor footer")
+    # Keep the old /book redirect, but point the shared chrome at its final URL.
+    html = re.sub(r'(<footer\b.*?</footer>)', lambda m:m.group(0).replace('href="/book"', 'href="/full-service-booking"'), html, flags=re.S)
     return html
 
 def route_for(file):
     return "/" if file.name=="index.html" else "/"+file.stem
 
 def main():
-    ap=argparse.ArgumentParser();ap.add_argument("root",type=Path);ap.add_argument("--apply",action="store_true");a=ap.parse_args()
+    ap=argparse.ArgumentParser();ap.add_argument("root",type=Path);ap.add_argument("--apply",action="store_true");ap.add_argument("--verified-external-route",action="append",default=[],help="Existing non-static route verified on the live deployment");a=ap.parse_args()
     root=a.root; files=sorted(root.glob("*.html"))
     routes={route_for(f):f for f in files}
     required={urlsplit(href).path or "/" for _,href in DESKTOP+GEAR+EVENTS+VENDORS+BOOK+MOBILE}
-    missing=sorted(required-routes.keys())
+    # Existing redirects are valid when their destinations resolve in this source.
+    redirect_file=root/"_redirects"
+    redirects=set()
+    if redirect_file.exists():
+        for line in redirect_file.read_text().splitlines():
+            parts=line.split()
+            if len(parts)>=2 and parts[1] in routes:redirects.add(parts[0])
+    missing=sorted(required-routes.keys()-redirects-set(a.verified_external_route))
     if missing: raise SystemExit("Refusing stale/incomplete source tree; missing: "+", ".join(missing))
     home=routes["/"].read_text(encoding="utf-8")
     for _,href in GEAR+MOBILE:
@@ -91,3 +113,4 @@ def main():
     print(f"{'Updated' if a.apply else 'Would update'} {len(results)} of {len(files)} HTML pages. All menu targets and anchors exist. Dedicated forms untouched.")
 
 if __name__=="__main__":main()
+

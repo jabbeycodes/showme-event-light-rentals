@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="en-GH"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Book Full-Service Lighting in Accra | ShowMe Event Light Rentals</title>
+<meta name="description" content="Book a full-service lighting package in Accra. We deliver, set up, run the lights and dismantle. No ID intake. 50% non-refundable deposit secures your date, balance on event day. Most dates book out early. Check your date now before another event takes it.">
+<link rel="canonical" href="https://rentals.showmeworld.app/full-service-booking">
+<meta property="og:title" content="Book Full-Service Lighting | ShowMe Event Light Rentals">
+<meta property="og:description" content="We bring the lights, set up, run them and dismantle. No ID intake. Clear package price and deposit.">
+<meta property="og:type" content="website"><meta property="og:url" content="https://rentals.showmeworld.app/full-service-booking">
+<meta property="og:image" content="https://rentals.showmeworld.app/assets/og-card.jpg">
+<meta name="theme-color" content="#0B0B10"><link rel="icon" href="favicon.ico" sizes="any">
+<link rel="preload" href="assets/fonts/anton-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* ShowMe booking: grid layout. Free resources only: self-hosted Anton + Inter,
+   existing site photography, inline SVG icons, setup view drawn in code. */
+@font-face{font-family:"Anton";src:url("assets/fonts/anton-latin.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Anton";src:url("assets/fonts/anton-cedi.woff2") format("woff2");font-weight:400;font-display:swap;unicode-range:U+20B5}
+@font-face{font-family:"Inter";src:url("assets/fonts/inter-latin.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Inter";src:url("assets/fonts/inter-cedi.woff2") format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+20B5}
+:root{
+  color-scheme:dark;
+  --stage:#0B0B10;--inset:#08080C;--raised:#121219;--ivory:#F4EDE1;--ivory-2:#B9B1A3;--ivory-3:#958E82;
+  --line:rgb(244 237 225/.13);--line-2:rgb(244 237 225/.26);--field:#6B665F;
+  --magenta:#C41351;--magenta-press:#A60F44;--magenta-hi:#F2457F;--gel:#D9C39A;
+  --display:"Anton","Impact","Arial Narrow",sans-serif;
+  --body:"Inter","Helvetica Neue",Arial,system-ui,sans-serif;
+  --ease:cubic-bezier(.23,1,.32,1);
+  --gap:16px;--r:10px;--r-lg:14px;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;overflow-x:clip;background:var(--stage)}
+body{margin:0;background:var(--stage);color:var(--ivory);font:400 1rem/1.55 var(--body);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;overflow-x:clip}
+::selection{background:var(--magenta);color:#fff}
+a{color:inherit}
+img{display:block;max-width:100%}
+p{margin:0}
+:focus-visible{outline:2px solid var(--ivory);outline-offset:3px;border-radius:6px}
+main{width:min(1120px,100% - 64px);margin-inline:auto;padding-bottom:72px}
+
+/* Brand row */
+.brand{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 0}
+.brand a{display:inline-flex;align-items:center;gap:11px;text-decoration:none;min-height:44px}
+.brand img{width:40px;height:40px;border-radius:9px;flex:none}
+.brand b{display:block;font:400 1.45rem/1 var(--display);letter-spacing:.03em;text-transform:uppercase}
+.brand b span{color:var(--magenta-hi)}
+.brand small{display:block;margin-top:4px;color:var(--ivory-2);font-size:.75rem;font-weight:600;line-height:1.2}
+.brand .where{color:var(--ivory-2);font-size:.875rem;font-weight:500}
+
+/* Hero: the real stage photo, copy set into its fade */
+.hero{position:relative;margin-inline:calc(50% - 50vw)}
+.hero img{width:100%;height:400px;object-fit:cover;object-position:center 36%}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgb(11 11 16/.2),transparent 30%,rgb(11 11 16/.35) 55%,var(--stage) 98%)}
+.intro{position:relative;z-index:1;margin-top:-150px;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:16px 48px;align-items:end}
+h1{margin:0;font:400 clamp(3.25rem,14.5vw,6.25rem)/1 var(--display);letter-spacing:.005em;text-transform:uppercase;text-wrap:balance}
+h1 span{color:var(--magenta-hi)}
+.lead{margin-top:14px;max-width:33rem;color:var(--ivory-2);font-size:1.0625rem;text-wrap:pretty}
+.nw{white-space:nowrap}
+.lead strong{color:var(--ivory);font-weight:650}
+/* Availability ledger: same ruled language as .urgency-note in style.css */
+.dates{min-width:0;border-block:1px solid var(--line-2);color:var(--ivory-2);text-wrap:pretty}
+.dates p{padding-block:14px}
+.dates p+p{border-top:1px solid var(--line)}
+.dates .dates-label{display:flex;align-items:center;gap:10px;padding-block:12px;color:var(--gel);font-size:.8125rem;font-weight:600;line-height:1.4;letter-spacing:.08em;text-transform:uppercase}
+.dates-label::before{content:"";flex:none;width:8px;height:8px;background:var(--magenta)}
+.dates strong{display:block;margin-bottom:6px;color:var(--ivory);font:400 1.5rem/1.15 var(--display);letter-spacing:.015em;text-transform:uppercase;text-wrap:balance}
+
+/* Process grid. Each cell holds exactly two rows (head, text) and the number is
+   scoped by class, so number, title and text can never share a track. */
+.process{margin:40px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:var(--r-lg)}
+.process li{min-width:0;padding:22px 24px 24px;display:grid;grid-template-rows:auto 1fr;gap:10px}
+.process li+li{border-left:1px solid var(--line)}
+.process .step{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;margin:0;font:400 1.5rem/1.15 var(--display);letter-spacing:.015em;text-transform:uppercase}
+.process .step-no{color:var(--gel)}
+.process .step-text{color:var(--ivory-2);font-size:.9688rem;line-height:1.5;text-wrap:pretty}
+
+/* Form sections on one 4 column field grid */
+form{margin-top:0}
+.part{margin-top:60px}
+.part-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px;margin-bottom:20px}
+.part-head h2{margin:0;font:400 2rem/1.1 var(--display);letter-spacing:.01em;text-transform:uppercase}
+.part-head p{color:var(--ivory-2);font-size:.9375rem}
+.fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px var(--gap);align-items:start}
+.fields>*{min-width:0}
+.w2{grid-column:span 2}
+.w4{grid-column:1/-1}
+label{display:block;margin:0 0 8px;color:var(--ivory);font-size:.9063rem;font-weight:600;line-height:1.3}
+input,select,textarea{display:block;width:100%;max-width:100%;min-width:0;min-height:54px;padding:13px 14px;border:1px solid var(--field);border-radius:var(--r);background:var(--inset);color:var(--ivory);font:400 16px/1.45 var(--body);touch-action:manipulation;transition:border-color .18s var(--ease)}
+textarea{min-height:96px;resize:vertical}
+select{-webkit-appearance:none;appearance:none;padding-right:44px;text-overflow:ellipsis;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23B9B1A3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--magenta-hi);box-shadow:0 0 0 3px rgb(242 69 127/.28)}
+::placeholder{color:var(--ivory-3);opacity:1}
+.hint{color:var(--ivory-2);font-size:.9063rem;line-height:1.5;text-wrap:pretty}
+/* Date/time: iOS shows empty fields blank at intrinsic width. Strip native
+   sizing, keep the picker, show our own label until a value is set. */
+.dt{position:relative;min-width:0}
+.dt input[type=date],.dt input[type=time]{-webkit-appearance:none;appearance:none;padding-right:42px}
+.dt input::-webkit-date-and-time-value{text-align:left;margin:0;min-height:1.2em}
+.dt input::-webkit-calendar-picker-indicator{opacity:0;cursor:pointer}
+.dt:not(.has-value) input{color:transparent}
+.dt:not(.has-value) input::-webkit-datetime-edit{color:transparent}
+.dt:not(.has-value) input::-webkit-date-and-time-value{color:transparent}
+.dt-ph{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--ivory-3);font-size:16px;pointer-events:none;white-space:nowrap;overflow:hidden;max-width:calc(100% - 54px);text-overflow:ellipsis}
+.dt-ico{position:absolute;right:14px;top:50%;transform:translateY(-50%);width:19px;height:19px;color:var(--ivory-2);pointer-events:none}
+.dt.has-value .dt-ph{display:none}
+
+/* Setup view: canvas and gear list share one frame */
+.setup{margin-top:20px;display:grid;grid-template-columns:minmax(0,1fr) 316px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--inset);overflow:clip}
+.view{position:relative;min-width:0;display:grid;grid-template-rows:auto auto}
+.view canvas{display:block;width:100%;height:500px;touch-action:pan-y;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.view canvas:active{cursor:grabbing}
+.view canvas:focus-visible{outline-offset:-3px;border-radius:var(--r-lg)}
+.view-zoom{position:absolute;top:12px;right:12px;display:grid;gap:8px}
+.view-zoom .turn{background:rgb(11 11 16/.72)}
+.turn[aria-disabled=true]{opacity:.45;cursor:default}
+#rigHint .touch{display:none}
+@media(pointer:coarse){#rigHint .touch{display:inline}#rigHint .mouse{display:none}}
+.view-bar{display:flex;align-items:center;gap:8px;padding:10px 12px 12px 20px}
+.view-bar p{flex:1;min-width:0;font-size:.9375rem;font-weight:500;line-height:1.35;text-wrap:balance}
+.turn{flex:none;width:44px;height:44px;padding:0;display:grid;place-items:center;border:1px solid var(--field);border-radius:50%;background:transparent;color:var(--ivory);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .16s var(--ease),background-color .18s var(--ease)}
+.turn svg{width:19px;height:19px}
+.turn:active{transform:scale(.95);background:rgb(244 237 225/.1)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.gear{min-width:0;padding:22px 24px;border-left:1px solid var(--line);background:var(--raised);display:flex;flex-direction:column}
+.gear h3{margin:0;font:400 1.5rem/1.15 var(--display);letter-spacing:.015em;text-transform:uppercase;overflow-wrap:anywhere}
+.gear .kind{margin-top:4px;color:var(--ivory-2);font-size:.9063rem}
+.gear ul{list-style:none;margin:16px 0;padding:0;display:grid;grid-template-columns:minmax(0,1fr)}
+.gear li{display:grid;grid-template-columns:2.25rem minmax(0,1fr);gap:8px;align-items:baseline;padding:6px 0;font-size:.9688rem;line-height:1.3}
+.gear li b{font:400 1.25rem/1.2 var(--display);color:var(--gel);font-variant-numeric:tabular-nums}
+.gear .hint{margin-top:auto;font-size:.8438rem}
+
+/* Terms and share under the setup */
+.after{margin-top:16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 32px;align-items:center}
+.after .hint{max-width:62ch}
+.share-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.share-btn{min-height:48px;padding:10px 18px;border:1px solid var(--line-2);border-radius:999px;background:transparent;color:var(--ivory);font:600 .9375rem/1.2 var(--body);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .16s var(--ease),border-color .18s var(--ease),background-color .18s var(--ease)}
+.share-btn svg{width:17px;height:17px;flex:none;color:var(--gel)}
+.share-btn:active{transform:scale(.97);background:rgb(244 237 225/.06)}
+.share-msg{grid-column:1/-1;color:#9FE8B8;font-size:.9063rem;font-weight:600;display:none;overflow-wrap:anywhere}
+.share-msg.on{display:block}
+
+/* Price and confirm: two columns, amounts on one shared right edge */
+.close{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px 48px;align-items:start}
+.close>*{min-width:0}
+.summary dl{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:20px;margin:0;align-items:baseline}
+.summary dt{min-width:0;padding:9px 0;color:var(--ivory-2)}
+.summary dd{margin:0;padding:9px 0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.summary .total{margin-block:8px;padding-block:14px;border-block:1px solid var(--line-2);color:var(--ivory);font:400 1.375rem/1.2 var(--display);letter-spacing:.015em;text-transform:uppercase}
+.summary dl:has(.total){column-gap:0}
+.summary dl:has(.total) dd{padding-left:16px}
+.summary dd.total{font-size:2rem;line-height:1;align-self:stretch;display:flex;align-items:center;justify-content:flex-end;white-space:nowrap}
+.summary dt.total{align-self:stretch;display:flex;align-items:center}
+.summary .hint{margin-top:14px}
+.check{display:grid;grid-template-columns:24px minmax(0,1fr);gap:14px;margin:0;color:var(--ivory-2);font-size:.9688rem;line-height:1.5;font-weight:400;cursor:pointer}
+.check input{width:24px;height:24px;min-height:24px;margin:0;accent-color:var(--magenta)}
+.check strong{color:var(--ivory);font-weight:650}
+button[type=submit]{width:100%;min-height:58px;margin-top:22px;padding:0 20px;border:1px solid transparent;border-radius:999px;background:var(--magenta);color:#fff;font:650 1.0625rem/1.2 var(--body);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .16s var(--ease),background-color .18s var(--ease)}
+button[type=submit]:active{transform:scale(.98)}
+button[type=submit]:disabled{opacity:.55;cursor:default}
+.wa{display:flex;align-items:center;justify-content:center;gap:9px;min-height:54px;margin-top:12px;border:1px solid var(--line-2);border-radius:999px;text-decoration:none;font-weight:600}
+.wa .dot{width:9px;height:9px;border-radius:50%;background:#25D366;flex:none}
+.msg{display:none;margin-top:18px;padding:14px 16px;border:1px solid var(--magenta-hi);border-radius:var(--r);overflow-wrap:anywhere}
+.msg.err,.msg.ok{display:block}
+.msg.ok{border-color:#25D366}
+.hp{position:absolute;left:-9999px}
+.note{margin-top:20px;color:var(--ivory-2);font-size:.9063rem;text-wrap:pretty}
+.note a{color:var(--ivory);font-weight:600;text-decoration-color:var(--magenta-hi);text-underline-offset:4px}
+@media(hover:hover){
+  .share-btn:hover,.wa:hover{border-color:rgb(244 237 225/.45)}
+  .turn:hover{background:rgb(244 237 225/.08)}.view-zoom .turn:hover{background:#1d1d27}
+  button[type=submit]:not(:disabled):hover{background:var(--magenta-press)}
+}
+
+.stickybar{display:none}
+@media(max-width:940px){
+  .setup{grid-template-columns:minmax(0,1fr)}
+  .view canvas{height:430px}
+  .gear{border-left:0;border-top:1px solid var(--line)}
+  .gear ul{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}
+  .after{grid-template-columns:minmax(0,1fr)}
+  .close{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:720px){
+  html{scroll-padding-bottom:104px}
+  main{width:calc(100% - 36px);padding-bottom:calc(116px + env(safe-area-inset-bottom))}
+  .brand{padding:12px 0}
+  .brand .where{display:none}
+  .hero img{height:34svh;min-height:230px}
+  .intro{margin-top:-76px;grid-template-columns:minmax(0,1fr);gap:18px}
+  .process{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:28px}
+  .process li{padding:16px 14px 18px}
+  .process li:nth-child(3){grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}
+  .process .step{font-size:1.3125rem}
+  .part{margin-top:48px}
+  .part-head{margin-bottom:16px}
+  .part-head h2{font-size:1.75rem}
+  .fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}
+  .stack{grid-column:1/-1}
+  .dt input[type=date],.dt input[type=time]{padding-left:12px;padding-right:34px}
+  .dt-ph{left:12px;font-size:15px;max-width:calc(100% - 44px)}
+  .dt-ico{right:11px;width:18px;height:18px}
+  .view canvas{height:min(96vw,400px)}
+  .view-bar{flex-wrap:wrap;justify-content:space-between;gap:10px 6px;padding:8px 12px 14px}
+  .view-bar p{flex:1 0 100%;text-align:center}
+  .gear{padding:18px 16px}
+  .gear ul{margin:12px 0}
+  .gear li{grid-template-columns:1.75rem minmax(0,1fr);gap:6px;font-size:.9063rem}
+  .share-btn{padding-inline:12px}
+  .stickybar{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px;position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgb(11 11 16/.92);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:10px 18px calc(10px + env(safe-area-inset-bottom))}
+  .stickybar .sb-total{min-width:0}
+  .stickybar .sb-total b{display:block;font:400 1.25rem/1.15 var(--display);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+  .stickybar .sb-total span{display:block;margin-top:2px;color:var(--ivory-2);font-size:.8125rem;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stickybar button[type=submit]{width:auto;min-height:52px;margin:0;padding:0 20px;font-size:1rem}
+}
+@media(max-width:350px){
+  .process li{padding-inline:12px}
+  .process .step{font-size:1.125rem;gap:2px 8px}
+  .dt input[type=date],.dt input[type=time]{padding-inline:10px 8px}
+  .dt-ph{left:10px;max-width:calc(100% - 18px)}
+  .dt-ico{display:none}
+  .stickybar{gap:10px;padding-inline:14px}
+  .stickybar .sb-total b{font-size:1.125rem}
+  .stickybar button[type=submit]{padding:0 14px;font-size:.9375rem}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><main>
+<header class="brand">
+<a href="/" aria-label="ShowMe Event Light Rentals home"><img src="assets/logo-dark-512.png" alt="" width="40" height="40"><span><b>Show<span>Me</span></b><small>Event Light Rentals</small></span></a>
+<span class="where">Accra, Ghana</span>
+</header>
+
+<div class="hero" aria-hidden="true"><picture>
+<source media="(max-width:720px)" srcset="assets/img/hero-hall-lights-portrait-800.webp">
+<img src="assets/img/hero-hall-lights-1600.webp" alt="" fetchpriority="high">
+</picture></div>
+<div class="intro">
+<div>
+<h1>Book your <span>date.</span></h1>
+<p class="lead">Full-service lighting: we deliver, set up, run the lights and dismantle after. <strong>No Ghana Card, selfie or guarantor</strong> for <span class="nw">full-service</span> bookings.</p>
+</div>
+<div class="dates">
+<p class="dates-label">Availability</p>
+<p><strong>Most dates book out early.</strong> Check your date now before another event takes it.</p>
+<p>Sending this form does not hold your date. It is secured only when the 50% non-refundable deposit is paid.</p>
+</div>
+</div>
+
+<ol class="process">
+<li><p class="step"><span class="step-no">1</span> Choose</p><p class="step-text">Pick a package, or ask for a custom quote.</p></li>
+<li><p class="step"><span class="step-no">2</span> We confirm</p><p class="step-text">We check your date and venue, then confirm on WhatsApp or email.</p></li>
+<li><p class="step"><span class="step-no">3</span> Deposit</p><p class="step-text">50% non-refundable deposit secures the date. Balance on event day.</p></li>
+</ol>
+
+<form id="bookForm" novalidate>
+<input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+<section class="part" aria-labelledby="cue1">
+<div class="part-head"><h2 id="cue1">Your package</h2><p>Prices are per event day</p></div>
+<div class="fields">
+<div class="w2"><label for="cat">Event type</label>
+<select id="cat" required>
+<option value="wedding">Weddings &amp; Parties</option><option value="church">Church &amp; Gospel Events</option>
+<option value="corporate">Corporate Events &amp; Conferences</option><option value="concert">Concerts &amp; Festivals</option>
+<option value="funeral">Funeral &amp; Memorial Services</option><option value="custom">Build your own / custom quote</option>
+</select></div>
+<div class="w2" id="pkgWrap"><label for="pkg">Package</label><select id="pkg"></select></div>
+</div>
+
+<div class="setup" role="group" aria-labelledby="gearName">
+<div class="view" id="rigView">
+<canvas id="rig" role="img" aria-label="Stage preview" aria-describedby="rigHint gearList"></canvas>
+<div class="view-zoom" role="group" aria-label="Zoom">
+<button type="button" class="turn" data-view="in" aria-label="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+<button type="button" class="turn" data-view="out" aria-label="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+<button type="button" class="turn" data-view="reset" aria-label="Reset view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+</div>
+<div class="view-bar">
+<p id="rigHint"><span class="mouse">Drag to turn and tilt, scroll to zoom</span><span class="touch">Swipe sideways to turn, pinch to zoom</span><span class="vh"> With a keyboard, arrow keys turn and tilt, plus and minus zoom, 0 resets the view.</span></p>
+<button type="button" class="turn" data-view="left" aria-label="Turn left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button>
+<button type="button" class="turn" data-view="up" aria-label="Tilt to see more from above"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+<button type="button" class="turn" data-view="play" aria-label="Pause movement"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
+<button type="button" class="turn" data-view="down" aria-label="Tilt to see more from the front"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
+<button type="button" class="turn" data-view="right" aria-label="Turn right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></button>
+</div>
+</div>
+<div class="gear">
+<h3 id="gearName"></h3>
+<p class="kind" id="gearKind"></p>
+<ul id="gearList"></ul>
+<p class="hint" id="gearNote"></p>
+</div>
+</div>
+
+<div class="after">
+<p class="hint">Up to 6 hours per day. FREE setup and dismantling, technician included, transport included within the agreed service area.</p>
+<div class="share-row" id="shareRow">
+<button type="button" class="share-btn" id="sharePkg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg><span>Share this package</span></button>
+<button type="button" class="share-btn" id="copyPkg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><span>Copy booking link</span></button>
+<p class="share-msg" id="shareMsg" role="status"></p>
+</div>
+</div>
+</section>
+
+<section class="part" aria-labelledby="cue2">
+<div class="part-head"><h2 id="cue2">Date &amp; venue</h2><p>Use the same start and end date for a one-day event</p></div>
+<div class="fields">
+<div><label for="startDate">Event start date</label><div class="dt"><input id="startDate" type="date" required><span class="dt-ph">Choose date</span><svg class="dt-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div></div>
+<div><label for="endDate">Event end date</label><div class="dt"><input id="endDate" type="date" required><span class="dt-ph">Choose date</span><svg class="dt-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div></div>
+<div><label for="startTime">Start time</label><div class="dt"><input id="startTime" type="time" required><span class="dt-ph">Choose time</span><svg class="dt-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div></div>
+<div><label for="endTime">End time</label><div class="dt"><input id="endTime" type="time" required><span class="dt-ph">Choose time</span><svg class="dt-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div></div>
+<div class="w4"><label for="sessions">Sessions / schedule</label>
+<textarea id="sessions" maxlength="600" placeholder="Example: Friday evening, Saturday morning and evening, Sunday morning and evening"></textarea></div>
+<div class="w2"><label for="venue">Venue name</label><input id="venue" maxlength="120" required placeholder="Venue or hall name"></div>
+<div class="w2"><label for="area">Venue area</label><input id="area" maxlength="80" required placeholder="Example: East Legon, Accra"></div>
+</div>
+</section>
+
+<section class="part" aria-labelledby="cue3">
+<div class="part-head"><h2 id="cue3">Your details</h2><p>No ID needed</p></div>
+<div class="fields">
+<div class="w2"><label for="name">Your full name</label><input id="name" maxlength="80" autocomplete="name" required></div>
+<div class="w2"><label for="email">Email address</label><input id="email" type="email" inputmode="email" maxlength="160" autocomplete="email" required placeholder="ama@gmail.com"></div>
+<div class="w2"><label for="phone">Phone number</label><input id="phone" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" required placeholder="024 000 0000"></div>
+<div class="w2"><label for="whatsapp">WhatsApp number</label><input id="whatsapp" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" required placeholder="024 000 0000"></div>
+<div class="w4"><label for="notes">Anything else we should know?</label>
+<textarea id="notes" maxlength="800" placeholder="Colours, stage size, power at venue, extra gear, LED screen, generator..."></textarea></div>
+</div>
+</section>
+
+<section class="part" aria-labelledby="cue4">
+<div class="part-head"><h2 id="cue4">Price &amp; confirm</h2></div>
+<div class="close">
+<div class="summary" id="summary" aria-live="polite"></div>
+<div>
+<label class="check"><input type="checkbox" id="agree"><span>I understand this is a booking request. ShowMe will confirm availability first. <strong>A 50% non-refundable deposit secures the date</strong>, and the remaining 50% is paid on the event day.</span></label>
+<p class="note">By sending this request you agree to our <a href="/terms" target="_blank" rel="noopener">Terms</a>. Our <a href="/privacy" target="_blank" rel="noopener">Privacy Notice</a> explains how we use your details. Both open in a new tab.</p>
+<button id="submitBtn" type="submit">Send booking request</button>
+<div class="msg" id="msg" role="alert"></div>
+<a class="wa" href="https://wa.me/233542087876?text=Hello%20ShowMe%2C%20I%20want%20full-service%20lighting%20for%20my%20event." target="_blank" rel="noopener"><span class="dot" aria-hidden="true"></span>Chat on WhatsApp instead</a>
+<p class="note">Collecting equipment yourself? Use the <a href="/pickup">pickup form</a> instead. That one asks for ID because the gear leaves with you.</p>
+</div>
+</div>
+</section>
+
+<div class="stickybar">
+<div class="sb-total"><b id="sbTotal">Choose a package</b><span id="sbSub">50% deposit secures the date</span></div>
+<button id="submitBtnSticky" type="submit">Send request</button>
+</div>
+</form>
+</main>
+<!-- The stage engine shared with the home page. No defer: it must be ready before the form script below. -->
+<script src="rig.js?v=40"></script>
+<script>
+const CATS={wedding:"Weddings & Parties",church:"Church & Gospel Events",corporate:"Corporate Events & Conferences",concert:"Concerts & Festivals",funeral:"Funeral & Memorial Services"};
+const PACKAGES=[
+["wedding-essential","wedding","Essential",2000,0],["wedding-classic","wedding","Classic",3000,0],["wedding-signature","wedding","Signature",4200,1],["wedding-luxury","wedding","Luxury",6500,0],["wedding-grand-luxury","wedding","Grand Luxury",8000,0],
+["church-worship","church","Worship",2200,0],["church-revival","church","Revival",3200,0],["church-convention","church","Convention",5300,1],["church-gospel-concert","church","Gospel Concert",7000,0],
+["corporate-business","corporate","Business",1800,0],["corporate-executive","corporate","Executive",2800,0],["corporate-prestige","corporate","Prestige",4500,1],["corporate-gala","corporate","Gala",6800,0],
+["concert-live","concert","Live",3200,0],["concert-pro-stage","concert","Pro Stage",5500,0],["concert-headliner","concert","Headliner",6800,1],["concert-festival","concert","Festival",8000,0],
+["funeral-tribute","funeral","Tribute",1800,0],["funeral-remembrance","funeral","Remembrance",2700,1],["funeral-celebration-of-life","funeral","Celebration of Life",4800,0]
+].map(([id,cat,name,price,rec])=>({id,cat,name,price,rec:!!rec}));
+const $=id=>document.getElementById(id),fmt=n=>"GH₵"+Number(n).toLocaleString("en-US");
+const submissionId=(()=>{const a=new Uint8Array(16);crypto.getRandomValues(a);return[...a].map(x=>x.toString(16).padStart(2,"0")).join("")})();
+function days(){const a=$("startDate").value,b=$("endDate").value;if(!a||!b)return 1;const d=Math.round((Date.parse(b)-Date.parse(a))/864e5)+1;return d>0?d:0}
+function selected(){return PACKAGES.find(p=>p.id===$("pkg").value)||null}
+/* Shareable link for the exact package on screen. The /share/ page carries the
+   package name and price in its link preview, then opens this form preselected. */
+function shareUrl(p){return "https://rentals.showmeworld.app/share/"+p.id}
+function shareText(p){return "ShowMe Event Light Rentals: "+CATS[p.cat]+" "+p.name+" package, "+fmt(p.price)+" per day with FREE setup and technician included. Book this package here:"}
+function syncUrl(){
+ const p=selected(),custom=$("cat").value==="custom";
+ const url=custom||!p?location.pathname:location.pathname+"?package="+p.id;
+ try{history.replaceState(null,"",url)}catch(e){}
+}
+function populate(keep){
+ const cat=$("cat").value;$("pkgWrap").hidden=cat==="custom";$("pkg").innerHTML="";
+ PACKAGES.filter(p=>p.cat===cat).forEach(p=>{const o=document.createElement("option");o.value=p.id;o.textContent=(p.rec?"★ ":"")+p.name+": "+fmt(p.price)+" per day"+(p.rec?" (Recommended)":"");$("pkg").append(o)});
+ if(keep&&[...$("pkg").options].some(o=>o.value===keep))$("pkg").value=keep;
+ summary();syncUrl();showSetup();
+}
+function summary(){
+ const d=days(),p=selected(),custom=$("cat").value==="custom";
+ if(custom){$("summary").innerHTML="<dl><dt>Custom full-service quote</dt><dd>Price to confirm</dd><dt>Deposit to secure date</dt><dd>50% non-refundable</dd><dt>Balance</dt><dd>Event day</dd></dl><p class='hint'>Tell us what you need in the notes. We will confirm the full price before any deposit.</p>";
+  $("sbTotal").textContent="Custom quote";$("sbSub").textContent="Price confirmed before deposit";return}
+ if(!p)return;
+ const total=p.price*Math.max(d,1);
+ $("summary").innerHTML=`<dl><dt>${CATS[p.cat]} · ${p.name}</dt><dd>${fmt(p.price)} / day</dd><dt>Event days</dt><dd>${d||"Check dates"}</dd><dt class="total">Package total</dt><dd class="total">${fmt(total)}</dd><dt>50% non-refundable deposit</dt><dd>${fmt(total/2)}</dd><dt>Balance on event day</dt><dd>${fmt(total/2)}</dd></dl><p class="hint">Includes FREE setup and dismantling, onsite technician, DMX/cabling and transport within the agreed service area. Up to 6 hours per day. Extra hours, LED screen or travel outside the agreed area are confirmed before deposit.</p>`;
+ $("sbTotal").textContent=fmt(total)+(d>1?" · "+d+" days":"");
+ $("sbSub").textContent="Deposit "+fmt(total/2)+" · "+p.name;
+}
+function shareMsg(t){const m=$("shareMsg");m.textContent=t;m.classList.add("on");clearTimeout(m._t);m._t=setTimeout(()=>m.classList.remove("on"),4000)}
+async function copyText(t){
+ try{await navigator.clipboard.writeText(t);return true}catch(e){
+  const ta=document.createElement("textarea");ta.value=t;ta.style.position="fixed";ta.style.opacity="0";
+  document.body.append(ta);ta.select();let ok=false;try{ok=document.execCommand("copy")}catch(_){}ta.remove();return ok}
+}
+$("sharePkg").onclick=async()=>{
+ const p=selected();if(!p)return;
+ const data={title:"ShowMe "+p.name+" package: "+fmt(p.price),text:shareText(p),url:shareUrl(p)};
+ if(navigator.share){try{await navigator.share(data);return}catch(e){if(e&&e.name==="AbortError")return}}
+ if(await copyText(data.text+" "+data.url))shareMsg("Link copied. Paste it anywhere to share this package.");
+ else shareMsg(data.url);
+};
+$("copyPkg").onclick=async()=>{
+ const p=selected();if(!p)return;
+ if(await copyText(shareUrl(p)))shareMsg("Booking link copied: "+shareUrl(p));
+ else shareMsg(shareUrl(p));
+};
+$("cat").onchange=()=>populate();
+$("pkg").onchange=()=>{summary();syncUrl();showSetup()};
+/* KIT holds package contents only, never stock levels.
+   Order: PAR, beam, COB, strobe, fog, fountain, mirror ball, T-stand, truss. */
+const KIT={
+"wedding-essential":[6,2,0,2,1,0,0,1,0],"wedding-classic":[10,4,2,2,1,0,1,2,0],"wedding-signature":[12,6,2,4,1,2,1,2,0],"wedding-luxury":[16,8,4,6,2,4,1,2,1],"wedding-grand-luxury":[20,10,4,10,2,4,1,4,1],
+"church-worship":[8,2,2,0,0,0,0,2,0],"church-revival":[12,4,4,0,1,0,0,2,0],"church-convention":[16,6,4,4,1,0,0,2,1],"church-gospel-concert":[20,10,4,8,2,0,0,4,1],
+"corporate-business":[8,0,2,0,0,0,0,2,0],"corporate-executive":[12,2,4,0,0,0,0,2,0],"corporate-prestige":[16,4,4,0,0,0,0,2,1],"corporate-gala":[20,8,4,4,1,4,0,4,1],
+"concert-live":[8,4,2,4,1,0,0,2,0],"concert-pro-stage":[12,6,4,6,2,0,0,2,1],"concert-headliner":[16,8,4,8,2,2,0,2,1],"concert-festival":[20,10,4,10,2,4,0,4,1],
+"funeral-tribute":[8,0,2,0,0,0,0,2,0],"funeral-remembrance":[12,2,4,0,0,0,0,2,0],"funeral-celebration-of-life":[20,4,4,0,0,0,0,4,1],
+"custom":[16,8,4,6,2,4,1,2,1]};
+const GEAR=[["LED PAR light","LED PAR lights"],["Beam moving head","Beam moving heads"],["COB spotlight","COB spotlights"],["LED strobe","LED strobes"],["Fog machine","Fog machines"],["Fireworks fountain","Fireworks fountains"],["Mirror ball","Mirror balls"],["T-stand","T-stands"],["Goal-post truss","Goal-post trusses"]];
+/* The setup view is rig.js, shared with the home page, driven with package quantities.
+   PART names each KIT column for the engine. ENERGY is how lively the audience is. */
+const PART=["par","beam","cob","strobe","fog","spark","mirror","tstand","truss"];
+const ENERGY={wedding:.72,church:.45,corporate:.3,concert:1,funeral:.04,custom:.72};
+let rig=null;try{rig=window.ShowmeRig360?window.ShowmeRig360.mount($("rigView")):null}catch(e){}
+if(!rig)$("rigView").hidden=true; /* the gear list and the form work without the picture */
+let rigId="";
+function showSetup(){
+ const p=selected(),custom=$("cat").value==="custom",id=custom?"custom":p?p.id:"";
+ $("shareRow").hidden=custom;
+ if(!id||id===rigId)return;rigId=id;
+ $("gearName").textContent=custom?"Custom quote":p.name+" setup";
+ $("gearKind").textContent=custom?"Example of a full setup":CATS[p.cat];
+ $("gearList").innerHTML=KIT[id].map((n,i)=>n?`<li><b>${n}</b> <span>${GEAR[i][n>1?1:0]}</span></li>`:"").join("");
+ $("gearNote").textContent=custom?"This is an example, not a fixed package. Tell us what you need in the notes and we will quote your exact gear.":"Drawn from your package contents. Final positions and colours are set for your venue. Stage deck and audience shown for scale, not included.";
+ if(!rig)return;
+ const qty={dmx:1};KIT[id].forEach((n,i)=>{qty[PART[i]]=n}); /* every package includes DMX control */
+ $("rig").setAttribute("aria-label",$("gearName").textContent+", stage preview with an audience");
+ try{const look=custom?"custom":p.cat;rig.set(qty,{look,energy:ENERGY[look]})}
+ catch(e){$("rigView").hidden=true} /* an old browser that cannot draw it still gets a working form */
+}
+/* Date/time placeholder labels + earliest date is today */
+const today=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+["startDate","endDate","startTime","endTime"].forEach(id=>{
+ const el=$(id),wrap=el.closest(".dt");
+ const paint=()=>wrap.classList.toggle("has-value",!!el.value);
+ el.addEventListener("input",paint);el.addEventListener("change",paint);paint();
+});
+$("startDate").min=today;$("endDate").min=today;
+["startDate","endDate"].forEach(id=>$(id).addEventListener("change",()=>{
+ if(id==="startDate"&&$("startDate").value){
+  $("endDate").min=$("startDate").value;
+  if(!$("endDate").value||$("endDate").value<$("startDate").value){
+   $("endDate").value=$("startDate").value;
+   $("endDate").closest(".dt").classList.add("has-value");
+  }
+ }
+ summary();
+}));
+const q=new URLSearchParams(location.search).get("package");
+const qp=PACKAGES.find(p=>p.id===q);
+if(qp){$("cat").value=qp.cat;populate(qp.id)}else populate();
+$("bookForm").onsubmit=async e=>{
+ e.preventDefault();
+ const msg=$("msg"),btns=[$("submitBtn"),$("submitBtnSticky")];msg.className="msg";msg.textContent="";
+ const fail=t=>{msg.className="msg err";msg.textContent=t;msg.scrollIntoView({block:"center"})};
+ if(!$("agree").checked)return fail("Please tick the deposit box so we know you understand the terms.");
+ if(days()<1)return fail("Please check the event dates. End date cannot be before start date.");
+ const data={submissionId,website:document.querySelector("[name=website]").value,category:$("cat").value,packageId:$("cat").value==="custom"?"":$("pkg").value,
+  startDate:$("startDate").value,endDate:$("endDate").value,startTime:$("startTime").value,endTime:$("endTime").value,sessions:$("sessions").value.trim(),
+  venue:$("venue").value.trim(),area:$("area").value.trim(),name:$("name").value.trim(),phone:$("phone").value.trim(),whatsapp:$("whatsapp").value.trim(),
+  email:$("email").value.trim(),notes:$("notes").value.trim(),agreed:true};
+ btns.forEach(b=>b.disabled=true);$("submitBtn").textContent="Sending… keep this page open";$("submitBtnSticky").textContent="Sending…";
+ try{
+  const r=await fetch("/pickup/api/book",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(data)});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok||!j.ok)throw new Error(j.error||"Something went wrong. Please try again or chat on WhatsApp.");
+  msg.className="msg ok";
+  msg.innerHTML=`<b>Booking request received.</b><br>Your booking code is <b>${j.code}</b>.<br>${j.total?`Package total ${fmt(j.total)}. Deposit ${fmt(j.deposit)}, balance ${fmt(j.balance)} on event day.<br>`:"We will confirm your custom price before any deposit.<br>"}We emailed you and will confirm availability on WhatsApp/email. Please keep your code.`;
+  $("submitBtn").textContent="Request sent";$("submitBtnSticky").textContent="Sent";msg.scrollIntoView({block:"center"});
+ }catch(err){btns.forEach(b=>b.disabled=false);$("submitBtn").textContent="Send booking request";$("submitBtnSticky").textContent="Send request";fail(err.message)}
+};
+</script>
+</body></html>
