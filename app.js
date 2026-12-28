@@ -28,6 +28,17 @@
     matchMedia("(min-width: 1121px)").addEventListener("change", (e) => e.matches && menu.open && menu.close());
   }
 
+  /* Logo: a click on the page it already points to is a full refresh from the top. Any other
+     page or address (including /#gear) is a normal link, and new-tab clicks are left alone. */
+  addEventListener("click", (e) => {
+    const a = e.target.closest(".brand, .vc-brand, .footer-mark a");
+    if (!a || a.href !== location.href || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    history.scrollRestoration = "manual"; // or the reload puts the old scroll position back
+    location.reload();
+  });
+  addEventListener("load", () => setTimeout(() => (history.scrollRestoration = "auto")));
+
   /* Reveals: content is visible without JS */
   const reveals = $$(".reveal");
   if (calm || !("IntersectionObserver" in window)) reveals.forEach((el) => el.classList.add("is-in"));
