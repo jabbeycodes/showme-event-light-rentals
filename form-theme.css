@@ -1,0 +1,100 @@
+/* ShowMe form design system — Vendor Circle palette and typography.
+   Scoped to real forms and named, interactive planning surfaces. */
+:root {
+  --sm-form-stage:#0b0b10;
+  --sm-form-panel:#15151d;
+  --sm-form-label:#d9c39a;
+  --sm-form-text:#f4ede1;
+  --sm-form-muted:#b9b1a3;
+  --sm-form-line:#4e4945;
+  --sm-form-accent:#c41351;
+  --sm-form-focus:#f2457f;
+  --sm-form-radius:14px;
+}
+:is(.date-bar,.contact-form,#unlock,#bookForm,#vendorForm,.tool-panel,.tool-result) {
+  min-width:0;
+}
+:is(.date-bar,.contact-form,#unlock) {
+  padding:clamp(18px,3vw,32px);
+  border:1px solid var(--sm-form-line);
+  border-radius:var(--sm-form-radius);
+  background:var(--sm-form-panel);
+  gap:clamp(14px,2vw,24px);
+}
+:is(.date-bar,.contact-form,#unlock,#vendorForm) .field label,
+#bookForm .fields label,
+.tool-field {
+  color:var(--sm-form-label);
+  font:600 .9375rem/1.4 var(--body,Inter,system-ui,sans-serif);
+}
+:is(.date-bar,.contact-form,#unlock,#vendorForm) .field :is(input,select,textarea),
+#bookForm .fields :is(input,select,textarea):not([type=checkbox]):not([type=radio]),
+.tool-field :is(input,select) {
+  min-width:0;
+  max-width:100%;
+  min-height:54px;
+  color:var(--sm-form-text);
+  background-color:var(--sm-form-stage);
+  border-color:#6b665f;
+  border-radius:10px;
+  font-size:16px;
+}
+:is(.date-bar,.contact-form,#unlock,#vendorForm) .field :is(input,select,textarea):focus-visible,
+#bookForm .fields :is(input,select,textarea):focus-visible,
+.tool-field :is(input,select):focus-visible {
+  outline:2px solid var(--sm-form-focus);
+  outline-offset:2px;
+}
+:is(.date-bar,.contact-form,#unlock,#vendorForm) .field [aria-invalid=true],
+#bookForm .fields [aria-invalid=true] {border-color:var(--sm-form-focus)}
+:is(.date-bar,.contact-form,#unlock,#vendorForm) .field :is(.hint,.err),
+#bookForm .hint {overflow-wrap:anywhere}
+.contact-form .btn,.date-bar .btn,#unlock .btn {min-height:54px;white-space:normal}
+#unlock .btn {width:100%;margin-top:16px}
+#vendorForm .btn {max-width:100%;min-width:0}
+#bookForm {counter-reset:sm-step;display:grid;gap:clamp(20px,3vw,32px)}
+#bookForm > .part {
+  counter-increment:sm-step;
+  margin:0;
+  min-width:0;
+  padding:clamp(18px,3vw,36px);
+  border:1px solid var(--sm-form-line);
+  border-radius:var(--sm-form-radius);
+  background:var(--sm-form-panel);
+}
+#bookForm > .part .part-head h2 {display:flex;align-items:center;gap:12px}
+#bookForm > .part .part-head h2::before {
+  content:counter(sm-step);
+  display:grid;place-items:center;flex:0 0 40px;height:40px;
+  border:3px solid var(--sm-form-accent);border-radius:50%;
+  color:var(--sm-form-text);font:400 1.125rem/1 var(--display,Anton,Impact,sans-serif);
+}
+.tool-panel,.tool-result {border-color:var(--sm-form-line);border-radius:var(--sm-form-radius)}
+.tool-check,[data-checklist] .checklist li label {
+  min-height:48px;padding:12px;border:1px solid var(--sm-form-line);
+  border-radius:10px;background:var(--sm-form-stage);
+}
+.tool-check:has(input:checked),[data-checklist] .checklist li label:has(input:checked) {
+  border-color:var(--sm-form-focus);background:#29121d;
+}
+.tool-check:focus-within,[data-checklist] .checklist li label:focus-within {outline:2px solid var(--sm-form-focus);outline-offset:2px}
+#d-q {min-height:54px;border-radius:10px}
+@media(max-width:640px){
+  .date-bar,.contact-form {grid-template-columns:minmax(0,1fr)}
+  .date-bar .field,.date-bar .btn,.contact-form .field,.contact-form .wide {grid-column:1/-1}
+  #bookForm > .part .part-head h2 {font-size:1.6rem}
+  #bookForm > .part .part-head h2::before {flex-basis:36px;height:36px}
+  #vendorForm .tick {min-width:0;overflow-wrap:anywhere}
+}
+/* Pickup is served by a separate Worker; its maintainer can include this same
+   stylesheet at the end of the existing head. No changes to step state/JS. */
+#f .step.card {padding:clamp(18px,4vw,30px);border:1px solid var(--sm-form-line);border-radius:var(--sm-form-radius);background:var(--sm-form-panel)}
+#f .step.card label:not(.check) {color:var(--sm-form-label);font-size:.9375rem;line-height:1.4}
+#f .step.card :is(input:not([type=checkbox]):not([type=radio]),select,textarea) {min-height:54px;background-color:var(--sm-form-stage);border-radius:10px;font-size:16px}
+#f .step.card .dt {background:var(--sm-form-stage);border-radius:10px}
+#f .step.card .dt input {background:none}
+#f .step.card .err {color:#ff9dbb}
+#f .step.card .btn {background:var(--sm-form-accent);border-radius:10px;min-height:54px}
+#f .sm-quick {margin:0 0 10px;min-height:48px;border:1px solid var(--sm-form-line);border-radius:10px;color:var(--sm-form-label);background:var(--sm-form-stage)}
+#f .sm-gear-quick {margin:14px 0}
+#f .sm-venue-confirm {padding:12px;border:1px solid var(--sm-form-line);border-radius:10px}
