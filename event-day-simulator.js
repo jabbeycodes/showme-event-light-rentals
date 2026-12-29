@@ -588,7 +588,7 @@
       if (!patch.canopy) n.canopy = v.out ? (s.canopy === "none" ? v.canopy : s.canopy) : "none";
     }
     /* the generator tick and the generator on the plan always agree */
-    if ("power" in patch && patch.power !== s.elements.some((e) => e.kind === "generator")) return patch.power ? add(n, "generator") : { ...n, elements: relabel(n.elements.filter((e) => e.kind !== "generator")) };
+    if ("power" in patch && patch.power !== s.elements.some((e) => e.kind === "generator")) return patch.power ? add(n, "generator") : { ...n, power: n.elements.some((e) => e.kind === "generator" && e.locked), elements: relabel(n.elements.filter((e) => e.kind !== "generator" || e.locked)) };
     return reflowKeys.some((k) => n[k] !== s[k]) ? arrange(n, s) : n;
   }
   function arrange(n, old = n) {
@@ -1273,7 +1273,7 @@
       if (focus.has(e.id)) g += `<rect class="pl-focus" x="${f2(-e.w / 2 - 0.15)}" y="${f2(-e.h / 2 - 0.15)}" width="${f2(e.w + 0.3)}" height="${f2(e.h + 0.3)}" rx=".2" fill="none" stroke="${paper ? "#A60F44" : css(tint(s))}" stroke-width=".14"/>`;
       if (editable) g += `<rect class="pl-ring" x="${f2(-e.w / 2 - 0.2)}" y="${f2(-e.h / 2 - 0.2)}" width="${f2(e.w + 0.4)}" height="${f2(e.h + 0.4)}" rx=".2" fill="none"/>`;
       if (e.locked) g += `<g class="pl-lock" transform="translate(${f2(e.w / 2)} ${f2(-e.h / 2)}) rotate(${-e.rot})"><circle r=".42" fill="#0B0B10"/><path d="M-.18-.02h.36v.24h-.36zM-.1-.02v-.1a.1.1 0 0 1 .2 0v.1" fill="none" stroke="#F4EDE1" stroke-width=".07"/></g>`;
-      const text = k.auto ? (e.kind === "theatre" ? String(e.count) : e.label.replace(/\D+/, "")) : k.short; let dy = 0;
+      const text = k.auto ? (e.kind === "theatre" ? String(e.count) : e.label.replace(/\D+/, "")) : k.short + (e.label.startsWith(k.label + " ") ? e.label.slice(k.label.length) : ""); let dy = 0;
       if (k.wall) dy = 0; else if (!k.auto && min(e.w, e.h) < font * 1.4 && !["dance", "aisle"].includes(e.kind)) dy = bounds(e)[1] / 2 + font * 0.75;
       if (e.kind === "backdrop" || e.kind === "portrait" || e.kind === "screen") dy = e.y - bounds(e)[1] / 2 < 1 ? -e.y - font * 0.75 : -bounds(e)[1] / 2 - font * 0.7;
       const aside = e.kind === "stage" && !e.rot && e.w > 5 ? -e.w * 0.32 : 0; if (aside) dy = e.h / 2 - font * 0.8;
@@ -1368,9 +1368,40 @@
   $$("[data-rearrange]").forEach((b) => b.addEventListener("click", () => commit(arrange(state), "Seating rearranged around your items.")));
   $("reset").addEventListener("click", () => { picked = ""; commit(create(state.type, { units: state.units, snap: state.snap, vendors: state.vendors, checks: state.checks, mode: state.mode }), SCENES[state.type].label + " reset to its starting plan."); view("aerial"); });
   $("undo").addEventListener("click", undo);
-  $("add").addEventListener("click", () => { const kind = $("add-kind").value; addKind(kind); });
+  $("add").addEventListener("click", () => addKind($("add-kind").value));
   $("add-seat").addEventListener("click", () => addKind(state.seating));
-  function addKind(kind) { const n = add(state, kind); if (n === state) return announce("The plan is full.", 50); picked = n.elements[n.elements.length - 1].id; commit(n, KINDS[kind].label + " added."); }
+  $("add-kind").addEventListener("change", paintItemCounts);
+  $("kind-instance").addEventListener("change", (e) => pick(e.target.value));
+  $("remove-kind").addEventListener("click", () => removeOne($("kind-instance").value, $("add")));
+  $("remove-seat").addEventListener("click", () => { const e = removalTarget(state.seating); if (e) removeOne(e.id, $("add-seat")); });
+  for (const id of ["kind-undo", "seat-undo"]) $(id).addEventListener("click", undo);
+  $("kind-edit").addEventListener("click", () => { const id = $("kind-instance").value; if (!id) return; pick(id); reveal(plan); plan.scrollIntoView({ block: "start", behavior: "instant" }); const target = node(id); if (target) target.focus({ preventScroll: true }); });
+  function addKind(kind) { if (!editing) return; const n = add(state, kind); if (n === state) return announce("The plan is full.", 50); picked = n.elements[n.elements.length - 1].id; commit(n, n.elements[n.elements.length - 1].label + " added. Remove it or undo at any time."); }
+  // Both inline controls and the editor use the same exact-id removal and layout history.
+  function removalTarget(kind) { const group = state.elements.filter((e) => e.kind === kind), selected = chosen(); return selected && selected.kind === kind ? selected : [...group].reverse().find((e) => !e.locked) || group.at(-1); }
+  function removeOne(id, addButton) {
+    if (!editing) return false; const e = state.elements.find((q) => q.id === id); if (!e) return false;
+    const n = remove(state, id); if (n === state) { announce(e.label + " is locked. Unlock it first.", 50); return false; }
+    const active = document.activeElement; if (picked === id) picked = ""; commit(n, e.label + " removed. Use Undo to restore it.");
+    if (addButton && active && active.disabled) addButton.focus({ preventScroll: true }); return true;
+  }
+  function paintItemCounts() {
+    const kind = $("add-kind").value, group = state.elements.filter((e) => e.kind === kind), target = removalTarget(kind);
+    $("kind-count").value = group.length; $("kind-count").textContent = group.length;
+    $("kind-instance-label").hidden = group.length < 2;
+    $("kind-instance").replaceChildren(...group.map((e) => el("option", { value: e.id, textContent: describe(state, e) })));
+    $("kind-instance").value = target ? target.id : "";
+    $("remove-kind").disabled = !editing || !target || target.locked; $("remove-kind").setAttribute("aria-label", target ? "Remove " + target.label : "Remove one item");
+    $("add").disabled = !editing || state.elements.length >= MAX_ELEMENTS; $("add").setAttribute("aria-label", "Add one " + (KINDS[kind]?.label || "item"));
+    $("kind-edit").disabled = !editing || !target;
+    $("kind-remove-hint").textContent = !target ? "None on the plan. Add one to get started." : target.locked ? target.label + " is locked. View on floor plan to unlock it." : "Remove takes out " + target.label + " only. Use Undo to restore it.";
+    const seats = state.elements.filter((e) => e.kind === state.seating), seat = removalTarget(state.seating);
+    $("seat-count").value = seats.length; $("seat-count").textContent = seats.length;
+    $("remove-seat").disabled = !editing || !seat || seat.locked; $("remove-seat").setAttribute("aria-label", seat ? "Remove " + seat.label : "Remove one seating unit");
+    $("add-seat").disabled = !editing || state.elements.length >= MAX_ELEMENTS; $("add-seat").setAttribute("aria-label", "Add one " + KINDS[state.seating].label);
+    $("seat-remove-hint").textContent = !seat ? "No seating units on the plan." : seat.locked ? seat.label + " is locked. Select it on the floor plan to unlock it." : "Remove takes out " + seat.label + " only. Select a different unit on the floor plan to remove it instead.";
+    $("kind-undo").disabled = $("seat-undo").disabled = !editing || !past.length;
+  }
 
   /* ---------- sections ---------- */
   /* Every section opens and closes on its own. The floor plan and the budget summary start open, and what you open or close
@@ -1413,7 +1444,7 @@
     $("risks").replaceChildren(...all.map(row)); $("risks-none").hidden = all.length > 0;
     const gone = missing(state); $("missing").textContent = gone.length ? `Still to book for this event: ${list(gone.map((v) => VENDORS[v]))}.` : "The usual vendors for this event are all booked.";
     $("setup-count").textContent = `${state.checks.length} of ${Object.keys(CHECKLIST).length} done`;
-    $("power-note").textContent = state.power ? "Generator planned. Keep it outside, downwind of guests, with a cable route away from the aisle." : VENUES[state.venue].out ? "No generator planned. Most outdoor events need one." : "Using venue power. Ask about backup for light-off.";
+    $("power-note").textContent = state.power ? "Generator planned. Keep it outside, downwind of guests, with cables away from the aisle. Turning off removes unlocked generators; use Add or remove items for one." : VENUES[state.venue].out ? "No generator planned. Most outdoor events need one." : "Using venue power. Ask about backup for light-off.";
     $("pkg-name").textContent = p.name; $("pkg-family").textContent = p.family; $("pkg-price").textContent = cedi(p.price); $("pkg-deposit").textContent = cedi(p.price / 2); $("pkg-gear").textContent = gearList(p.kit).join(", ") + ", with DMX controller and complete cabling." + (state.guests > 800 ? " For a crowd this size, ask us about a larger custom setup too." : ""); $("pkg-book").href = p.href; $("pkg-book").textContent = `Request the ${p.name} package`;
     $$('#f-cam [value="aisle"]')[0].textContent = state.elements.some((e) => e.kind === "dance") ? "The dance floor" : "The aisle";
     const high = all.filter((r) => r.level === "high").length, rest = all.length - high, sum = (id, t) => ($(id).textContent = t);
@@ -1428,12 +1459,12 @@
   }
   const node = (id) => plan.querySelector(`[data-id="${id}"]`);
   function paintPicked() {
-    const e = chosen(); if (!e) picked = ""; paintItemMoney();
+    const e = chosen(); if (!e) picked = ""; paintItemMoney(); paintItemCounts();
     $("item").replaceChildren(el("option", { value: "", textContent: "Choose an item" }), ...state.elements.map((q) => el("option", { value: q.id, textContent: q.label + (q.locked ? " (locked)" : "") }))); $("item").value = picked;
     $("item-tools").disabled = $("item-tools").hidden = !e; $("item-hint").hidden = !!e; if (!e) return;
     const wall = KINDS[e.kind].wall, still = e.locked;
     $("item-where").textContent = describe(state, e) + ".";
-    $("item-lock").textContent = e.locked ? "Unlock" : "Lock"; $("item-lock").setAttribute("aria-pressed", e.locked);
+    $("item-lock").textContent = e.locked ? "Unlock" : "Lock"; $("item-lock").setAttribute("aria-pressed", e.locked); $("item-lock-help").hidden = !still; $("item-delete").setAttribute("aria-label", "Remove selected " + e.label);
     $$("[data-move], [data-turn], #item-rot, #item-w, #item-h, [data-size], #item-delete").forEach((n) => (n.disabled = still || (wall && n.matches("[data-turn], #item-rot, #item-h, [data-size^='h']"))));
     const put = (id, v) => { if ($(id) !== document.activeElement) $(id).value = v; }; put("item-rot", e.rot); syncTactile(); $("item-rot-out").textContent = e.rot + "°"; put("item-w", out(e.w)); put("item-h", out(e.h));
     $("item-w").min = $("item-h").min = out(0.4); $("item-w").max = $("item-h").max = out(40);
@@ -1470,7 +1501,7 @@
   const nudgeBy = (d, big) => { const k = (state.snap ? 0.5 : 0.1) * (big ? 4 : 1); act(nudge(state, picked, d[0] * k, d[1] * k)); };
   const turnBy = (deg) => { const e = chosen(); if (e) act(rotate(state, picked, e.rot + deg)); };
   const sizeBy = (key, by) => { const e = chosen(); if (e) act(resize(state, picked, key === "w" ? r2(e.w + by) : e.w, key === "h" ? r2(e.h + by) : e.h)); };
-  function dropItem() { const e = chosen(); if (!e) return; const n = remove(state, picked); if (n === state) return announce(e.label + " is locked. Unlock it to delete it.", 50); picked = ""; commit(n, e.label + " deleted. Use Undo to bring it back."); $("item").focus({ preventScroll: true }); }
+  function dropItem() { if (removeOne(picked)) $("item").focus({ preventScroll: true }); }
   function copyItem() { const e = chosen(); if (!e) return; const n = duplicate(state, picked); if (n === state) return announce("The plan is full.", 50); picked = n.elements[n.elements.length - 1].id; commit(n, e.label + " duplicated."); }
   plan.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); return undo(); }
@@ -1709,7 +1740,7 @@
   /* Kept in this browser, one budget for each kind of event. When you save a plan, a private copy goes with it for you alone. No amount goes into the link. */
   const SHELF = "showme-event-budget", store = (() => { let raw = null; try { raw = JSON.parse(localStorage.getItem(SHELF)); } catch (e) {} const plans = {}, details = {}, r = raw && typeof raw === "object" ? raw : {}; for (const k in SCENES) if (r.plans && r.plans[k]) plans[k] = cleanBudget(r.plans[k]); for (const k in SCENES) if (r.details && r.details[k]) details[k] = cleanDetails(r.details[k]); const back = r.back && Object.prototype.hasOwnProperty.call(SCENES, r.back.preset) ? { preset: r.back.preset, budget: cleanBudget(r.back.budget) } : null; return { plans, details, back, saved: (Array.isArray(r.saved) ? r.saved : []).filter((v) => v && typeof v.q === "string").slice(0, 3).map((v) => ({ q: v.q.slice(0, 20000), budget: cleanBudget(v.budget) })) }; })();
   const bud = () => (store.plans[state.type] = store.plans[state.type] || newBudget());
-  let saveTimer = 0, unsaved = false, backup = store.back, LINES = [], TOTAL = null;
+  let saveTimer = 0, unsaved = false, backup = store.back, LINES = [], TOTAL = null, removedBudget = null;
   const saveNow = () => { clearTimeout(saveTimer); saveTimer = 0; store.back = backup; try { localStorage.setItem(SHELF, JSON.stringify(store)); $("b-saved").textContent = links[state.type] && links[state.type].code ? "Saved on this device. A private copy is kept with your saved plan each time you save or share it." : "Saved on this device only."; unsaved = false; } catch (e) { unsaved = true; paintSource(); $("b-saved").textContent = "This browser will not save your budget. Print it or download it before you leave."; } };
   const save = () => { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 250); };
   addEventListener("pagehide", () => { if (saveTimer) saveNow(); });
@@ -1748,15 +1779,15 @@
     r.total = el("b", { className: "b-line-total" });
     r.noteOpen = el("button", { type: "button", className: "b-link", textContent: "Add a note" }); r.note = el("input", { type: "text", maxLength: 160, className: "b-note", placeholder: "Vendor name, phone or what is included", hidden: true }); r.note.setAttribute("aria-label", "Note for " + (l.name || "this item"));
     r.noteOpen.addEventListener("click", () => { r.note.hidden = !r.note.hidden; r.noteOpen.setAttribute("aria-expanded", !r.note.hidden); if (!r.note.hidden) r.note.focus(); }); r.noteOpen.setAttribute("aria-expanded", false); r.note.addEventListener("input", () => editLine(id, { note: r.note.value || undefined }));
-    r.back = el("button", { type: "button", className: "b-link", textContent: l.own ? "Remove" : "Use the estimate" }); r.back.setAttribute("aria-label", l.own ? "Remove this item" : `Use the starting estimate for ${l.name} again`);
+    r.back = el("button", { type: "button", className: "b-link", textContent: l.own ? "Remove item" : "Use the estimate" }); r.back.setAttribute("aria-label", l.own ? "Remove this item" : `Use the starting estimate for ${l.name} again`);
     r.pri = el("select", { className: "b-pri" }, ...Object.entries(PRI).map(([value, textContent]) => el("option", { value, textContent }))); r.pri.setAttribute("aria-label", "How much it matters: " + (l.name || "this item")); r.pri.addEventListener("change", () => editLine(id, { pri: r.pri.value }));
-    r.back.addEventListener("click", () => { if (l.listed) { bud().pkg = ""; changed(); r.unit.focus(); } else if (l.own) { const B = bud(); B.own = B.own.filter((e) => e.id !== id); changed(); $("b-own-name").focus(); } else { delete bud().tier[id]; editLine(id, { qty: undefined, unit: undefined }); r.qty.focus(); } });
+    r.back.addEventListener("click", () => { if (l.listed) { bud().pkg = ""; changed(); r.unit.focus(); } else if (l.own) { const B = bud(), i = B.own.findIndex((e) => e.id === id); if (i < 0) return; removedBudget = { preset: state.type, index: i, row: { ...B.own[i] } }; B.own.splice(i, 1); changed(); $("b-own-say").textContent = (removedBudget.row.name || "Item") + " removed. You can undo it."; $("b-own-undo").focus(); } else { delete bud().tier[id]; editLine(id, { qty: undefined, unit: undefined }); r.qty.focus(); } });
     r.li.append(el("div", { className: "b-what" }, el("label", { className: "b-tick" }, r.on), el("div", { className: "b-text" }, r.name, el("span", { className: "b-meta" }, r.tag, " ", r.why))), el("label", { className: "b-cell b-qty" }, el("span", { textContent: l.listed ? "Days" : "Quantity" }), r.qty), el("label", { className: "b-cell b-unit" }, el("span", { textContent: l.listed ? "Package" : "Price each (GH₵)" }), r.unit), r.total, el("div", { className: "b-extra" }, r.pri, r.noteOpen, r.back), r.note);
     return r;
   }
   const put = (f, v) => { if (f !== document.activeElement && f.value !== String(v)) f.value = v; };
   function fillRow(r, l) {
-    r.on.checked = l.on; r.li.classList.toggle("is-off", !l.on); if (l.own) put(r.name, l.name); else if (r.name.textContent !== l.name) r.name.textContent = l.name;
+    r.on.checked = l.on; if (l.own) r.back.setAttribute("aria-label", "Remove budget item " + (l.name || "custom item")); r.li.classList.toggle("is-off", !l.on); if (l.own) put(r.name, l.name); else if (r.name.textContent !== l.name) r.name.textContent = l.name;
     put(r.qty, l.qty); r.qty.placeholder = l.autoQty;
     if (l.listed) { const cat = recommend(state), all = PACKAGES[cat.cat], key = cat.id; if (r.key !== key) { r.key = key; r.unit.replaceChildren(...all.map((p) => { const id = cat.cat + "-" + p[0]; return el("option", { value: id, textContent: `${p[1]}, ${cedi(p[2])}${id === cat.id ? " (fits your event)" : ""}` }); })); } r.unit.value = packageFor(state, bud()).id; }
     else { put(r.unit, l.unit); r.unit.placeholder = l.autoUnit; }
@@ -1795,7 +1826,7 @@
   function paintItemMoney() { const e = chosen(); paintMoney($("item-money"), e ? linesFor([e.kind], LINES).map((l) => l.id) : []); }
 
   function paintBudget() {
-    const B = bud(); LINES = budgetLines(state, B); TOTAL = budgetTotals(state, B, LINES); const T = TOTAL; paintList(); paintLock(T);
+    const B = bud(); $("b-own-undo").hidden = !(removedBudget && removedBudget.preset === state.type && B.own.length < OWN_MAX); LINES = budgetLines(state, B); TOTAL = budgetTotals(state, B, LINES); const T = TOTAL; paintList(); paintLock(T);
     for (const id of ["b-total", "g-total", "bar-total"]) roll($(id), T.total); for (const id of ["b-per", "g-per"]) roll($(id), round(T.perGuest));
     for (const [id, v] of [["b-items", T.items], ["b-service", T.service], ["b-contingency", T.contingency], ["b-deposit-out", T.deposit], ["b-balance", T.balance], ["b-remaining", T.remaining], ["b-deposit-left", T.depositLeft]]) $(id).textContent = cedi(v);
     $$("[data-target]").forEach((f) => put(f, B.target || "")); for (const [id, k] of [["b-paid", "paid"], ["b-ticket", "ticket"]]) put($(id), B[k] || ""); put($("b-svc"), B.svc); put($("b-deposit"), B.deposit); put($("b-cont"), B.cont); $("b-cont-out").textContent = B.cont + "%";
@@ -1850,9 +1881,14 @@
   }
   /* one number typed for each setting */
   for (const [id, k, top] of [["b-paid", "paid", MONEY], ["b-ticket", "ticket", 1e6], ["b-svc", "svc", 30], ["b-cont", "cont", 30], ["b-deposit", "deposit", 100]]) { $(id).addEventListener("input", (e) => { bud()[k] = amount(e.target.value, top); changed(); }); $(id).addEventListener("blur", () => paintBudget()); }
+  $("b-own-undo").addEventListener("click", () => {
+    if (!removedBudget || removedBudget.preset !== state.type) return; const B = bud(); if (B.own.length >= OWN_MAX) return;
+    const { index, row } = removedBudget, used = new Set(B.own.map((e) => e.id)); let n = 1; while (used.has("own" + n)) n++;
+    const restored = { ...row, id: used.has(row.id) ? "own" + n : row.id }; B.own.splice(min(index, B.own.length), 0, restored); removedBudget = null; changed(); $("b-own-say").textContent = (row.name || "Item") + " restored."; jump(restored.id);
+  });
   $("b-own").addEventListener("submit", (e) => {
     e.preventDefault(); const B = bud(), name = $("b-own-name").value.trim(), qty = $("b-own-qty").value, unit = $("b-own-unit").value; if (!name) { said("b-own-say", "Give the item a name first."); $("b-own-name").focus(); return; } if (B.own.length >= OWN_MAX) return said("b-own-say", `You can add up to ${OWN_MAX} items of your own.`);
-    const used = new Set(B.own.map((q) => q.id)); let n = 1; while (used.has("own" + n)) n++; B.own.push({ id: "own" + n, name: name.slice(0, 80), qty: qty === "" ? 1 : amount(qty, 1e6), unit: amount(unit), on: true, note: "" }); changed(); e.target.reset(); $("b-own-qty").value = 1; said("b-own-say", `${name} added.`); $("b-own-name").focus();
+    const used = new Set(B.own.map((q) => q.id)); let n = 1; while (used.has("own" + n)) n++; const id = "own" + n; B.own.push({ id, name: name.slice(0, 80), qty: qty === "" ? 1 : amount(qty, 1e6), unit: amount(unit), on: true, note: "" }); changed(); e.target.reset(); $("b-own-qty").value = 1; $("b-own-say").textContent = name + " added."; jump(id);
   });
   $("b-reset").addEventListener("click", () => { const B = bud(), [n] = fitPlan(state, { ...B, target: 0 }); backup = { preset: state.type, budget: B }; store.plans[state.type] = resetEstimates(B); listKey = ""; showPlan(n); announce("Prices and quantities are back to the starting estimates. Your own items, notes and payments stay. You can put your numbers back.", 50); $("b-undo").focus(); });
   $("b-undo").addEventListener("click", () => { if (!backup) return; store.plans[backup.preset] = backup.budget; backup = null; listKey = ""; changed(); announce("Your numbers are back.", 50); $("b-reset").focus(); });
@@ -2232,15 +2268,17 @@
   $("edit").addEventListener("click", () => { if (!editing && (foreign || remote)) return editShared(); setEditing(!editing); announce(editing ? "Editing is on." : "Clean view. Editing tools are hidden.", 50); });
 
   /* Quote lines stay in this page. They never go into the link, the address bar or any request. */
-  const lines = $("q-lines"); let autoLine = null;
+  const lines = $("q-lines"); let autoLine = null, removedQuote = null;
   function addLine({ name = "", qty = 1, price = "", focus = false } = {}) {
     const n = lines.childElementCount + 1; if (n > 90) return null;
     const cell = (label, props) => el("label", { className: "tool-field" }, label, el("input", props));
-    const li = el("li", { className: "q-line" }, cell("Item", { type: "text", maxLength: 80, className: "q-name", placeholder: "Hall decoration", value: name }), cell("Quantity", { type: "number", min: 0, step: 1, inputMode: "numeric", className: "q-qty", value: qty }), cell("Price each (GH₵)", { type: "number", min: 0, step: 50, inputMode: "decimal", className: "q-price", value: price }), el("button", { type: "button", className: "q-drop", ariaLabel: "Remove item " + n, textContent: "Remove" }));
-    lines.append(li); $("q-add").disabled = n >= 90; if (focus) li.querySelector("input").focus(); return li;
+    const li = el("li", { className: "q-line" }, cell("Item", { type: "text", maxLength: 80, className: "q-name", placeholder: "Hall decoration", value: name }), cell("Quantity", { type: "number", min: 0, step: 1, inputMode: "numeric", className: "q-qty", value: qty }), cell("Price each (GH₵)", { type: "number", min: 0, step: 50, inputMode: "decimal", className: "q-price", value: price }), el("button", { type: "button", className: "q-drop", ariaLabel: "Remove quote item " + n, textContent: "Remove" }));
+    lines.append(li); $("q-add").disabled = n >= 90; $("q-undo").hidden = !removedQuote || n >= 90; if (focus) li.querySelector("input").focus(); return li;
   }
   $("q-add").addEventListener("click", () => addLine({ focus: true }));
-  lines.addEventListener("click", (e) => { const b = e.target.closest(".q-drop"); if (!b) return; const li = b.closest("li"); if (li === autoLine) autoLine = null; li.remove(); $$(".q-drop", lines).forEach((d, i) => d.setAttribute("aria-label", "Remove item " + (i + 1))); $("q-add").disabled = false; $("q-add").focus(); paintQuote(); });
+  function quoteActions() { $$(".q-drop", lines).forEach((d, i) => d.setAttribute("aria-label", "Remove quote item " + (i + 1))); $("q-add").disabled = lines.childElementCount >= 90; $("q-undo").hidden = !removedQuote || lines.childElementCount >= 90; }
+  lines.addEventListener("click", (e) => { const b = e.target.closest(".q-drop"); if (!b) return; const li = b.closest("li"); removedQuote = { node: li, index: [...lines.children].indexOf(li), wasAuto: li === autoLine }; if (li === autoLine) autoLine = null; li.remove(); quoteActions(); $("q-undo").focus(); paintQuote(); announce("Quote item removed. Use Undo to restore it.", 50); });
+  $("q-undo").addEventListener("click", () => { if (!removedQuote || lines.childElementCount >= 90) return; const { node, index, wasAuto } = removedQuote; lines.insertBefore(node, lines.children[index] || null); if (wasAuto && !autoLine) autoLine = node; removedQuote = null; quoteActions(); paintQuote(); node.querySelector(".q-name").focus(); announce("Quote item restored.", 50); });
   $("vendor-open").addEventListener("input", (e) => { if (autoLine && autoLine.contains(e.target)) autoLine = null; paintQuote(); });
   function quote() {
     const val = (r, c) => max(0, Number(r.querySelector(c).value) || 0), rows = $$(".q-line", lines).map((r) => ({ name: r.querySelector(".q-name").value.trim(), qty: val(r, ".q-qty"), price: val(r, ".q-price") })).filter((r) => r.name || r.price), total = round(rows.reduce((n, r) => n + r.qty * r.price, 0) * 100) / 100, pct = clamp(Number($("q-deposit").value) || 0, 0, 100);
@@ -2255,8 +2293,8 @@
   }
   /* turns the budget into quote lines. The margin is worked into each price and is never shown. The ShowMe price stays as listed */
   $("q-fill").addEventListener("click", () => {
-    if (!allowed()) return; const m = clamp(Number($("q-margin").value) || 0, 0, 100), add = (v) => amount(v * (1 + m / 100)), use = LINES.filter((l) => l.on && l.total > 0); autoLine = null; lines.replaceChildren();
-    for (const l of use) addLine({ name: l.name || "Item", qty: l.qty, price: l.listed ? l.unit : add(l.unit) }); if (TOTAL.service) addLine({ name: "Service charge", qty: 1, price: add(TOTAL.service) }); paintQuote(); said("q-fill-say", `${lines.childElementCount} lines added${m ? `, with ${m}% worked into each price except the ShowMe package` : ""}. Contingency is left out.`);
+    if (!allowed()) return; const m = clamp(Number($("q-margin").value) || 0, 0, 100), add = (v) => amount(v * (1 + m / 100)), use = LINES.filter((l) => l.on && l.total > 0); autoLine = null; removedQuote = null; lines.replaceChildren(); quoteActions();
+    for (const l of use) addLine({ name: l.name || "Item", qty: l.qty, price: l.listed ? l.unit : add(l.unit) }); if (TOTAL.service) addLine({ name: "Service charge", qty: 1, price: add(TOTAL.service) }); quoteActions(); paintQuote(); said("q-fill-say", `${lines.childElementCount} lines added${m ? `, with ${m}% worked into each price except the ShowMe package` : ""}. Contingency is left out.`);
   });
   const allowed = () => state.mode === "vendor" && access === "open";
   $("q-copy").addEventListener("click", () => { if (allowed()) shareLink("quotecopy", () => copyTo(quoteText(), "q-say", "q-text", "Quote copied with the plan link.")); });
