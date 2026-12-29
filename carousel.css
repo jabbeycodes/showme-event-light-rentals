@@ -1,0 +1,44 @@
+/* Stagecraft browsing rails. Only explicitly selected, repetitive card sections
+   become sliders; fallback and View all always restore the original grid. */
+.browse-controls[hidden] { display: none !important; }
+.browse-controls { display:flex; align-items:center; flex-wrap:wrap; gap:8px 12px; margin:0 0 12px; color:var(--ivory-2); font-size:.875rem; line-height:1.35; }
+.browse-controls .browse-hint { flex:1 1 120px; font-weight:600; }
+.browse-controls .browse-actions { display:flex; align-items:center; flex-wrap:nowrap; gap:8px; }
+.browse-controls .browse-count { color:var(--gel); font-size:.8125rem; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.browse-controls button { display:inline-grid; place-items:center; min-width:44px; min-height:44px; border-radius:var(--radius-ctl); background:var(--surface); border:1px solid var(--line-2); color:var(--ivory); font:600 .875rem/1.2 var(--body); padding:0 11px; cursor:pointer; }
+.browse-controls button:hover:not(:disabled) { border-color:var(--gel); background:var(--surface-2); }
+.browse-controls button:disabled { opacity:.4; cursor:default; }
+.browse-controls button svg { width:18px; height:18px; }
+.browse-controls [aria-pressed=true] { background:var(--gel); color:var(--stage); border-color:var(--gel); }
+.browse-controls:not([hidden]) + .browse-rail { margin-top:0; }
+.browse-rail.is-sliding { display:flex; flex-flow:row nowrap; align-items:stretch; gap:14px; min-width:0; max-width:100%; padding:4px 4px 10px; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory; scroll-padding-inline:4px; overscroll-behavior-inline:contain; scrollbar-width:thin; scrollbar-color:var(--gel) var(--surface); -webkit-overflow-scrolling:touch; }
+.browse-rail.is-sliding > * { flex:0 0 min(320px, calc(100% - 38px)); min-width:0; max-width:100%; scroll-snap-align:start; grid-column:auto; }
+.browse-rail.is-sliding > *:last-child { scroll-snap-align:end; }
+.browse-rail.is-sliding:focus-visible { outline-offset:0; }
+.browse-rail.is-sliding > :focus-within { outline:1px solid var(--gel); outline-offset:-1px; }
+.browse-rail.is-sliding.pkgs > .pkg { grid-template-rows:auto auto auto auto auto auto 1fr auto auto auto; grid-row:auto; }
+.browse-rail.is-sliding.pkgs:not(:has(.pkg-deposit)) > .pkg { grid-template-rows:auto auto auto auto auto 1fr auto auto auto; }
+.browse-rail.is-sliding.pkgs > .pkg { flex-basis:min(350px, calc(100% - 30px)); }
+.browse-rail.is-sliding.gear > li { flex-basis:min(330px, calc(100% - 38px)); grid-template:auto 1fr / minmax(0,1fr); }
+.browse-rail.is-sliding.gear > li img { width:100%; aspect-ratio:4 / 3; object-fit:cover; border-radius:calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0; }
+.browse-rail.is-sliding.gear .gear-txt { padding:var(--s4); }
+.browse-rail.is-sliding.gear h3 { font-size:1.5rem; }
+.browse-rail.is-sliding.events > * { flex-basis:min(600px, calc(100% - 38px)); min-height:350px; }
+.browse-rail.is-sliding .hub-card { height:auto; }
+@media (min-width:761px) {
+  .browse-rail.is-sliding.gear > li { flex-basis:calc((100% - 42px)/3); }
+}
+@media (min-width:1200px) {
+  .browse-rail.is-sliding.gear > li { flex-basis:calc((100% - 56px)/4); }
+}
+@media (max-width:380px) { .browse-controls .browse-hint { flex-basis:100%; } }
+@media (prefers-reduced-motion: reduce) { .browse-rail.is-sliding { scroll-behavior:auto; } }
+@media print { .browse-controls { display:none !important; } .browse-rail.is-sliding { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); overflow:visible; } .browse-rail.is-sliding > * { break-inside:avoid; } }
+@media (forced-colors:active) { .browse-controls button { border-color:ButtonText; } }
+
+.browse-controls [hidden] { display:none !important; }
+/* The gear action stays aligned near the bottom instead of floating mid-card. */
+.browse-rail.is-sliding.gear .gear-txt { display:flex; flex-direction:column; align-items:stretch; }
+.browse-rail.is-sliding.gear .gear-add { margin-top:auto; padding-top:var(--s3); }
+.browse-rail.is-sliding.gear .text-link:last-child { align-self:flex-start; margin-top:auto; }
+@media (max-width:430px) { .browse-controls .browse-hint { flex-basis:100%; } }

@@ -791,7 +791,7 @@
   }
   function decodeDetails(hash) { const q = new URLSearchParams(String(hash || "").replace(/^#/, "").slice(0, 6000)); return q.get("map") === "1" ? cleanDetails(Object.fromEntries(LINKED.filter((k) => q.has(k)).map((k) => [k, q.get(k)]))) : null; }
   /* What a short link may show, and nothing else: the layout, and the names, date, place and theme if the planner wants them on it. */
-  function publicPlan(s, raw, names = true) {
+  function publicPlan(s, raw, names = false) {
     const m = masterMap(s, raw), q = new URLSearchParams(names ? encodeDetails(s, raw) : ""); q.delete("map"); q.delete("end");
     return { type: s.type, title: names && m.named ? m.title : "", query: encode(s), details: Object.fromEntries(q) };
   }
@@ -1435,7 +1435,7 @@
     $("item-where").textContent = describe(state, e) + ".";
     $("item-lock").textContent = e.locked ? "Unlock" : "Lock"; $("item-lock").setAttribute("aria-pressed", e.locked);
     $$("[data-move], [data-turn], #item-rot, #item-w, #item-h, [data-size], #item-delete").forEach((n) => (n.disabled = still || (wall && n.matches("[data-turn], #item-rot, #item-h, [data-size^='h']"))));
-    const put = (id, v) => { if ($(id) !== document.activeElement) $(id).value = v; }; put("item-rot", e.rot); $("item-rot-out").textContent = e.rot + "°"; put("item-w", out(e.w)); put("item-h", out(e.h));
+    const put = (id, v) => { if ($(id) !== document.activeElement) $(id).value = v; }; put("item-rot", e.rot); syncTactile(); $("item-rot-out").textContent = e.rot + "°"; put("item-w", out(e.w)); put("item-h", out(e.h));
     $("item-w").min = $("item-h").min = out(0.4); $("item-w").max = $("item-h").max = out(40);
   }
   function pick(id) { if (picked === id) return; const old = node(picked); picked = id; if (old) { old.classList.remove("is-picked"); old.setAttribute("aria-pressed", "false"); } const n = node(id); if (n) { n.classList.add("is-picked"); n.setAttribute("aria-pressed", "true"); } paintPicked(); draw(); }
@@ -1570,8 +1570,8 @@
       let q = pts.map(see); if (q.some((p) => p[2] < NEAR)) { const o = []; for (let i = 0; i < q.length; i++) { const a = q[i], b = q[(i + 1) % q.length]; if (a[2] >= NEAR) o.push(a); if (a[2] >= NEAR !== b[2] >= NEAR) { const t = (NEAR - a[2]) / (b[2] - a[2]); o.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, NEAR]); } } q = o; }
       if (q.length < 3) return; ctx.beginPath(); q.forEach((p, i) => { const [x, y] = flat(p); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (line) { ctx.strokeStyle = line; ctx.lineWidth = width; ctx.stroke(); }
     }
-    const amb = (0.46 + 0.56 * level) * up01;
-    const shade = (hex, k, lit) => { const b = round(k * 20), key = hex + b + (lit ? "f" : ""); let v = memo.get(key); if (!v) { const base = rgb(hex), l = lit ? max(amb, 0.78 * up01) : amb; v = css(base.map((c, i) => clamp(c * l * (b / 20) + light[i] * (lit ? 0.1 : 0.045), 0, 255))); memo.set(key, v); } return v; };
+    const amb = (0.56 + 0.49 * level) * up01;
+    const shade = (hex, k, lit) => { const b = round(k * 20), key = hex + b + (lit ? "f" : ""); let v = memo.get(key); if (!v) { const base = rgb(hex), l = lit ? max(amb, 0.88 * up01) : amb; v = css(base.map((c, i) => clamp(c * l * (b / 20) + light[i] * (lit ? 0.1 : 0.045), 0, 255))); memo.set(key, v); } return v; };
     const rect = (x0, y0, x1, y1, z = 0) => [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]];
 
     ctx.setTransform(canvas.width / VW, 0, 0, canvas.width / VW, 0, 0); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
@@ -1579,10 +1579,10 @@
     const hor = clamp(cy - F * Math.tan(cam.pitch), -VH, VH * 1.2), sky = ctx.createLinearGradient(0, min(0, hor - VH * 0.9), 0, max(1, hor + 4));
     if (V.out) { const warm = mix([20, 24, 44], [150, 98, 84], level * 0.8); sky.addColorStop(0, css(mix([7, 8, 18], [38, 56, 96], level))); sky.addColorStop(0.7, css(mix([14, 17, 34], [76, 84, 118], level))); sky.addColorStop(1, css(warm)); } else { sky.addColorStop(0, "#08080C"); sky.addColorStop(1, "#15151A"); }
     ctx.fillStyle = sky; ctx.fillRect(0, 0, VW, VH);
-    const far = max(90, W, L); face(rect(W / 2 - far, L / 2 - far, W / 2 + far, L / 2 + far, -0.05), shade(V.around, 0.8));
+    const far = max(90, W, L); face(rect(W / 2 - far, L / 2 - far, W / 2 + far, L / 2 + far, -0.05), shade(V.around, 0.66));
     if (state.venue === "beach") { face(rect(W / 2 - far, L / 2 - far, W / 2 + far, -3), shade("#2F6F86", 1)); face(rect(W / 2 - far, -3.4, W / 2 + far, -3), shade("#DCEBEE", 1)); }
     if (state.venue === "rooftop") for (let i = 0; i < 16; i++) { const a = i / 16 * 2 * PI + 0.2, d = max(W, L) * 0.5 + 34 + noise(i) * 18, x = W / 2 + cos(a) * d, y = L / 2 + sin(a) * d, w = 4 + noise(i + 2) * 5; prism([[x - w, y - w], [x + w, y - w], [x + w, y + w], [x - w, y + w]], -6, 1 + noise(i + 4) * 9, "#2A3040"); }
-    face(rect(0, 0, W, L), shade(V.floor, 1));
+    face(rect(0, 0, W, L), shade(V.floor, 1.06), css(mix(rgb(V.floor), [244, 237, 225], 0.17), 0.72), 1.1);
     const lines = (n, f) => { for (let i = 1; i < n; i++) face(f(i), "rgb(255 255 255 / .05)"); }, gap = { hall: 1, marquee: 1.2, church: 2, rooftop: 2 }[state.venue]; if (gap) { lines(W / gap, (i) => rect(i * gap - 0.02, 0, i * gap + 0.02, L, 0.005)); if (state.venue === "rooftop") lines(L / gap, (i) => rect(0, i * gap - 0.02, W, i * gap + 0.02, 0.005)); }
     /* walls seen from the inside. A wall between you and the room is left out. */
     if (V.h) for (const [a, b, n] of [[[0, 0], [W, 0], [0, 1]], [[W, 0], [W, L], [-1, 0]], [[W, L], [0, L], [0, -1]], [[0, L], [0, 0], [1, 0]]]) {
@@ -1604,7 +1604,7 @@
     for (const q of geo.low) q.d = depth(q.mid); geo.low.sort((a, b) => (a.q.z1 > 0.1) - (b.q.z1 > 0.1) || (a.q.z1 > 0.1 ? b.d - a.d : a.q.z1 - b.q.z1)); for (const { q } of geo.low) prism(q.poly, q.z0, q.z1, q.c, q.focus);
     const under = geo.roof && eye[2] < geo.roof.eave; if (under) drawRoof();
     ctx.globalCompositeOperation = "lighter";
-    for (const b of shine) for (const [k, a] of [[1.35, 0.07], [0.8, 0.13]]) { ctx.globalAlpha = a * (0.3 + b.a); face(Array.from({ length: 20 }, (_, i) => [b.to[0] + cos(i / 10 * PI) * b.r * k, b.to[1] + sin(i / 10 * PI) * b.r * k, 0.07]), css(b.c)); }
+    for (const b of shine) for (const [k, a] of [[1.55, 0.035], [1.1, 0.08], [0.65, 0.14], [0.27, 0.1]]) { ctx.globalAlpha = a * (0.3 + b.a); face(Array.from({ length: 20 }, (_, i) => [b.to[0] + cos(i / 10 * PI) * b.r * k, b.to[1] + sin(i / 10 * PI) * b.r * k, 0.07]), css(b.c)); }
     ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
     /* the list keeps its order between frames, so sorting it again is nearly free */
     const queue = geo.queue; for (const o of queue) { const m = o.mid; if (o.type === 1) { m[0] = o.q.x; m[1] = o.q.y; } o.d = (m[0] - eye[0]) * fwd[0] + (m[1] - eye[1]) * fwd[1] + (m[2] - eye[2]) * fwd[2] - (o.type === 1 ? 0.12 : 0); } queue.sort((a, b) => b.d - a.d);
@@ -1639,7 +1639,7 @@
     function drawRoof() {
       const R = geo.roof, clear = R.type === "clear", c1 = rgb(colours(state)[0]), cloth = clear ? [190, 215, 235] : mix([236, 230, 218], c1, 0.28);
       const faces = R.faces.map((f) => [f.reduce((n, p) => n + depth(p) / f.length, 0), f]).sort((a, b) => b[0] - a[0]);
-      for (const [, f] of faces) { const slope = abs(f[0][2] - f[2][2]); ctx.globalAlpha = 1; face(f, css(cloth.map((v) => v * (0.5 + 0.5 * level) * (1 - min(0.3, slope * 0.06))), clear ? 0.05 : under ? 0.42 : 0.12), css(clear ? [215, 230, 240] : [244, 237, 225], clear ? 0.5 : under ? 0.3 : 0.32), 1); }
+      for (const [, f] of faces) { const slope = abs(f[0][2] - f[2][2]); ctx.globalAlpha = 1; face(f, css(cloth.map((v) => v * (0.5 + 0.5 * level) * (1 - min(0.3, slope * 0.06))), clear ? 0.04 : under ? 0.38 : 0.075), css(clear ? [215, 230, 240] : [244, 237, 225], clear ? 0.35 : under ? 0.24 : 0.20), 1); }
     }
     if (geo.roof && !under) drawRoof();
     /* beams last, so they glow over the scene */
@@ -1810,13 +1810,14 @@
     const tips = reminders(state, B, LINES), hold = document.activeElement && document.activeElement.dataset.tip; $("b-tips-none").hidden = !!tips.length; $("b-tips-sum").textContent = tips.length ? `${tips.length} to look at` : "All covered"; $("b-tips").replaceChildren(...tips.map((t) => { const yes = t.label && el("button", { type: "button", className: "btn btn-ghost", textContent: t.label }), no = el("button", { type: "button", className: "b-link", textContent: "Not needed" }); no.setAttribute("aria-label", "Not needed: " + t.title); if (yes) { yes.dataset.tip = t.id; yes.addEventListener("click", () => fixTip(t)); } no.addEventListener("click", () => { bud().skip.push(t.id); changed(); $("tips-title").focus(); }); return el("li", {}, el("div", {}, el("b", { textContent: t.title }), el("p", { textContent: t.text })), el("div", { className: "tip-do" }, ...(yes ? [yes] : []), no)); })); if (hold && !$("b-tips").contains(document.activeElement)) $("tips-title").focus({ preventScroll: true });
     const sells = ["corporate", "church"].includes(state.preset), need = breakEven(T.total, B.ticket); $("b-tickets").hidden = !sells; $("b-even").textContent = need ? `You need ${need.toLocaleString("en-US")} paid tickets to cover this budget${need > state.guests ? `. That is more than your ${state.guests.toLocaleString("en-US")} guests, so raise the price or find sponsors` : `, out of ${state.guests.toLocaleString("en-US")} guests`}.` : "Leave this empty if the event is free.";
     $$("[data-money]").forEach((box) => paintMoney(box, box.dataset.money.split(" "))); paintItemMoney(); if ($("b-styles-box").open) paintStyles(); $("b-undo").hidden = !backup || backup.preset !== state.type;
+    syncTactile();
     const pays = momentLines(state, LINES); $("moment-money").replaceChildren(el("span", { textContent: "Paying for this moment:" }), ...pays.map((l) => { const b = el("button", { type: "button", className: "chip", textContent: `${l.name} ${cedi(l.total)}` }); b.addEventListener("click", () => jump(l.id)); return b; })); $("moment-money").hidden = !pays.length;
   }
   const DO = { off: "Leave it out", on: "Add it", tier: "Use this", pkg: "Use this", seat: "Change it", guests: "Set the number", cont: "Set it" };
   /* everything about the target in one place: the numbers, what was changed, and what to try next */
   function fitWords() {
     const R = fitReport(state, bud()), D = deviation(bud(), TOTAL), parts = [R.off.length && `${R.off.length} ${R.off.length === 1 ? "item" : "items"} left out`, R.simpler.length && `${R.simpler.length} on a simpler version`, R.pkg && `lighting on ${R.pkg}`].filter(Boolean);
-    if (!bud().target) return "Type the most you want to spend. The plan fits itself to it, and every change after that shows how far you are from it.";
+    if (!bud().target) return "Drag the budget scale or enter the most you want to spend. The plan fits itself to it, and every change after that shows how far you are from it.";
     if (!R.any) return D.state === "over" ? "The plan is over your target. Tap Fit my plan again, or pick a change below." : "The full plan fits your target. Nothing was cut.";
     return `Changed to fit: ${list(parts)}.${D.state === "over" ? " The rest is must have or your own choice, so it stayed. Pick a change below, raise the target or bring in real quotes." : ""}`;
   }
@@ -1840,7 +1841,7 @@
   $("m-fit").addEventListener("click", fitNow);
   $("m-full").addEventListener("click", () => { const B = bud(), [n] = fitPlan(state, { ...B, target: 0 }); B.auto = false; B.fit = noFit(); showPlan(n, "The full plan is back."); $("ideas-title").focus({ preventScroll: true }); });
   $("m-auto").addEventListener("change", (e) => { if (e.target.checked) fitNow(); else { bud().auto = false; changed(); } });
-  $("setup").addEventListener("submit", (e) => { e.preventDefault(); if (!bud().target) { announce("Type your target budget first.", 50); $("f-target").focus(); return; } fitNow(); });
+  $("setup").addEventListener("submit", (e) => { e.preventDefault(); if (!bud().target) { announce("Set your target budget first.", 50); $("f-target").focus(); return; } fitNow(); });
   /* the distance from the target follows every key. The plan itself waits until you finish the number */
   $$("[data-target]").forEach((f) => { f.addEventListener("input", () => { bud().target = amount(f.value); changed(); }); f.addEventListener("change", () => { if (bud().auto) showPlan(refitted(state), `${fitWords()} ${deviation(bud(), TOTAL).text}.`); }); f.addEventListener("blur", () => paintBudget()); });
   function fixTip(t) {
@@ -1922,7 +1923,7 @@
   const planLine = (s) => s.line.replace(SCENES[state.type].label, eventName(state, det()));
   /* who, when and where, for the top of a message */
   function headline() { const m = masterMap(state, det()), when = [m.date, m.place].filter(Boolean).join(", "); return (m.named ? m.title + "\n" : "") + (when ? when + "\n" : ""); }
-  function shareText() { const s = summary(state, M), p = packageFor(state, bud()); return `Made with ShowMe's AI Event Simulator\n${headline()}${planLine(s)}\nSeating: ${s.seats}.\nDecor: ${s.decor}.\nLighting: ShowMe ${p.name} package.`; }
+  function shareText() { const s = summary(state, M), p = packageFor(state, bud()), names = foreign && remote ? !!Object.keys(remote.details || {}).length : linkOf().names; return `Made with ShowMe's AI Event Simulator\n${names ? headline() : ""}${names ? planLine(s) : s.line}\nSeating: ${s.seats}.\nDecor: ${s.decor}.\nLighting: ShowMe ${p.name} package.`; }
   /* Every WhatsApp link is ready before it is tapped. The budget message sits only in this page until somebody sends it. */
   function paintLinks() {
     stale(); $("b-wa").href = "https://wa.me/?text=" + encodeURIComponent(budgetText(state, bud(), eventName(state, det())));
@@ -2061,8 +2062,8 @@
   function record(kind, code = foreign && remote ? remote.code : (links[state.type] || {}).code) { if (!member) return; try { fetch(API + "action", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind, code }), keepalive: true }).catch(() => {}); } catch (e) {} }
 
   /* one link for each kind of event on this device: { code, path, sig, names, from } */
-  const links = (() => { const out = {}; try { const r = JSON.parse(localStorage.getItem(LINKS)) || {}; for (const k in SCENES) if (r[k] && typeof r[k] === "object") { const { code, path, sig, names, from } = r[k]; out[k] = { names: names !== false, from: /^[a-z0-9]{10}$/.test(from || "") ? from : "" }; if (/^[a-z0-9]{10}$/.test(code || "") && /^\/plan\/[a-z0-9-]+$/.test(path || "")) Object.assign(out[k], { code, path, sig: String(sig) }); } } catch (e) {} return out; })();
-  const linkOf = () => (links[state.type] = links[state.type] || { names: true, from: "" }), keepLinks = () => remember(LINKS, JSON.stringify(links));
+  const links = (() => { const out = {}; try { const r = JSON.parse(localStorage.getItem(LINKS)) || {}; for (const k in SCENES) if (r[k] && typeof r[k] === "object") { const { code, path, sig, names, namesOptIn, priorNamed, from } = r[k]; out[k] = { names: names === true && namesOptIn === true, namesOptIn: names === true && namesOptIn === true, priorNamed: priorNamed === true || names === true, from: /^[a-z0-9]{10}$/.test(from || "") ? from : "" }; if (/^[a-z0-9]{10}$/.test(code || "") && /^\/plan\/[a-z0-9-]+$/.test(path || "")) Object.assign(out[k], { code, path, sig: String(sig) }); } } catch (e) {} return out; })();
+  const linkOf = () => (links[state.type] = links[state.type] || { names: false, namesOptIn: false, from: "" }), keepLinks = () => remember(LINKS, JSON.stringify(links));
   /* a short mark of what the link shows. The moment on screen is only a view, so it does not count as a change */
   const mark = (p) => { const q = new URLSearchParams(p.query); q.delete("n"); const t = JSON.stringify([q.toString(), p.title, p.details]); let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return h.toString(36) + t.length.toString(36); };
   const onLink = () => publicPlan(state, det(), linkOf().names), current = () => !!linkOf().code && linkOf().sig === mark(onLink());
@@ -2131,9 +2132,9 @@
 
   /* ---------- saving and the short link ---------- */
   async function savePlan(fresh) {
-    const L = linkOf(), p = onLink(), at = state.type, sig = mark(p), theirs = foreign, r = await api("plan", { ...p, code: fresh || theirs ? undefined : L.code, from: L.from || undefined, ...(theirs ? {} : { budget: cleanBudget(JSON.parse(JSON.stringify(bud()))) }) });
+    const L = linkOf(), p = onLink(), at = state.type, sig = mark(p), theirs = foreign, r = await api("plan", { ...p, code: fresh || theirs || (!L.names && L.priorNamed) ? undefined : L.code, from: L.from || undefined, ...(theirs ? {} : { budget: cleanBudget(JSON.parse(JSON.stringify(bud()))) }) });
     if (!r.ok) { if (r.status === 401) setMember(false); return r; }
-    if (theirs) remote = { code: r.code, path: r.path }; else { links[at] = { ...links[at], code: r.code, path: r.path, sig }; keepLinks(); save(); }
+    if (theirs) remote = { code: r.code, path: r.path }; else { links[at] = { ...links[at], code: r.code, path: r.path, sig, priorNamed: !!p.title || !!Object.keys(p.details).length }; keepLinks(); save(); }
     paintLinks(); api("me").then((m) => { if (m.ok && m.member) { mine = m.plans; paintMine(); } }); return r;
   }
   /* go runs at once when the link is ready. Otherwise the plan is saved first, and the same action waits behind one button. */
@@ -2151,10 +2152,10 @@
     if (kind === "copy") navigator.clipboard && navigator.clipboard.writeText(url).then(() => { count("sim_share_copy"); record("share_copy"); $("gate-say").textContent = "Link copied. It opens this exact plan."; }, () => { $("gate-say").textContent = "Tap Copy link to copy it."; });
   }
   $("share-save").addEventListener("click", () => shareLink("save", () => {})); $("share-new").addEventListener("click", () => guard("save", () => prepare("save", true)));
-  $("share-names").addEventListener("change", (e) => { linkOf().names = e.target.checked; keepLinks(); paintLinks(); });
+  $("share-names").addEventListener("change", (e) => { linkOf().names = linkOf().namesOptIn = e.target.checked; keepLinks(); paintLinks(); });
   function paintShare() {
     $("sum-share").textContent = links[state.type] && links[state.type].code ? "Your short link is ready" : "Short link, WhatsApp or PDF";
-    const L = linkOf(), url = shareUrl(), has = !!L.code && !foreign; $("share-panel").hidden = !has; $("share-url").textContent = has ? location.host + L.path : ""; $("share-state").textContent = has ? (url ? "Up to date with your plan." : "You changed the plan since this link was made. Sharing or saving updates it, and the link stays the same.") : "";
+    const L = linkOf(), url = shareUrl(), has = !!L.code && !foreign; $("share-panel").hidden = !has; $("share-url").textContent = has ? location.host + L.path : ""; $("share-state").textContent = has ? (url ? "Up to date with your plan." : !L.names && L.priorNamed ? "Saving makes a new private-details link. Your earlier link may still show the names and details you shared before." : "You changed the plan since this link was made. Sharing or saving updates it, and the link stays the same.") : "";
     $("share-save").textContent = !has ? "Save and get my link" : url ? "Save again" : "Save my changes"; $("share-new").hidden = !has; $("share-names").checked = L.names; $("share-names-box").hidden = foreign; $("share-save").hidden = foreign;
     $("account-text").textContent = member ? `Unlocked on this device for the WhatsApp number ending ${member.hint}.${member.kind === "vendor" ? " Vendor Circle member." : ""}` : "Saving, sharing, printing and the full budget unlock with one short form. This device then remembers you for 90 days."; $("account-out").hidden = !member; $("account-in").hidden = !!member;
   }
@@ -2177,12 +2178,12 @@
   function paintSharedBar() { const on = !editing && (foreign || !!remote); $("shared-bar").hidden = !on; $("edit").hidden = on; $("shared-title").textContent = foreign ? "You are viewing a shared plan" : "This is your saved plan"; $("shared-text").textContent = foreign ? "Look around freely. The budget stays private to the person who made it." : "This is what people see when they open your link. Your budget is not on it."; $("shared-edit").textContent = foreign ? "Edit this plan" : "Change this plan"; $("shared-own").hidden = !foreign; }
   /* your own copy: a new plan with its own link later. The one you were sent, and any plan of yours, stay as they are */
   function clone(names) {
-    const from = remote ? remote.code : ""; foreign = false; remote = null; links[state.type] = { names: true, from }; keepLinks(); if (!names) { guest = null; linkHash = ""; } if (from) record("clone", from);
+    const from = remote ? remote.code : ""; foreign = false; remote = null; links[state.type] = { names: false, namesOptIn: false, from }; keepLinks(); if (!names) { guest = null; linkHash = ""; } if (from) record("clone", from);
     touched = true; try { history.replaceState(null, "", "/event-day-simulator"); } catch (e) {} setEditing(true); paintAll(); scrollTo({ top: 0, behavior: "instant" }); announce("This is your own copy. Change anything you like.", 50);
   }
   /* your own saved plan, opened to change. A budget already on this device for another event of this kind is kept for the Put my numbers back button */
   function takeOwn() {
-    const at = state.type, was = links[at] || {}, same = was.code === remote.code; links[at] = { names: was.names !== false || !same, from: "", code: remote.code, path: remote.path, sig: mark(publicPlan(state, guest && guest.d, true)) };
+    const at = state.type, was = links[at] || {}, same = was.code === remote.code; const names = same && was.names === true && was.namesOptIn === true; links[at] = { names, namesOptIn: names, priorNamed: !!Object.keys(remote.details || {}).length || was.priorNamed === true, from: "", code: remote.code, path: remote.path, sig: mark(publicPlan(state, guest && guest.d, !!Object.keys(remote.details || {}).length)) };
     if (same && Object.keys(cleanDetails(store.details[at])).length) guest = null; if (remote.budget && !(same && store.plans[at])) { if (store.plans[at]) backup = { preset: at, budget: store.plans[at] }; store.plans[at] = cleanBudget(remote.budget); }
     remote = null; listKey = ""; keepLinks(); touched = true; try { history.replaceState(null, "", "/event-day-simulator"); } catch (e) {} save(); setEditing(true); paintAll(); announce("Editing is on. Saving updates the same link.", 50);
   }
@@ -2262,9 +2263,64 @@
   $("q-present").addEventListener("click", () => { if (allowed()) { sheet(quote()); showPreview(); } });
   $("q-print").addEventListener("click", () => { if (allowed()) { sheet(quote()); printSheet("q-say"); } });
 
+  /* ---------- tactile numeric scales ----------
+     Native range inputs, exact entry preserved, one source of truth. Stepped
+     maps give normal-sized events useful precision without capping large ones. */
+  const tactileControls = [];
+  const rangeSteps = (from, to, step) => Array.from({length: Math.round((to-from)/step)+1}, (_, i) => r2(from+i*step));
+  const guestScale = [...rangeSteps(10,500,10), ...rangeSteps(550,2000,50), ...rangeSteps(2100,5000,100)];
+  const budgetScale = [0,...rangeSteps(5000,250000,5000),...rangeSteps(275000,1000000,25000),...rangeSteps(1100000,5000000,100000)];
+  const scaleIndex = (a,v) => a.reduce((j,n,i) => abs(n-v)<abs(a[j]-v)?i:j,0);
+  let tactileEnabled = true, tapAudio = null, tapAt = -Infinity;
+  try { tactileEnabled = localStorage.getItem("showme-sim-feedback") !== "off"; } catch (_) {}
+  function armTap(e) {
+    if (!tactileEnabled || !e.isTrusted) return;
+    try { const Audio = window.AudioContext || window.webkitAudioContext; if (!Audio) return; tapAudio = tapAudio || new Audio(); if (tapAudio.state === "suspended") tapAudio.resume().catch(()=>{}); } catch (_) {}
+  }
+  function tactileTick(e) {
+    if (!tactileEnabled || !e.isTrusted || performance.now()-tapAt<105) return;
+    tapAt=performance.now();
+    try { if (navigator.vibrate) navigator.vibrate(6); } catch (_) {}
+    // A brief, low-level non-musical interface tick. No playback until a real gesture.
+    try { if (tapAudio && tapAudio.state === "running") { const t=tapAudio.currentTime, o=tapAudio.createOscillator(), g=tapAudio.createGain(); o.type="sine"; o.frequency.setValueAtTime(620,t); o.frequency.exponentialRampToValueAtTime(410,t+.032); g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.022,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+.043);o.connect(g);g.connect(tapAudio.destination);o.start(t);o.stop(t+.05); } } catch (_) {}
+  }
+  function feedbackLabel() { const b=$("tactile-feedback"); b.setAttribute("aria-pressed",String(tactileEnabled)); b.querySelector("span").textContent=tactileEnabled?"Feedback on":"Feedback off"; }
+  function setupTactile() {
+    const button=$("tactile-feedback"); feedbackLabel(); button.addEventListener("click",e=>{tactileEnabled=!tactileEnabled; try {localStorage.setItem("showme-sim-feedback",tactileEnabled?"on":"off");}catch(_){} feedbackLabel();if(tactileEnabled){armTap(e);tactileTick(e);}else{try{navigator.vibrate?.(0);}catch(_){}}});
+    const guestNames = ["f-guests","g-seating","g-budget"], budgetNames=["f-target","b-target"];
+    guestNames.forEach(id=>attachScale({id,label:"Guest count",values:guestScale,read:()=>state.guests,format:v=>`${v.toLocaleString("en-US")} guests`,ends:["10","500","5,000"],middle:guestScale.indexOf(500),apply:v=>setGuests(v,"guests")}));
+    budgetNames.forEach(id=>attachScale({id,label:"Target budget",values:budgetScale,read:()=>bud().target,format:v=>v?cedi(v):"No target",ends:["GH₵0","GH₵250k","GH₵5m"],middle:budgetScale.indexOf(250000),apply:v=>{if(bud().target!==v){bud().target=v;changed();}},finish:()=>{if(bud().auto)showPlan(refitted(state),`${fitWords()} ${deviation(bud(),TOTAL).text}.`);}}));
+    const measures=[['f-w','w','Venue width',6,100,1],['f-l','l','Venue length',6,120,1],['f-aisle','aisle','Aisle width',.6,4,.1],['f-spacing','spacing','Table spacing',.3,3,.1],['f-access','access','Accessible seats',0,100,1]];
+    measures.forEach(([id,key,label,a,b,step])=>attachScale({id,label,values:rangeSteps(a,b,step),read:()=>state[key],format:v=>key==='access'?`${v} seats`:`${out(v)} ${state.units}`,ends:()=>key==='access'?[String(a),String(b)]:[`${out(a)} ${state.units}`,`${out(b)} ${state.units}`],apply:v=>{if(state[key]!==v)commit(change(state,{[key]:v}),"",key);}}));
+    // Existing rotation and contingency inputs also get gentle tactile feedback.
+    ['item-rot','b-cont'].forEach(id=>{const r=$(id);r.classList.add('tactile-native');const paint=()=>{r.style.setProperty('--scale-progress',`${(Number(r.value)-Number(r.min))/(Number(r.max)-Number(r.min))*100}%`);};r.addEventListener('pointerdown',armTap);r.addEventListener('keydown',armTap);r.addEventListener('input',e=>{paint();tactileTick(e);});tactileControls.push({sync:paint});});
+    syncTactile();
+  }
+  function attachScale(spec) {
+    const exact=$(spec.id), anchor=exact.closest('.stepper,.target-row') || exact.closest('label');
+    const box=el('div',{className:'tactile-scale'}), head=el('div',{className:'tactile-top'}), hint=el('span',{textContent:'Drag to adjust'}), value=el('output',{className:'tactile-value'}), range=el('input',{type:'range',className:'tactile-native',id:spec.id+'-range',min:0,max:spec.values.length-1,step:1});
+    range.setAttribute('aria-label',spec.label+' scale');range.setAttribute('aria-description','Use the arrow keys or drag; exact entry is beside the scale.'); value.setAttribute('for',range.id); head.append(hint,value);
+    const marks=el('div',{className:'tactile-marks'}); marks.setAttribute('aria-hidden','true'); box.append(head,range,marks);
+    if(anchor.matches('label')){ const shell=el('div',{className:'tactile-field'+(anchor.classList.contains('wide')?' wide':'')}); anchor.before(shell);anchor.htmlFor=exact.id;shell.append(anchor,box,exact); }
+    else{anchor.parentElement.classList.add(anchor.matches('.stepper')?'tactile-row':'tactile-budget-row');anchor.after(box);}
+    let pending=null,timer=0,active=false,lastApplied=-Infinity,pulse=0;
+    function visual(actual,index) { const txt=spec.format(actual);value.textContent=txt;range.setAttribute('aria-valuetext',txt);range.style.setProperty('--scale-progress',`${index/(spec.values.length-1)*100}%`); }
+    function sync() { const ends=typeof spec.ends==='function'?spec.ends():spec.ends;if(marks.childElementCount!==ends.length)marks.replaceChildren(...ends.map(t=>el('span',{textContent:t})));else ends.forEach((t,i)=>marks.children[i].textContent=t);if(ends.length===3) marks.children[1].style.left=`${spec.middle/(spec.values.length-1)*100}%`; if(active||pending!==null)return;const actual=spec.read(),i=scaleIndex(spec.values,actual);range.value=String(i);visual(actual,i); }
+    function flush() { clearTimeout(timer);timer=0;if(pending===null)return;const n=pending;pending=null;lastApplied=performance.now();spec.apply(n); }
+    function finish() { const had=active||pending!==null;flush();active=false;if(had&&spec.finish)spec.finish();syncTactile(); }
+    range.addEventListener('pointerdown',armTap);range.addEventListener('keydown',armTap);
+    range.addEventListener('input',e=>{const i=+range.value,n=spec.values[i]; active=true;pending=n;visual(n,i);tactileTick(e);box.dataset.active='true';clearTimeout(pulse);pulse=setTimeout(()=>delete box.dataset.active,180);if(performance.now()-lastApplied>=105)flush();else if(!timer)timer=setTimeout(flush,105);});
+    range.addEventListener('change',finish);range.addEventListener('blur',finish);range.addEventListener('pointercancel',finish);range.addEventListener('pointerup',()=>{if(active)setTimeout(finish,0);});
+    tactileControls.push({sync});sync();
+  }
+  function syncTactile() { for (const c of tactileControls) c.sync(); }
+
   /* ---------- start ---------- */
   /* The single redraw. State goes in once, both views come out. */
   function paintAll() { M = metrics(state); fillForm(); paintBudget(); paintText(); paintDetails(); drawPlan(); paintPicked(); refit(); refresh(); paintMode(); paintLinks(); syncUrl(); }
+  const compactScene = matchMedia("(max-width: 760px)"), studio = root.querySelector(".studio"), scene = $("sim-stage");
+  function placeScene() { if (compactScene.matches) $("guests").before(scene); else studio.prepend(scene); draw(); }
+  placeScene(); compactScene.addEventListener("change", placeScene); setupTactile();
   autoLine = addLine({ name: "", price: 0 }); foldSteps(); view("aerial"); paintAll(); if (location.hash.length > 1 && !location.hash.includes("=")) { const n = $(location.hash.slice(1)); if (n && root.contains(n) && n.closest("details")) { reveal(n); n.scrollIntoView(); } } paintPlay(); paintSaved(); $("b-own-qty").value = 1; count("sim_view");
   if (shared) { const r = document.querySelector('meta[name="robots"]'); if (r) r.content = "noindex,nofollow"; } if (wanted) openPlan(wanted);
 })();
