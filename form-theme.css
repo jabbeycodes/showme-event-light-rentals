@@ -9,8 +9,8 @@
   --sm-form-line:#4e4945;
   --sm-form-accent:#c41351;
   --sm-form-focus:#f2457f;
-  --sm-form-radius:0px;
-  --sm-form-ctl:3px;
+  --sm-form-radius:var(--radius,18px);
+  --sm-form-ctl:var(--radius-ctl,12px);
 }
 :is(.date-bar,.contact-form,#unlock,#bookForm,#vendorForm,.tool-panel,.tool-result) {
   min-width:0;
@@ -53,7 +53,7 @@
 .contact-form .btn,.date-bar .btn,#unlock .btn {min-height:54px;white-space:normal}
 #unlock .btn {width:100%;margin-top:16px}
 #vendorForm .btn {max-width:100%;min-width:0}
-#bookForm {counter-reset:sm-step;display:grid;gap:0;margin-top:clamp(24px,4vw,40px)}
+#bookForm {counter-reset:sm-step;display:grid;gap:16px;margin-top:clamp(24px,4vw,40px)}
 #bookForm > .part {
   counter-increment:sm-step;
   margin:0;
@@ -61,9 +61,9 @@
   padding:clamp(18px,3vw,36px);
   border:1px solid var(--sm-form-line);
   border-radius:var(--sm-form-radius);
-  background:none;
+  background:var(--sm-form-panel);
 }
-#bookForm > .part + .part {border-top:0}
+#bookForm > .part + .part {border-top:1px solid var(--sm-form-line)}
 #bookForm > .part .part-head h2 {display:flex;align-items:center;gap:12px}
 #bookForm > .part .part-head h2::before {
   content:counter(sm-step,decimal-leading-zero);

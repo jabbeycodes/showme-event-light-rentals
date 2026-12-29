@@ -322,7 +322,7 @@ for(const p of presets)for(const[w,l]of[[6,6],[60,80],[12,40]]){const s=S.change
 {
  const page=read('event-day-simulator.html'),js=read('event-day-simulator.js'),priv=read('privacy.html'),D={bride:'Ama',groom:'Kofi',date:'2027-02-20',place:'Test Hall',phone:'0240000000',notes:'secret note',requests:'secret request',special:'secret special',decor:'secret decor',theme:'Gold'};
  for(const t of types){const s=S.create(t),p=S.publicPlan(s,D);assert(!/secret|0240000000/.test(J(p)),t+' keeps private words');same(bare(S.decode(p.query)),bare(s),t+' reopens');same(Object.keys(p).sort(),['details','query','title','type'])}
- const w=S.publicPlan(S.create('wedding'),D),off=S.publicPlan(S.create('wedding'),D,false);assert.equal(w.title,'Ama & Kofi');same(w.details,{date:'2027-02-20',place:'Test Hall',theme:'Gold',bride:'Ama',groom:'Kofi'});same([off.title,off.details],['',{}]);assert.equal(S.publicPlan(S.create('wedding'),{}).title,'');
+ const w=S.publicPlan(S.create('wedding'),D,true),off=S.publicPlan(S.create('wedding'),D);assert.equal(w.title,'Ama & Kofi');same(w.details,{date:'2027-02-20',place:'Test Hall',theme:'Gold',bride:'Ama',groom:'Kofi'});same([off.title,off.details],['',{}]);assert.equal(S.publicPlan(S.create('wedding'),{}).title,'');assert(!/checked/.test(page.match(/<input type="checkbox" id="share-names"[^>]*>/)[0]));
  same([['','whatsapp'],['https://l.instagram.com/x?private=1',''],['https://www.google.com/',''],['https://web.whatsapp.com/',''],['https://rentals.showmeworld.app/vendors',''],['https://shop.example/',''],['',''],['','constructor']].map(([r,u])=>S.arrivedFrom(r,u,'rentals.showmeworld.app')),['whatsapp','social','search','whatsapp','site','other','direct','direct']);
  assert(/^\/simulator \/event-day-simulator 301$/m.test(read('_redirects')),'short address');assert(!/\/plan\/|\/p\//.test(read('sitemap.xml')),'saved plans are not listed');
  /* every way out goes through the unlock step */
@@ -345,6 +345,6 @@ for(const p of presets)for(const[w,l]of[[6,6],[60,80],[12,40]]){const s=S.change
  assert(!/\$\("[a-z-]*wa"\)\.addEventListener\("click"|currentTarget\.href/.test(js),'no WhatsApp address is changed during a tap');
  for(const id of ['b-wa','share-wa','ask-wa','q-wa'])assert(js.includes(`$("${id}").href = "https://wa.me/`)&&new RegExp(`id="${id}" data-own-wa`).test(page),id);
  for(const id of ['share-link','b-text','q-text','present-link'])assert(new RegExp(`<textarea class="share-link" id="${id}" rows="\\d" readonly aria-label="[^"]+" hidden>`).test(page),id+' is a readable fallback');
- assert(!/opacity:0/.test(js),'no invisible copy box');assert(/event-day-simulator\.css\?v=10/.test(page)&&/event-day-simulator\.js\?v=8/.test(page),'new asset versions');
+ assert(!/opacity:0/.test(js),'no invisible copy box');assert(/event-day-simulator\.css\?v=12/.test(page)&&/event-day-simulator\.js\?v=10/.test(page),'new asset versions');
 }
 console.log('PASS: package parity, preset scenes, seating maths and layouts, venues, canopies, decor and own colours, risks, element controls, one scene in two views, guest number, budget maths and privacy, target fit, suggestions and priorities, 23 event types, event master map, 360 motion, link round trip and bad input, page contract, print and share, short links and the unlock step.');
