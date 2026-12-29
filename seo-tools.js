@@ -5,7 +5,7 @@
   const money = (n) => "GH₵" + Math.round(Number(n) || 0).toLocaleString("en-GH");
   const num = (el) => Math.max(0, Number(el?.value) || 0);
   const track = (name) => { try { window.showmeTrack?.(name); } catch (_) {} };
-  const wa = (text) => "https://wa.me/233542087876?text=" + encodeURIComponent(text);
+  const wa = (text) => "https://wa.me/13364572361?text=" + encodeURIComponent(text);
 
   /* Wedding budget calculator */
   const budget = $("[data-wedding-budget]");

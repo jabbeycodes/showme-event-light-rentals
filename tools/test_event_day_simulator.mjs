@@ -306,7 +306,7 @@ for(const p of presets)for(const[w,l]of[[6,6],[60,80],[12,40]]){const s=S.change
  for(const id of ['guests','match','budget','master'])assert(new RegExp(`id="${id}"[^>]*data-clarity-mask="True"`).test(page),id+' is masked');
  assert(!/pink/i.test(sheet+main)&&/id="b-wa"[^>]*href="https:\/\/wa\.me\/"/.test(page),'budget message is empty until it is asked for');
  assert(!/rig\.js/.test(page),'the old sample stage is gone');assert(js.includes('fetch("/pickup/api/vendor-resources"')&&js.includes('showme-vendor-access'),'vendor gate');
- for(const m of page.matchAll(/https:\/\/wa\.me\/(\d+)/g))assert.equal(m[1],'233542087876');assert(js.includes('wa.me/233542087876'));
+ for(const m of page.matchAll(/https:\/\/wa\.me\/(\d+)/g))assert.equal(m[1],'13364572361');assert(js.includes('wa.me/13364572361'));
  assert(page.includes('<link rel="canonical" href="https://rentals.showmeworld.app/event-day-simulator">'));
  const faq=JSON.parse(page.match(/ld\+json">(.*?)<\/script>/)[1])['@graph'].find(g=>g['@type']==='FAQPage').mainEntity;for(const q of faq)assert(main.includes(`<summary>${q.name}</summary><p>${q.acceptedAnswer.text}</p>`),q.name);
  assert(read('sitemap.xml').includes('/event-day-simulator<'));assert(read('llms.txt').includes('/event-day-simulator'));

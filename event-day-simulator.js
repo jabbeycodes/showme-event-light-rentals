@@ -1928,7 +1928,7 @@
   function paintLinks() {
     stale(); $("b-wa").href = "https://wa.me/?text=" + encodeURIComponent(budgetText(state, bud(), eventName(state, det())));
     paintShare(); const text = linkText(); $("share-wa").href = "https://wa.me/?text=" + encodeURIComponent(text);
-    $("ask-wa").href = "https://wa.me/233542087876?text=" + encodeURIComponent("Hello ShowMe Event Light Rentals, I made this plan and I want to check my date.\n" + text); paintQuote();
+    $("ask-wa").href = "https://wa.me/13364572361?text=" + encodeURIComponent("Hello ShowMe Event Light Rentals, I made this plan and I want to check my date.\n" + text); paintQuote();
   }
   const linkText = () => shareText() + (shareUrl() && "\nSee the plan: " + shareUrl());
   /* a note beside the button that was tapped, moved clear of the bottom bar if it would be hidden there */

@@ -57,7 +57,7 @@
   const fields = $$("[data-field]");
 
   /* Every WhatsApp link carries what the visitor already typed. Without JS the links keep their blank labels. */
-  const WA = "https://wa.me/233542087876?text=", BLANK = "\nEvent date: \nVenue: \nEvent type: ";
+  const WA = "https://wa.me/13364572361?text=", BLANK = "\nEvent date: \nVenue: \nEvent type: ";
   const tail = () => { const p = window.showmePlan(); return "\nEvent date: " + p.date + "\nVenue: " + p.venue + "\nEvent type: " + p.type; };
   const waLinks = $$(`a[href^="${WA}"]:not([data-send])`).flatMap(a => { try { const text = decodeURIComponent(a.href.slice(WA.length)); return text.endsWith(BLANK) ? [[a,text]] : []; } catch (_) { return []; } });
 
@@ -102,7 +102,7 @@
     if (v("name")) lines.push("Name: " + v("name"));
     if (v("message")) lines.push("Message: " + v("message"));
     const a = document.createElement("a");
-    a.href = "https://wa.me/233542087876?text=" + encodeURIComponent(lines.join("\n")); a.target = "_blank"; a.rel = "noopener";
+    a.href = "https://wa.me/13364572361?text=" + encodeURIComponent(lines.join("\n")); a.target = "_blank"; a.rel = "noopener";
     document.body.append(a); a.click(); a.remove();
   }));
 
@@ -156,7 +156,7 @@
     if (!a || a.hasAttribute("data-own-wa") || !/^[a-z0-9-]{1,80}$/.test(pageSlug)) return;
     try {
       const url = new URL(a.href);
-      if (url.origin !== "https://wa.me" || url.pathname !== "/233542087876") return;
+      if (url.origin !== "https://wa.me" || url.pathname !== "/13364572361") return;
       const existing = url.searchParams.get("text") || "";
       if (!/\bRef:/.test(existing)) { url.searchParams.set("text", existing + "\nRef: website/" + pageSlug); a.href = url.toString(); }
     } catch (_) {}
