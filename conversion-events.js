@@ -72,6 +72,7 @@
     }
     let url;
     try { url = new URL(a.getAttribute('href'),location.origin); } catch (_) { return; }
+    if (a.hasAttribute('data-community-join') && url.protocol === 'https:' && url.hostname === 'chat.whatsapp.com') return send('vendor_group_click');
     if (url.protocol === 'tel:') return send('call_click');
     if (url.protocol === 'https:' && url.hostname === 'wa.me') return send('whatsapp_click');
     if (url.origin !== location.origin) return;
