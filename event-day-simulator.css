@@ -62,9 +62,9 @@
 
 /* Sections that open and close */
 .step { border-bottom: 1px solid var(--line-2); scroll-margin-top: calc(var(--header-h) + var(--s2)); }
-.step > summary { display: grid; grid-template-columns: minmax(0, 1fr) 20px; gap: 2px var(--s3); align-items: center; min-height: 60px; padding-block: 9px; cursor: pointer; list-style: none; }
+.step > summary { display: grid; grid-template-columns: minmax(0, 1fr) 36px; gap: 2px var(--s3); align-items: center; min-height: 60px; padding-block: 9px; cursor: pointer; list-style: none; }
 .step > summary::-webkit-details-marker { display: none; }
-.step > summary::after { content: "+"; grid-area: 1 / 2 / 3 / 3; text-align: center; font: 400 1.5rem/1 var(--body); color: var(--magenta-hi); }
+.step > summary::after { content: "+"; grid-area: 1 / 2 / 3 / 3; display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--line-2); border-radius: 50%; font: 400 1.375rem/1 var(--body); color: var(--magenta-hi); }
 .step[open] > summary::after { content: "\2212"; }
 .step-name { font: 400 1.25rem/1.15 var(--display); letter-spacing: .02em; text-transform: uppercase; }
 .step-sum { grid-column: 1; color: var(--ivory-2); font-size: .9375rem; line-height: 1.35; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
@@ -81,6 +81,11 @@
 .sim-view canvas:focus-visible { outline-offset: -3px; }
 .view-tag { position: absolute; left: var(--s3); top: var(--s3); padding: 4px 10px; border-radius: 6px; background: rgb(11 11 16 / .8); font-size: .8125rem; font-weight: 600; pointer-events: none; }
 #sim .turn { width: 52px; height: 52px; }
+#sim :is(button, summary, .chip, select, input, label) { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+@media (prefers-reduced-motion: no-preference) { #sim :is(.btn, .chip, .turn, .names):active { transform: scale(.97); } }
+#sim .view-bar .turn { display: grid; place-items: center; align-content: center; gap: 0; height: 56px; border-radius: 18px; }
+#sim .view-bar .turn small { font-size: .625rem; font-weight: 600; line-height: 1.1; color: var(--ivory-2); }
+#sim .view-bar .turn.play { display: grid; } #sim .view-bar .turn.play small { color: #fff; }
 #sim .view-bar { flex-wrap: nowrap; }
 #sim .turn.play { display: flex; align-items: center; justify-content: center; gap: 8px; width: auto; min-width: 112px; padding: 0 18px; border-color: var(--magenta); border-radius: 999px; background: var(--magenta); color: #fff; font-weight: 600; }
 @media (hover: hover) { #sim .turn.play:hover { background: var(--magenta-press); } }
@@ -222,7 +227,7 @@
 .b-group > summary::-webkit-details-marker, .b-pay > summary::-webkit-details-marker, .b-fold > summary::-webkit-details-marker { display: none; }
 .b-group > summary > span { min-width: 0; }
 .b-group > summary b { flex: none; margin-left: auto; font: 600 1rem/1.2 var(--body); color: var(--gold); white-space: nowrap; font-variant-numeric: tabular-nums; }
-:is(.b-group, .b-pay, .b-fold) > summary::after { content: "+"; width: 20px; text-align: center; font: 400 1.5rem/1 var(--body); color: var(--magenta-hi); }
+:is(.b-group, .b-pay, .b-fold) > summary::after { content: "+"; flex: none; display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--line-2); border-radius: 50%; font: 400 1.3125rem/1 var(--body); color: var(--magenta-hi); }
 :is(.b-group, .b-pay, .b-fold)[open] > summary::after { content: "\2212"; }
 .b-rows { display: grid; padding-bottom: var(--s4); }
 .b-row { display: grid; grid-template-columns: minmax(0, 1fr) 96px 132px minmax(112px, auto); gap: 4px var(--s3); align-items: center; padding-block: var(--s3); border-top: 1px solid var(--line); }
@@ -259,7 +264,7 @@
 .b-sums dt { display: grid; gap: 6px; color: var(--ivory-2); font-size: .9375rem; }
 .b-sums dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
 .b-sums input[type=number] { width: 100%; max-width: 150px; min-height: 52px; padding: 0 12px; border: 1px solid var(--field); border-radius: var(--radius-sm); background: #111118; color: var(--ivory); font-size: 16px; }
-.b-sums input[type=range] { width: 100%; height: 52px; margin: 0; accent-color: var(--magenta-hi); }
+.b-sums input[type=range] { width: 100%; height: 52px; margin: 0; font-size: 16px; accent-color: var(--magenta-hi); }
 .b-sums .is-strong { font-weight: 600; } .b-sums .is-strong dd { font-size: 1.25rem; }
 :is(.b-pay, .b-fold) > summary { display: flex; align-items: center; justify-content: space-between; min-height: 56px; font-weight: 600; cursor: pointer; list-style: none; }
 .b-pay { border-block: 1px solid var(--line-2); }
@@ -449,7 +454,7 @@
   .sim-view canvas, [data-editing=false] .sim-view canvas { height: min(92vw, 400px); }
   #sim .view-bar { flex-wrap: wrap; justify-content: space-between; gap: var(--s2) 4px; }
   .view-bar p { flex-basis: 100%; }
-  #sim .turn.play { min-width: 0; width: 72px; padding: 0; } #play-text { display: none; }
+  #sim .turn.play { min-width: 0; width: 72px; padding: 0; }
   .guest-warn .btn { width: 100%; }
   .b-top { grid-template-columns: minmax(0, 1fr); align-items: stretch; }
   .b-row { grid-template-columns: 64px minmax(0, 1fr) minmax(88px, auto); gap: 4px 8px; }
@@ -476,6 +481,17 @@
   .present-views, .present-theme, .present-checks ul, .master-grid, .present .present-notes { grid-template-columns: minmax(0, 1fr); }
   .master-do .btn { width: 100%; }
   .present-total dl { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  /* sticky summary bar must never cover the end of the page */
+  body { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  /* tighter top fold so Start here lands sooner */
+  .crumbs { margin-bottom: var(--s3); } .crumbs :is([aria-current], span:nth-of-type(2)) { display: none; }
+  .sim-head h1 { font-size: 2.125rem; line-height: 1.02; }
+  .sim-switch { gap: var(--s2); } #edit { min-height: 48px; }
+  .setup { margin-top: var(--s4); }
+  /* listed lighting package: full option text on its own line, total below */
+  .b-row:has(.b-unit select) .b-unit { grid-column: 2 / -1; }
+  .b-row:has(.b-unit select) .b-line-total { grid-column: 2 / -1; min-height: 0; }
+  #play-text { display: block; font-size: .625rem; font-weight: 600; line-height: 1.1; }
 }
 @media (max-width: 480px) { .master-fields { grid-template-columns: minmax(0, 1fr); } }
 /* phones: the label sits beside its control, so long event names fit and the block stays short */
