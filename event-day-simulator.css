@@ -621,3 +621,21 @@ html:has(.gate[open]) { overflow: hidden; }
   .present-left { margin-top: 10px; break-inside: avoid; }
   .present-total .is-total dd { font-size: 24pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* Premium concept studio: restrained edges, clear hierarchy and a mobile-first preview. */
+#sim .setup, #sim .vendor-gate { border-radius: 14px; }
+#sim .sim-view { border-radius: 16px; border-color: #4b433a; }
+#sim .plan-map { border-radius: 12px; }
+#sim .sim-edit-jump { display: none; }
+@media (max-width: 760px) {
+  #sim > .view-3d { margin-top: 16px; }
+  #sim .sim-head { gap: 10px; }
+  #sim .sim-head .page-intro { font-size: .9375rem; margin-top: 6px; }
+  #sim .sim-switch { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; }
+  #sim .sim-mode { flex: 1 1 180px; }
+  #sim #edit { flex: 0 1 auto; padding-inline: 12px; }
+  #sim .sim-mode button, #sim #edit { min-height: 44px; }
+  #sim .sim-view canvas, #sim[data-editing=false] .sim-view canvas { height: min(87vw, 370px); }
+  #sim .sim-edit-jump { display: inline-flex; justify-self: start; align-items: center; gap: 12px; min-height: 44px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; color: var(--gold); }
+  #sim #guests { scroll-margin-top: 85px; }
+}

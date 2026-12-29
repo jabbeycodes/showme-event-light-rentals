@@ -34,3 +34,16 @@
   .vc-lockup .vc-mark { width: 64px; height: 64px; }
   .vc-lockup .vc-name { font-size: 1.75rem; }
 }
+
+/* Circle surfaces share the rental site’s Stagecraft cards. */
+.vc-hero + .lead { margin-top: var(--s4); }
+body .paths > .path { border: 1px solid var(--line-2); border-radius: var(--radius); }
+body .who { gap: clamp(12px, 1.2vw, 18px); }
+body .vform { gap: 16px; }
+body .vform .part {
+  border: 1px solid var(--line-2); border-radius: var(--radius);
+  background: var(--surface);
+}
+body .vform .part + .part { border-top: 1px solid var(--line-2); }
+body .vform .send { margin-top: var(--s2); }
+body .how .steps { border-radius: var(--radius); overflow: clip; }

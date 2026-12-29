@@ -791,7 +791,7 @@
   }
   function decodeDetails(hash) { const q = new URLSearchParams(String(hash || "").replace(/^#/, "").slice(0, 6000)); return q.get("map") === "1" ? cleanDetails(Object.fromEntries(LINKED.filter((k) => q.has(k)).map((k) => [k, q.get(k)]))) : null; }
   /* What a short link may show, and nothing else: the layout, and the names, date, place and theme if the planner wants them on it. */
-  function publicPlan(s, raw, names = true) {
+  function publicPlan(s, raw, names = false) {
     const m = masterMap(s, raw), q = new URLSearchParams(names ? encodeDetails(s, raw) : ""); q.delete("map"); q.delete("end");
     return { type: s.type, title: names && m.named ? m.title : "", query: encode(s), details: Object.fromEntries(q) };
   }
@@ -1570,8 +1570,8 @@
       let q = pts.map(see); if (q.some((p) => p[2] < NEAR)) { const o = []; for (let i = 0; i < q.length; i++) { const a = q[i], b = q[(i + 1) % q.length]; if (a[2] >= NEAR) o.push(a); if (a[2] >= NEAR !== b[2] >= NEAR) { const t = (NEAR - a[2]) / (b[2] - a[2]); o.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, NEAR]); } } q = o; }
       if (q.length < 3) return; ctx.beginPath(); q.forEach((p, i) => { const [x, y] = flat(p); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (line) { ctx.strokeStyle = line; ctx.lineWidth = width; ctx.stroke(); }
     }
-    const amb = (0.46 + 0.56 * level) * up01;
-    const shade = (hex, k, lit) => { const b = round(k * 20), key = hex + b + (lit ? "f" : ""); let v = memo.get(key); if (!v) { const base = rgb(hex), l = lit ? max(amb, 0.78 * up01) : amb; v = css(base.map((c, i) => clamp(c * l * (b / 20) + light[i] * (lit ? 0.1 : 0.045), 0, 255))); memo.set(key, v); } return v; };
+    const amb = (0.56 + 0.49 * level) * up01;
+    const shade = (hex, k, lit) => { const b = round(k * 20), key = hex + b + (lit ? "f" : ""); let v = memo.get(key); if (!v) { const base = rgb(hex), l = lit ? max(amb, 0.88 * up01) : amb; v = css(base.map((c, i) => clamp(c * l * (b / 20) + light[i] * (lit ? 0.1 : 0.045), 0, 255))); memo.set(key, v); } return v; };
     const rect = (x0, y0, x1, y1, z = 0) => [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]];
 
     ctx.setTransform(canvas.width / VW, 0, 0, canvas.width / VW, 0, 0); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
@@ -1579,10 +1579,10 @@
     const hor = clamp(cy - F * Math.tan(cam.pitch), -VH, VH * 1.2), sky = ctx.createLinearGradient(0, min(0, hor - VH * 0.9), 0, max(1, hor + 4));
     if (V.out) { const warm = mix([20, 24, 44], [150, 98, 84], level * 0.8); sky.addColorStop(0, css(mix([7, 8, 18], [38, 56, 96], level))); sky.addColorStop(0.7, css(mix([14, 17, 34], [76, 84, 118], level))); sky.addColorStop(1, css(warm)); } else { sky.addColorStop(0, "#08080C"); sky.addColorStop(1, "#15151A"); }
     ctx.fillStyle = sky; ctx.fillRect(0, 0, VW, VH);
-    const far = max(90, W, L); face(rect(W / 2 - far, L / 2 - far, W / 2 + far, L / 2 + far, -0.05), shade(V.around, 0.8));
+    const far = max(90, W, L); face(rect(W / 2 - far, L / 2 - far, W / 2 + far, L / 2 + far, -0.05), shade(V.around, 0.66));
     if (state.venue === "beach") { face(rect(W / 2 - far, L / 2 - far, W / 2 + far, -3), shade("#2F6F86", 1)); face(rect(W / 2 - far, -3.4, W / 2 + far, -3), shade("#DCEBEE", 1)); }
     if (state.venue === "rooftop") for (let i = 0; i < 16; i++) { const a = i / 16 * 2 * PI + 0.2, d = max(W, L) * 0.5 + 34 + noise(i) * 18, x = W / 2 + cos(a) * d, y = L / 2 + sin(a) * d, w = 4 + noise(i + 2) * 5; prism([[x - w, y - w], [x + w, y - w], [x + w, y + w], [x - w, y + w]], -6, 1 + noise(i + 4) * 9, "#2A3040"); }
-    face(rect(0, 0, W, L), shade(V.floor, 1));
+    face(rect(0, 0, W, L), shade(V.floor, 1.06), css(mix(rgb(V.floor), [244, 237, 225], 0.17), 0.72), 1.1);
     const lines = (n, f) => { for (let i = 1; i < n; i++) face(f(i), "rgb(255 255 255 / .05)"); }, gap = { hall: 1, marquee: 1.2, church: 2, rooftop: 2 }[state.venue]; if (gap) { lines(W / gap, (i) => rect(i * gap - 0.02, 0, i * gap + 0.02, L, 0.005)); if (state.venue === "rooftop") lines(L / gap, (i) => rect(0, i * gap - 0.02, W, i * gap + 0.02, 0.005)); }
     /* walls seen from the inside. A wall between you and the room is left out. */
     if (V.h) for (const [a, b, n] of [[[0, 0], [W, 0], [0, 1]], [[W, 0], [W, L], [-1, 0]], [[W, L], [0, L], [0, -1]], [[0, L], [0, 0], [1, 0]]]) {
@@ -1604,7 +1604,7 @@
     for (const q of geo.low) q.d = depth(q.mid); geo.low.sort((a, b) => (a.q.z1 > 0.1) - (b.q.z1 > 0.1) || (a.q.z1 > 0.1 ? b.d - a.d : a.q.z1 - b.q.z1)); for (const { q } of geo.low) prism(q.poly, q.z0, q.z1, q.c, q.focus);
     const under = geo.roof && eye[2] < geo.roof.eave; if (under) drawRoof();
     ctx.globalCompositeOperation = "lighter";
-    for (const b of shine) for (const [k, a] of [[1.35, 0.07], [0.8, 0.13]]) { ctx.globalAlpha = a * (0.3 + b.a); face(Array.from({ length: 20 }, (_, i) => [b.to[0] + cos(i / 10 * PI) * b.r * k, b.to[1] + sin(i / 10 * PI) * b.r * k, 0.07]), css(b.c)); }
+    for (const b of shine) for (const [k, a] of [[1.55, 0.035], [1.1, 0.08], [0.65, 0.14], [0.27, 0.1]]) { ctx.globalAlpha = a * (0.3 + b.a); face(Array.from({ length: 20 }, (_, i) => [b.to[0] + cos(i / 10 * PI) * b.r * k, b.to[1] + sin(i / 10 * PI) * b.r * k, 0.07]), css(b.c)); }
     ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
     /* the list keeps its order between frames, so sorting it again is nearly free */
     const queue = geo.queue; for (const o of queue) { const m = o.mid; if (o.type === 1) { m[0] = o.q.x; m[1] = o.q.y; } o.d = (m[0] - eye[0]) * fwd[0] + (m[1] - eye[1]) * fwd[1] + (m[2] - eye[2]) * fwd[2] - (o.type === 1 ? 0.12 : 0); } queue.sort((a, b) => b.d - a.d);
@@ -1639,7 +1639,7 @@
     function drawRoof() {
       const R = geo.roof, clear = R.type === "clear", c1 = rgb(colours(state)[0]), cloth = clear ? [190, 215, 235] : mix([236, 230, 218], c1, 0.28);
       const faces = R.faces.map((f) => [f.reduce((n, p) => n + depth(p) / f.length, 0), f]).sort((a, b) => b[0] - a[0]);
-      for (const [, f] of faces) { const slope = abs(f[0][2] - f[2][2]); ctx.globalAlpha = 1; face(f, css(cloth.map((v) => v * (0.5 + 0.5 * level) * (1 - min(0.3, slope * 0.06))), clear ? 0.05 : under ? 0.42 : 0.12), css(clear ? [215, 230, 240] : [244, 237, 225], clear ? 0.5 : under ? 0.3 : 0.32), 1); }
+      for (const [, f] of faces) { const slope = abs(f[0][2] - f[2][2]); ctx.globalAlpha = 1; face(f, css(cloth.map((v) => v * (0.5 + 0.5 * level) * (1 - min(0.3, slope * 0.06))), clear ? 0.04 : under ? 0.38 : 0.075), css(clear ? [215, 230, 240] : [244, 237, 225], clear ? 0.35 : under ? 0.24 : 0.20), 1); }
     }
     if (geo.roof && !under) drawRoof();
     /* beams last, so they glow over the scene */
@@ -1922,7 +1922,7 @@
   const planLine = (s) => s.line.replace(SCENES[state.type].label, eventName(state, det()));
   /* who, when and where, for the top of a message */
   function headline() { const m = masterMap(state, det()), when = [m.date, m.place].filter(Boolean).join(", "); return (m.named ? m.title + "\n" : "") + (when ? when + "\n" : ""); }
-  function shareText() { const s = summary(state, M), p = packageFor(state, bud()); return `Made with ShowMe's AI Event Simulator\n${headline()}${planLine(s)}\nSeating: ${s.seats}.\nDecor: ${s.decor}.\nLighting: ShowMe ${p.name} package.`; }
+  function shareText() { const s = summary(state, M), p = packageFor(state, bud()), names = foreign && remote ? !!Object.keys(remote.details || {}).length : linkOf().names; return `Made with ShowMe's AI Event Simulator\n${names ? headline() : ""}${names ? planLine(s) : s.line}\nSeating: ${s.seats}.\nDecor: ${s.decor}.\nLighting: ShowMe ${p.name} package.`; }
   /* Every WhatsApp link is ready before it is tapped. The budget message sits only in this page until somebody sends it. */
   function paintLinks() {
     stale(); $("b-wa").href = "https://wa.me/?text=" + encodeURIComponent(budgetText(state, bud(), eventName(state, det())));
@@ -2061,8 +2061,8 @@
   function record(kind, code = foreign && remote ? remote.code : (links[state.type] || {}).code) { if (!member) return; try { fetch(API + "action", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind, code }), keepalive: true }).catch(() => {}); } catch (e) {} }
 
   /* one link for each kind of event on this device: { code, path, sig, names, from } */
-  const links = (() => { const out = {}; try { const r = JSON.parse(localStorage.getItem(LINKS)) || {}; for (const k in SCENES) if (r[k] && typeof r[k] === "object") { const { code, path, sig, names, from } = r[k]; out[k] = { names: names !== false, from: /^[a-z0-9]{10}$/.test(from || "") ? from : "" }; if (/^[a-z0-9]{10}$/.test(code || "") && /^\/plan\/[a-z0-9-]+$/.test(path || "")) Object.assign(out[k], { code, path, sig: String(sig) }); } } catch (e) {} return out; })();
-  const linkOf = () => (links[state.type] = links[state.type] || { names: true, from: "" }), keepLinks = () => remember(LINKS, JSON.stringify(links));
+  const links = (() => { const out = {}; try { const r = JSON.parse(localStorage.getItem(LINKS)) || {}; for (const k in SCENES) if (r[k] && typeof r[k] === "object") { const { code, path, sig, names, namesOptIn, priorNamed, from } = r[k]; out[k] = { names: names === true && namesOptIn === true, namesOptIn: names === true && namesOptIn === true, priorNamed: priorNamed === true || names === true, from: /^[a-z0-9]{10}$/.test(from || "") ? from : "" }; if (/^[a-z0-9]{10}$/.test(code || "") && /^\/plan\/[a-z0-9-]+$/.test(path || "")) Object.assign(out[k], { code, path, sig: String(sig) }); } } catch (e) {} return out; })();
+  const linkOf = () => (links[state.type] = links[state.type] || { names: false, namesOptIn: false, from: "" }), keepLinks = () => remember(LINKS, JSON.stringify(links));
   /* a short mark of what the link shows. The moment on screen is only a view, so it does not count as a change */
   const mark = (p) => { const q = new URLSearchParams(p.query); q.delete("n"); const t = JSON.stringify([q.toString(), p.title, p.details]); let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return h.toString(36) + t.length.toString(36); };
   const onLink = () => publicPlan(state, det(), linkOf().names), current = () => !!linkOf().code && linkOf().sig === mark(onLink());
@@ -2131,9 +2131,9 @@
 
   /* ---------- saving and the short link ---------- */
   async function savePlan(fresh) {
-    const L = linkOf(), p = onLink(), at = state.type, sig = mark(p), theirs = foreign, r = await api("plan", { ...p, code: fresh || theirs ? undefined : L.code, from: L.from || undefined, ...(theirs ? {} : { budget: cleanBudget(JSON.parse(JSON.stringify(bud()))) }) });
+    const L = linkOf(), p = onLink(), at = state.type, sig = mark(p), theirs = foreign, r = await api("plan", { ...p, code: fresh || theirs || (!L.names && L.priorNamed) ? undefined : L.code, from: L.from || undefined, ...(theirs ? {} : { budget: cleanBudget(JSON.parse(JSON.stringify(bud()))) }) });
     if (!r.ok) { if (r.status === 401) setMember(false); return r; }
-    if (theirs) remote = { code: r.code, path: r.path }; else { links[at] = { ...links[at], code: r.code, path: r.path, sig }; keepLinks(); save(); }
+    if (theirs) remote = { code: r.code, path: r.path }; else { links[at] = { ...links[at], code: r.code, path: r.path, sig, priorNamed: !!p.title || !!Object.keys(p.details).length }; keepLinks(); save(); }
     paintLinks(); api("me").then((m) => { if (m.ok && m.member) { mine = m.plans; paintMine(); } }); return r;
   }
   /* go runs at once when the link is ready. Otherwise the plan is saved first, and the same action waits behind one button. */
@@ -2151,10 +2151,10 @@
     if (kind === "copy") navigator.clipboard && navigator.clipboard.writeText(url).then(() => { count("sim_share_copy"); record("share_copy"); $("gate-say").textContent = "Link copied. It opens this exact plan."; }, () => { $("gate-say").textContent = "Tap Copy link to copy it."; });
   }
   $("share-save").addEventListener("click", () => shareLink("save", () => {})); $("share-new").addEventListener("click", () => guard("save", () => prepare("save", true)));
-  $("share-names").addEventListener("change", (e) => { linkOf().names = e.target.checked; keepLinks(); paintLinks(); });
+  $("share-names").addEventListener("change", (e) => { linkOf().names = linkOf().namesOptIn = e.target.checked; keepLinks(); paintLinks(); });
   function paintShare() {
     $("sum-share").textContent = links[state.type] && links[state.type].code ? "Your short link is ready" : "Short link, WhatsApp or PDF";
-    const L = linkOf(), url = shareUrl(), has = !!L.code && !foreign; $("share-panel").hidden = !has; $("share-url").textContent = has ? location.host + L.path : ""; $("share-state").textContent = has ? (url ? "Up to date with your plan." : "You changed the plan since this link was made. Sharing or saving updates it, and the link stays the same.") : "";
+    const L = linkOf(), url = shareUrl(), has = !!L.code && !foreign; $("share-panel").hidden = !has; $("share-url").textContent = has ? location.host + L.path : ""; $("share-state").textContent = has ? (url ? "Up to date with your plan." : !L.names && L.priorNamed ? "Saving makes a new private-details link. Your earlier link may still show the names and details you shared before." : "You changed the plan since this link was made. Sharing or saving updates it, and the link stays the same.") : "";
     $("share-save").textContent = !has ? "Save and get my link" : url ? "Save again" : "Save my changes"; $("share-new").hidden = !has; $("share-names").checked = L.names; $("share-names-box").hidden = foreign; $("share-save").hidden = foreign;
     $("account-text").textContent = member ? `Unlocked on this device for the WhatsApp number ending ${member.hint}.${member.kind === "vendor" ? " Vendor Circle member." : ""}` : "Saving, sharing, printing and the full budget unlock with one short form. This device then remembers you for 90 days."; $("account-out").hidden = !member; $("account-in").hidden = !!member;
   }
@@ -2177,12 +2177,12 @@
   function paintSharedBar() { const on = !editing && (foreign || !!remote); $("shared-bar").hidden = !on; $("edit").hidden = on; $("shared-title").textContent = foreign ? "You are viewing a shared plan" : "This is your saved plan"; $("shared-text").textContent = foreign ? "Look around freely. The budget stays private to the person who made it." : "This is what people see when they open your link. Your budget is not on it."; $("shared-edit").textContent = foreign ? "Edit this plan" : "Change this plan"; $("shared-own").hidden = !foreign; }
   /* your own copy: a new plan with its own link later. The one you were sent, and any plan of yours, stay as they are */
   function clone(names) {
-    const from = remote ? remote.code : ""; foreign = false; remote = null; links[state.type] = { names: true, from }; keepLinks(); if (!names) { guest = null; linkHash = ""; } if (from) record("clone", from);
+    const from = remote ? remote.code : ""; foreign = false; remote = null; links[state.type] = { names: false, namesOptIn: false, from }; keepLinks(); if (!names) { guest = null; linkHash = ""; } if (from) record("clone", from);
     touched = true; try { history.replaceState(null, "", "/event-day-simulator"); } catch (e) {} setEditing(true); paintAll(); scrollTo({ top: 0, behavior: "instant" }); announce("This is your own copy. Change anything you like.", 50);
   }
   /* your own saved plan, opened to change. A budget already on this device for another event of this kind is kept for the Put my numbers back button */
   function takeOwn() {
-    const at = state.type, was = links[at] || {}, same = was.code === remote.code; links[at] = { names: was.names !== false || !same, from: "", code: remote.code, path: remote.path, sig: mark(publicPlan(state, guest && guest.d, true)) };
+    const at = state.type, was = links[at] || {}, same = was.code === remote.code; const names = same && was.names === true && was.namesOptIn === true; links[at] = { names, namesOptIn: names, priorNamed: !!Object.keys(remote.details || {}).length || was.priorNamed === true, from: "", code: remote.code, path: remote.path, sig: mark(publicPlan(state, guest && guest.d, !!Object.keys(remote.details || {}).length)) };
     if (same && Object.keys(cleanDetails(store.details[at])).length) guest = null; if (remote.budget && !(same && store.plans[at])) { if (store.plans[at]) backup = { preset: at, budget: store.plans[at] }; store.plans[at] = cleanBudget(remote.budget); }
     remote = null; listKey = ""; keepLinks(); touched = true; try { history.replaceState(null, "", "/event-day-simulator"); } catch (e) {} save(); setEditing(true); paintAll(); announce("Editing is on. Saving updates the same link.", 50);
   }
@@ -2265,6 +2265,9 @@
   /* ---------- start ---------- */
   /* The single redraw. State goes in once, both views come out. */
   function paintAll() { M = metrics(state); fillForm(); paintBudget(); paintText(); paintDetails(); drawPlan(); paintPicked(); refit(); refresh(); paintMode(); paintLinks(); syncUrl(); }
+  const compactScene = matchMedia("(max-width: 760px)"), studio = root.querySelector(".studio"), scene = $("sim-stage");
+  function placeScene() { if (compactScene.matches) $("guests").before(scene); else studio.prepend(scene); draw(); }
+  placeScene(); compactScene.addEventListener("change", placeScene);
   autoLine = addLine({ name: "", price: 0 }); foldSteps(); view("aerial"); paintAll(); if (location.hash.length > 1 && !location.hash.includes("=")) { const n = $(location.hash.slice(1)); if (n && root.contains(n) && n.closest("details")) { reveal(n); n.scrollIntoView(); } } paintPlay(); paintSaved(); $("b-own-qty").value = 1; count("sim_view");
   if (shared) { const r = document.querySelector('meta[name="robots"]'); if (r) r.content = "noindex,nofollow"; } if (wanted) openPlan(wanted);
 })();
