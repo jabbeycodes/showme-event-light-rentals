@@ -26,7 +26,7 @@ with sync_playwright() as p:
     for width in [320,390,768,1440]:
         c=b.new_context(viewport={'width':width,'height':900},is_mobile=width<500,has_touch=width<500,reduced_motion='reduce')
         c.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base) and r.request.method=='GET' else r.abort())
-        for pagepath,cardsets in [('/',4),('/vendors',1),('/vendor-resources',1),('/event-planning-ghana',1),('/packages',0)]:
+        for pagepath,cardsets in [('/',4),('/vendors',0),('/vendor-resources',1),('/event-planning-ghana',1),('/packages',0)]:
             page=c.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
             resp=page.goto(base+pagepath,wait_until='domcontentloaded');assert resp.status==200
             page.locator('h1').wait_for();assert page.locator('[data-browse]').count()==cardsets

@@ -9,8 +9,8 @@
   --sm-form-line:#4e4945;
   --sm-form-accent:#c41351;
   --sm-form-focus:#f2457f;
-  --sm-form-radius:var(--radius,18px);
-  --sm-form-ctl:var(--radius-ctl,12px);
+  --sm-form-radius:var(--radius,9px);
+  --sm-form-ctl:var(--radius-ctl,6px);
 }
 :is(.date-bar,.contact-form,#unlock,#bookForm,#vendorForm,.tool-panel,.tool-result) {
   min-width:0;
@@ -58,10 +58,11 @@
   counter-increment:sm-step;
   margin:0;
   min-width:0;
-  padding:clamp(18px,3vw,36px);
-  border:1px solid var(--sm-form-line);
-  border-radius:var(--sm-form-radius);
-  background:var(--sm-form-panel);
+  padding:clamp(18px,3vw,36px) 0;
+  border:0;
+  border-top:1px solid var(--sm-form-line);
+  border-radius:0;
+  background:transparent;
 }
 #bookForm > .part + .part {border-top:1px solid var(--sm-form-line)}
 #bookForm > .part .part-head h2 {display:flex;align-items:center;gap:12px}

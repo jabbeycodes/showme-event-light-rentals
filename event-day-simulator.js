@@ -1435,7 +1435,7 @@
     $("item-where").textContent = describe(state, e) + ".";
     $("item-lock").textContent = e.locked ? "Unlock" : "Lock"; $("item-lock").setAttribute("aria-pressed", e.locked);
     $$("[data-move], [data-turn], #item-rot, #item-w, #item-h, [data-size], #item-delete").forEach((n) => (n.disabled = still || (wall && n.matches("[data-turn], #item-rot, #item-h, [data-size^='h']"))));
-    const put = (id, v) => { if ($(id) !== document.activeElement) $(id).value = v; }; put("item-rot", e.rot); $("item-rot-out").textContent = e.rot + "°"; put("item-w", out(e.w)); put("item-h", out(e.h));
+    const put = (id, v) => { if ($(id) !== document.activeElement) $(id).value = v; }; put("item-rot", e.rot); syncTactile(); $("item-rot-out").textContent = e.rot + "°"; put("item-w", out(e.w)); put("item-h", out(e.h));
     $("item-w").min = $("item-h").min = out(0.4); $("item-w").max = $("item-h").max = out(40);
   }
   function pick(id) { if (picked === id) return; const old = node(picked); picked = id; if (old) { old.classList.remove("is-picked"); old.setAttribute("aria-pressed", "false"); } const n = node(id); if (n) { n.classList.add("is-picked"); n.setAttribute("aria-pressed", "true"); } paintPicked(); draw(); }
@@ -1810,13 +1810,14 @@
     const tips = reminders(state, B, LINES), hold = document.activeElement && document.activeElement.dataset.tip; $("b-tips-none").hidden = !!tips.length; $("b-tips-sum").textContent = tips.length ? `${tips.length} to look at` : "All covered"; $("b-tips").replaceChildren(...tips.map((t) => { const yes = t.label && el("button", { type: "button", className: "btn btn-ghost", textContent: t.label }), no = el("button", { type: "button", className: "b-link", textContent: "Not needed" }); no.setAttribute("aria-label", "Not needed: " + t.title); if (yes) { yes.dataset.tip = t.id; yes.addEventListener("click", () => fixTip(t)); } no.addEventListener("click", () => { bud().skip.push(t.id); changed(); $("tips-title").focus(); }); return el("li", {}, el("div", {}, el("b", { textContent: t.title }), el("p", { textContent: t.text })), el("div", { className: "tip-do" }, ...(yes ? [yes] : []), no)); })); if (hold && !$("b-tips").contains(document.activeElement)) $("tips-title").focus({ preventScroll: true });
     const sells = ["corporate", "church"].includes(state.preset), need = breakEven(T.total, B.ticket); $("b-tickets").hidden = !sells; $("b-even").textContent = need ? `You need ${need.toLocaleString("en-US")} paid tickets to cover this budget${need > state.guests ? `. That is more than your ${state.guests.toLocaleString("en-US")} guests, so raise the price or find sponsors` : `, out of ${state.guests.toLocaleString("en-US")} guests`}.` : "Leave this empty if the event is free.";
     $$("[data-money]").forEach((box) => paintMoney(box, box.dataset.money.split(" "))); paintItemMoney(); if ($("b-styles-box").open) paintStyles(); $("b-undo").hidden = !backup || backup.preset !== state.type;
+    syncTactile();
     const pays = momentLines(state, LINES); $("moment-money").replaceChildren(el("span", { textContent: "Paying for this moment:" }), ...pays.map((l) => { const b = el("button", { type: "button", className: "chip", textContent: `${l.name} ${cedi(l.total)}` }); b.addEventListener("click", () => jump(l.id)); return b; })); $("moment-money").hidden = !pays.length;
   }
   const DO = { off: "Leave it out", on: "Add it", tier: "Use this", pkg: "Use this", seat: "Change it", guests: "Set the number", cont: "Set it" };
   /* everything about the target in one place: the numbers, what was changed, and what to try next */
   function fitWords() {
     const R = fitReport(state, bud()), D = deviation(bud(), TOTAL), parts = [R.off.length && `${R.off.length} ${R.off.length === 1 ? "item" : "items"} left out`, R.simpler.length && `${R.simpler.length} on a simpler version`, R.pkg && `lighting on ${R.pkg}`].filter(Boolean);
-    if (!bud().target) return "Type the most you want to spend. The plan fits itself to it, and every change after that shows how far you are from it.";
+    if (!bud().target) return "Drag the budget scale or enter the most you want to spend. The plan fits itself to it, and every change after that shows how far you are from it.";
     if (!R.any) return D.state === "over" ? "The plan is over your target. Tap Fit my plan again, or pick a change below." : "The full plan fits your target. Nothing was cut.";
     return `Changed to fit: ${list(parts)}.${D.state === "over" ? " The rest is must have or your own choice, so it stayed. Pick a change below, raise the target or bring in real quotes." : ""}`;
   }
@@ -1840,7 +1841,7 @@
   $("m-fit").addEventListener("click", fitNow);
   $("m-full").addEventListener("click", () => { const B = bud(), [n] = fitPlan(state, { ...B, target: 0 }); B.auto = false; B.fit = noFit(); showPlan(n, "The full plan is back."); $("ideas-title").focus({ preventScroll: true }); });
   $("m-auto").addEventListener("change", (e) => { if (e.target.checked) fitNow(); else { bud().auto = false; changed(); } });
-  $("setup").addEventListener("submit", (e) => { e.preventDefault(); if (!bud().target) { announce("Type your target budget first.", 50); $("f-target").focus(); return; } fitNow(); });
+  $("setup").addEventListener("submit", (e) => { e.preventDefault(); if (!bud().target) { announce("Set your target budget first.", 50); $("f-target").focus(); return; } fitNow(); });
   /* the distance from the target follows every key. The plan itself waits until you finish the number */
   $$("[data-target]").forEach((f) => { f.addEventListener("input", () => { bud().target = amount(f.value); changed(); }); f.addEventListener("change", () => { if (bud().auto) showPlan(refitted(state), `${fitWords()} ${deviation(bud(), TOTAL).text}.`); }); f.addEventListener("blur", () => paintBudget()); });
   function fixTip(t) {
@@ -2262,12 +2263,64 @@
   $("q-present").addEventListener("click", () => { if (allowed()) { sheet(quote()); showPreview(); } });
   $("q-print").addEventListener("click", () => { if (allowed()) { sheet(quote()); printSheet("q-say"); } });
 
+  /* ---------- tactile numeric scales ----------
+     Native range inputs, exact entry preserved, one source of truth. Stepped
+     maps give normal-sized events useful precision without capping large ones. */
+  const tactileControls = [];
+  const rangeSteps = (from, to, step) => Array.from({length: Math.round((to-from)/step)+1}, (_, i) => r2(from+i*step));
+  const guestScale = [...rangeSteps(10,500,10), ...rangeSteps(550,2000,50), ...rangeSteps(2100,5000,100)];
+  const budgetScale = [0,...rangeSteps(5000,250000,5000),...rangeSteps(275000,1000000,25000),...rangeSteps(1100000,5000000,100000)];
+  const scaleIndex = (a,v) => a.reduce((j,n,i) => abs(n-v)<abs(a[j]-v)?i:j,0);
+  let tactileEnabled = true, tapAudio = null, tapAt = -Infinity;
+  try { tactileEnabled = localStorage.getItem("showme-sim-feedback") !== "off"; } catch (_) {}
+  function armTap(e) {
+    if (!tactileEnabled || !e.isTrusted) return;
+    try { const Audio = window.AudioContext || window.webkitAudioContext; if (!Audio) return; tapAudio = tapAudio || new Audio(); if (tapAudio.state === "suspended") tapAudio.resume().catch(()=>{}); } catch (_) {}
+  }
+  function tactileTick(e) {
+    if (!tactileEnabled || !e.isTrusted || performance.now()-tapAt<105) return;
+    tapAt=performance.now();
+    try { if (navigator.vibrate) navigator.vibrate(6); } catch (_) {}
+    // A brief, low-level non-musical interface tick. No playback until a real gesture.
+    try { if (tapAudio && tapAudio.state === "running") { const t=tapAudio.currentTime, o=tapAudio.createOscillator(), g=tapAudio.createGain(); o.type="sine"; o.frequency.setValueAtTime(620,t); o.frequency.exponentialRampToValueAtTime(410,t+.032); g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.022,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+.043);o.connect(g);g.connect(tapAudio.destination);o.start(t);o.stop(t+.05); } } catch (_) {}
+  }
+  function feedbackLabel() { const b=$("tactile-feedback"); b.setAttribute("aria-pressed",String(tactileEnabled)); b.querySelector("span").textContent=tactileEnabled?"Feedback on":"Feedback off"; }
+  function setupTactile() {
+    const button=$("tactile-feedback"); feedbackLabel(); button.addEventListener("click",e=>{tactileEnabled=!tactileEnabled; try {localStorage.setItem("showme-sim-feedback",tactileEnabled?"on":"off");}catch(_){} feedbackLabel();if(tactileEnabled){armTap(e);tactileTick(e);}else{try{navigator.vibrate?.(0);}catch(_){}}});
+    const guestNames = ["f-guests","g-seating","g-budget"], budgetNames=["f-target","b-target"];
+    guestNames.forEach(id=>attachScale({id,label:"Guest count",values:guestScale,read:()=>state.guests,format:v=>`${v.toLocaleString("en-US")} guests`,ends:["10","500","5,000"],middle:guestScale.indexOf(500),apply:v=>setGuests(v,"guests")}));
+    budgetNames.forEach(id=>attachScale({id,label:"Target budget",values:budgetScale,read:()=>bud().target,format:v=>v?cedi(v):"No target",ends:["GH₵0","GH₵250k","GH₵5m"],middle:budgetScale.indexOf(250000),apply:v=>{if(bud().target!==v){bud().target=v;changed();}},finish:()=>{if(bud().auto)showPlan(refitted(state),`${fitWords()} ${deviation(bud(),TOTAL).text}.`);}}));
+    const measures=[['f-w','w','Venue width',6,100,1],['f-l','l','Venue length',6,120,1],['f-aisle','aisle','Aisle width',.6,4,.1],['f-spacing','spacing','Table spacing',.3,3,.1],['f-access','access','Accessible seats',0,100,1]];
+    measures.forEach(([id,key,label,a,b,step])=>attachScale({id,label,values:rangeSteps(a,b,step),read:()=>state[key],format:v=>key==='access'?`${v} seats`:`${out(v)} ${state.units}`,ends:()=>key==='access'?[String(a),String(b)]:[`${out(a)} ${state.units}`,`${out(b)} ${state.units}`],apply:v=>{if(state[key]!==v)commit(change(state,{[key]:v}),"",key);}}));
+    // Existing rotation and contingency inputs also get gentle tactile feedback.
+    ['item-rot','b-cont'].forEach(id=>{const r=$(id);r.classList.add('tactile-native');const paint=()=>{r.style.setProperty('--scale-progress',`${(Number(r.value)-Number(r.min))/(Number(r.max)-Number(r.min))*100}%`);};r.addEventListener('pointerdown',armTap);r.addEventListener('keydown',armTap);r.addEventListener('input',e=>{paint();tactileTick(e);});tactileControls.push({sync:paint});});
+    syncTactile();
+  }
+  function attachScale(spec) {
+    const exact=$(spec.id), anchor=exact.closest('.stepper,.target-row') || exact.closest('label');
+    const box=el('div',{className:'tactile-scale'}), head=el('div',{className:'tactile-top'}), hint=el('span',{textContent:'Drag to adjust'}), value=el('output',{className:'tactile-value'}), range=el('input',{type:'range',className:'tactile-native',id:spec.id+'-range',min:0,max:spec.values.length-1,step:1});
+    range.setAttribute('aria-label',spec.label+' scale');range.setAttribute('aria-description','Use the arrow keys or drag; exact entry is beside the scale.'); value.setAttribute('for',range.id); head.append(hint,value);
+    const marks=el('div',{className:'tactile-marks'}); marks.setAttribute('aria-hidden','true'); box.append(head,range,marks);
+    if(anchor.matches('label')){ const shell=el('div',{className:'tactile-field'+(anchor.classList.contains('wide')?' wide':'')}); anchor.before(shell);anchor.htmlFor=exact.id;shell.append(anchor,box,exact); }
+    else{anchor.parentElement.classList.add(anchor.matches('.stepper')?'tactile-row':'tactile-budget-row');anchor.after(box);}
+    let pending=null,timer=0,active=false,lastApplied=-Infinity,pulse=0;
+    function visual(actual,index) { const txt=spec.format(actual);value.textContent=txt;range.setAttribute('aria-valuetext',txt);range.style.setProperty('--scale-progress',`${index/(spec.values.length-1)*100}%`); }
+    function sync() { const ends=typeof spec.ends==='function'?spec.ends():spec.ends;if(marks.childElementCount!==ends.length)marks.replaceChildren(...ends.map(t=>el('span',{textContent:t})));else ends.forEach((t,i)=>marks.children[i].textContent=t);if(ends.length===3) marks.children[1].style.left=`${spec.middle/(spec.values.length-1)*100}%`; if(active||pending!==null)return;const actual=spec.read(),i=scaleIndex(spec.values,actual);range.value=String(i);visual(actual,i); }
+    function flush() { clearTimeout(timer);timer=0;if(pending===null)return;const n=pending;pending=null;lastApplied=performance.now();spec.apply(n); }
+    function finish() { const had=active||pending!==null;flush();active=false;if(had&&spec.finish)spec.finish();syncTactile(); }
+    range.addEventListener('pointerdown',armTap);range.addEventListener('keydown',armTap);
+    range.addEventListener('input',e=>{const i=+range.value,n=spec.values[i]; active=true;pending=n;visual(n,i);tactileTick(e);box.dataset.active='true';clearTimeout(pulse);pulse=setTimeout(()=>delete box.dataset.active,180);if(performance.now()-lastApplied>=105)flush();else if(!timer)timer=setTimeout(flush,105);});
+    range.addEventListener('change',finish);range.addEventListener('blur',finish);range.addEventListener('pointercancel',finish);range.addEventListener('pointerup',()=>{if(active)setTimeout(finish,0);});
+    tactileControls.push({sync});sync();
+  }
+  function syncTactile() { for (const c of tactileControls) c.sync(); }
+
   /* ---------- start ---------- */
   /* The single redraw. State goes in once, both views come out. */
   function paintAll() { M = metrics(state); fillForm(); paintBudget(); paintText(); paintDetails(); drawPlan(); paintPicked(); refit(); refresh(); paintMode(); paintLinks(); syncUrl(); }
   const compactScene = matchMedia("(max-width: 760px)"), studio = root.querySelector(".studio"), scene = $("sim-stage");
   function placeScene() { if (compactScene.matches) $("guests").before(scene); else studio.prepend(scene); draw(); }
-  placeScene(); compactScene.addEventListener("change", placeScene);
+  placeScene(); compactScene.addEventListener("change", placeScene); setupTactile();
   autoLine = addLine({ name: "", price: 0 }); foldSteps(); view("aerial"); paintAll(); if (location.hash.length > 1 && !location.hash.includes("=")) { const n = $(location.hash.slice(1)); if (n && root.contains(n) && n.closest("details")) { reveal(n); n.scrollIntoView(); } } paintPlay(); paintSaved(); $("b-own-qty").value = 1; count("sim_view");
   if (shared) { const r = document.querySelector('meta[name="robots"]'); if (r) r.content = "noindex,nofollow"; } if (wanted) openPlan(wanted);
 })();

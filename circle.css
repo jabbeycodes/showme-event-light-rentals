@@ -35,15 +35,12 @@
   .vc-lockup .vc-name { font-size: 1.75rem; }
 }
 
-/* Circle surfaces share the rental site’s Stagecraft cards. */
+/* Open editorial composition for the Circle: no individual text boxes. */
 .vc-hero + .lead { margin-top: var(--s4); }
-body .paths > .path { border: 1px solid var(--line-2); border-radius: var(--radius); }
-body .who { gap: clamp(12px, 1.2vw, 18px); }
-body .vform { gap: 16px; }
-body .vform .part {
-  border: 1px solid var(--line-2); border-radius: var(--radius);
-  background: var(--surface);
-}
-body .vform .part + .part { border-top: 1px solid var(--line-2); }
+body .paths > .path { border:0; border-top:1px solid var(--line-2); border-radius:0; background:transparent; box-shadow:none; padding:clamp(18px,3vw,32px) 0; }
+body .who { gap:0 clamp(14px,2vw,28px); }
+body .vform { gap:24px; }
+body .vform .part, body .vform .part + .part { border:0; border-top:1px solid var(--line-2); border-radius:0; background:transparent; padding:clamp(18px,3vw,28px) 0; }
 body .vform .send { margin-top: var(--s2); }
-body .how .steps { border-radius: var(--radius); overflow: clip; }
+body .how .steps { border:0; border-radius:0; overflow:visible; gap:0 clamp(16px,2vw,28px); }
+body .how .steps li, body .how .steps li + li { border:0; border-top:1px solid var(--line-2); border-radius:0; background:transparent; padding:clamp(16px,2vw,24px) 0; }

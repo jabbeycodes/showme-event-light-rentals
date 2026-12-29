@@ -23,9 +23,9 @@
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px; --s9: 96px;
   --section: clamp(80px, 10vw, 152px);
   --gel: #D9C39A;
-  --radius: 18px;     /* feature cards, panels and event photography */
-  --radius-sm: 8px;   /* small framed parts, media thumbnails */
-  --radius-ctl: 12px; /* buttons, inputs and controls */
+  --radius: 9px;     /* feature cards, panels and event photography */
+  --radius-sm: 4px;   /* small framed parts, media thumbnails */
+  --radius-ctl: 6px; /* buttons, inputs and controls */
   --mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace; /* index numerals only */
   --ease: cubic-bezier(.2, .7, .2, 1);
   --display: "Anton", "Impact", "Arial Narrow", sans-serif;
@@ -506,28 +506,30 @@ p.after { display: block; }
 @media (forced-colors: active) { .btn, .chip, .step-btn, .switch i, .rail-book { border-color: ButtonText; } .switch input:checked + i { background: Highlight; } .wash i { forced-color-adjust: none; } .lamps { display: none; } }
 @media print { .site-header, .book-bar, .rail, .final, .site-footer, .rig-stage { display: none; } body { color: #000; } }
 
-/* ===== Stagecraft cards =====
-   A modest radius and breathing room separate choices, while pricing tables
-   and text-led guides keep their efficient ruled editorial rhythm. */
-:is(.pkgs, .hub-grid, .gear, .event-rows, .partners, .who, .inside, .cards, .paths) {
-  gap: clamp(12px, 1.2vw, 18px); border: 0;
-}
-:is(.pkgs, .hub-grid, .gear, .event-rows, .partners, .who, .inside, .cards, .paths) > * {
-  min-width: 0; border: 1px solid var(--line-2); border-radius: var(--radius);
-  background-color: var(--surface);
-}
-:is(.hub-grid, .event-rows) > *:hover { border-color: var(--gel); }
+/* ===== Stagecraft: product cards and unboxed editorial sections =====
+   Only actual equipment/package choices use enclosing surfaces. Text, links,
+   benefits, categories and rules sit directly on the stage with fine dividers. */
+:is(.pkgs, .gear) { gap: clamp(12px, 1.2vw, 18px); border: 0; }
+:is(.pkgs, .gear) > * { min-width: 0; border: 1px solid var(--line-2); border-radius: var(--radius); background-color: var(--surface); }
+body :is(.hub-grid, .event-rows, .partners, .who, .inside, .cards, .paths) { gap: 0 clamp(18px, 2.4vw, 32px); border: 0; background: transparent; }
+body :is(.hub-grid, .event-rows, .partners, .who, .inside, .cards, .paths) > * { min-width: 0; border: 0; border-top: 1px solid var(--line-2); border-radius: 0; background: transparent; box-shadow: none; }
+body :is(.hub-grid, .event-rows) > *:hover { border-top-color: var(--gel); }
+body .hub-card, body .event-rows a, body :is(.partners,.who,.inside) > li { padding: clamp(16px,2.2vw,24px) 0; }
+body .who > li { padding-right: 8px; }
+body :is(.links,.cat-nav) { border-left:0; border-right:0; border-radius:0; box-shadow:none; }
+body .links > * { border:0; border-bottom:1px solid var(--line-2); }
+body .links a { padding-inline:0; }
+@media (max-width:760px) { body :is(.event-rows,.partners,.inside,.hub-grid) > :last-child { border-bottom:1px solid var(--line-2); } body .event-rows { margin-top:20px; } }
 .gear img { border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0; }
 @media (max-width: 720px) {
   .gear > li:not(.gear-lg) img { border-radius: calc(var(--radius) - 1px); }
 }
-.links { gap: 0; border: solid var(--line-2); border-width: 1px 0 0 1px; }
-.links > * { min-width: 0; border: solid var(--line-2); border-width: 0 1px 1px 0; }
-.links, .cat-nav { border-radius: var(--radius); overflow: clip; box-shadow: inset 0 0 0 1px var(--line-2); }
+.links { gap: 0; border-top: 1px solid var(--line-2); }
+.links > * { min-width: 0; }
 :is(.hub-card, .links a, .event-rows a):focus-visible { outline-offset: -3px; }
 .hub-card, .links a, .event-rows a { transition: background-color .15s ease; }
-@media (hover: hover) { :is(.hub-card, .links a, .event-rows a):hover { background: var(--surface); } }
-:is(.hub-card, .links a, .event-rows a):active { background: var(--surface-2); }
+@media (hover: hover) { :is(.hub-card, .links a, .event-rows a):hover { color: var(--ivory); } }
+:is(.hub-card, .links a, .event-rows a):active { color: var(--gel); }
 /* A short last row stretches to the frame instead of leaving a hole */
 @media (min-width: 981px) { :is(.hub-grid:not(.two, .booking-paths)) > :last-child:nth-child(3n+1) { grid-column: span 3; } .hub-grid:not(.two, .booking-paths) > :last-child:nth-child(3n+2) { grid-column: span 2; } }
 @media (min-width: 641px) and (max-width: 980px) { .hub-grid > :last-child:nth-child(odd) { grid-column: span 2; } }
@@ -547,7 +549,7 @@ p.after { display: block; }
 .pkg-badge { grid-area: 1 / 1; justify-self: end; font: 600 .75rem/1.5 var(--body); letter-spacing: .06em; color: var(--ivory-2); }
 /* Recommended: one 1px magenta rule, a magenta label and a lifted surface */
 .pkg-pop { background: var(--surface-2); border-color: var(--magenta-hi); }
-.pkg-pop::after { content: ""; position: absolute; inset: 0 18px auto; height: 1px; background: var(--magenta-hi); }
+.pkg-pop::after { content: ""; position: absolute; inset: 0 9px auto; height: 1px; background: var(--magenta-hi); }
 .pkg-pop .pkg-badge { color: var(--magenta-hi); }
 .pkg:target { outline: 1px solid var(--magenta-hi); outline-offset: -2px; }
 .pkg h3 { font-size: 1.75rem; }

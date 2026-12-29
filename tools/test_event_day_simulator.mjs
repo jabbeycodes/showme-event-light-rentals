@@ -345,6 +345,6 @@ for(const p of presets)for(const[w,l]of[[6,6],[60,80],[12,40]]){const s=S.change
  assert(!/\$\("[a-z-]*wa"\)\.addEventListener\("click"|currentTarget\.href/.test(js),'no WhatsApp address is changed during a tap');
  for(const id of ['b-wa','share-wa','ask-wa','q-wa'])assert(js.includes(`$("${id}").href = "https://wa.me/`)&&new RegExp(`id="${id}" data-own-wa`).test(page),id);
  for(const id of ['share-link','b-text','q-text','present-link'])assert(new RegExp(`<textarea class="share-link" id="${id}" rows="\\d" readonly aria-label="[^"]+" hidden>`).test(page),id+' is a readable fallback');
- assert(!/opacity:0/.test(js),'no invisible copy box');assert(/event-day-simulator\.css\?v=11/.test(page)&&/event-day-simulator\.js\?v=9/.test(page),'new asset versions');
+ assert(!/opacity:0/.test(js),'no invisible copy box');assert(/event-day-simulator\.css\?v=15/.test(page)&&/event-day-simulator\.js\?v=12/.test(page),'new asset versions');
 }
 console.log('PASS: package parity, preset scenes, seating maths and layouts, venues, canopies, decor and own colours, risks, element controls, one scene in two views, guest number, budget maths and privacy, target fit, suggestions and priorities, 23 event types, event master map, 360 motion, link round trip and bad input, page contract, print and share, short links and the unlock step.');
