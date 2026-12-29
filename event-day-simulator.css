@@ -639,3 +639,33 @@ html:has(.gate[open]) { overflow: hidden; }
   #sim .sim-edit-jump { display: inline-flex; justify-self: start; align-items: center; gap: 12px; min-height: 44px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; color: var(--gold); }
   #sim #guests { scroll-margin-top: 85px; }
 }
+
+/* Tactile planning controls: large native touch targets, live readout, exact inputs. */
+#sim .setup-title-row { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+#sim .tactile-feedback { display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:6px 12px; border:1px solid var(--line-2); border-radius:var(--radius-ctl); background:var(--stage); color:var(--gel); font:600 .8125rem/1.2 var(--body); cursor:pointer; }
+#sim .tactile-feedback[aria-pressed=false] { color:var(--ivory-2); }
+#sim .tactile-feedback svg { width:18px; height:18px; }
+#sim .tactile-field { display:grid; gap:6px; min-width:0; }
+#sim .tactile-scale { min-width:0; display:grid; gap:0; padding:10px 12px 8px; border:1px solid var(--line-2); background:var(--stage); border-radius:var(--radius-ctl); }
+#sim .tactile-top { display:flex; align-items:baseline; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+#sim .tactile-top>span { font-size:.75rem; font-weight:500; color:var(--ivory-2); }
+#sim .tactile-value { font:700 1rem/1.3 var(--body); color:var(--gel); font-variant-numeric:tabular-nums; transition:transform .16s ease,color .16s ease; }
+#sim .tactile-scale[data-active=true] .tactile-value { color:var(--ivory); transform:scale(1.035); }
+#sim .tactile-marks { display:flex; justify-content:space-between; position:relative; font-size:.6875rem; line-height:1.2; color:var(--ivory-2); font-variant-numeric:tabular-nums; }
+#sim .tactile-marks span:nth-child(2):not(:last-child) { position:absolute; transform:translateX(-50%); white-space:nowrap; }
+#sim input.tactile-native[type=range] { --scale-progress:0%; display:block; appearance:none; -webkit-appearance:none; width:100%; height:46px; min-height:46px; padding:0; margin:0; border:0; background:none; cursor:pointer; touch-action:pan-y; }
+#sim input.tactile-native::-webkit-slider-runnable-track { height:8px; border-radius:99px; background:linear-gradient(90deg,var(--magenta-hi) 0 var(--scale-progress),var(--surface-2) var(--scale-progress) 100%); border:1px solid var(--line-2); }
+#sim input.tactile-native::-moz-range-track { height:8px; border-radius:99px; background:var(--surface-2); border:1px solid var(--line-2); }
+#sim input.tactile-native::-moz-range-progress { height:8px; border-radius:99px; background:var(--magenta-hi); }
+#sim input.tactile-native::-webkit-slider-thumb { appearance:none; -webkit-appearance:none; width:26px; height:26px; margin-top:-10px; border-radius:50%; background:var(--gel); border:2px solid var(--stage); box-shadow:0 0 0 1px var(--gel),0 3px 8px rgb(0 0 0/.45); }
+#sim input.tactile-native::-moz-range-thumb { width:24px; height:24px; border-radius:50%; background:var(--gel); border:2px solid var(--stage); box-shadow:0 0 0 1px var(--gel); }
+#sim input.tactile-native:active::-webkit-slider-thumb { box-shadow:0 0 0 5px rgb(242 69 127/.25); }
+#sim input.tactile-native:active::-moz-range-thumb { box-shadow:0 0 0 5px rgb(242 69 127/.25); }
+#sim input.tactile-native:focus-visible { outline:2px solid var(--gel); outline-offset:1px; border-radius:10px; }
+#sim .setup-target .target-row, #sim .setup-people .stepper { margin-top:4px; }
+#sim .setup-grid { align-items:start; }
+@media(max-width:760px) { #sim .setup-people { grid-template-columns:minmax(0,1fr); gap:6px; align-items:stretch; } #sim .setup-people .stepper { grid-template-columns:48px minmax(0,1fr) 48px; } #sim .setup-grid .setup-type { grid-template-columns:minmax(0,1fr); } }
+@media(max-width:380px) { #sim .tactile-scale { padding-inline:8px; } #sim .tool-fields:has(.tactile-field) { grid-template-columns:minmax(0,1fr); } }
+@media(prefers-reduced-motion:reduce){#sim .tactile-value { transition:none; } #sim .tactile-scale[data-active=true] .tactile-value { transform:none; }}
+@media(forced-colors:active){#sim input.tactile-native[type=range]{appearance:auto;-webkit-appearance:auto;accent-color:Highlight;} }
+@media print { #sim .tactile-scale,#sim .tactile-feedback { display:none!important; } }
