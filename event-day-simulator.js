@@ -1,4 +1,4 @@
-/* Event Day Simulator. One file, no library, no build step.
+/* ShowMe Event Simulator. One file, no library, no build step.
      1. ShowmeSim: plain functions. One state object holds the event and every element on the floor.
         partsOf() turns an element into simple shapes. Both views draw those same shapes from the same positions.
      2. The page: 2D plan (SVG), 360 view (canvas), controls, guests and budget, share, vendor quote.
@@ -26,10 +26,10 @@
     concert: [["live", "Live", 3200, [8, 4, 2, 4, 1, 0, 0, 2, 0]], ["pro-stage", "Pro Stage", 5500, [12, 6, 4, 6, 2, 0, 0, 2, 1]], ["headliner", "Headliner", 6800, [16, 8, 4, 8, 2, 2, 0, 2, 1]], ["festival", "Festival", 8000, [20, 10, 4, 10, 2, 4, 0, 4, 1]]],
     funeral: [["tribute", "Tribute", 1800, [8, 0, 2, 0, 0, 0, 0, 2, 0]], ["remembrance", "Remembrance", 2700, [12, 2, 4, 0, 0, 0, 0, 2, 0]], ["celebration-of-life", "Celebration of Life", 4800, [20, 4, 4, 0, 0, 0, 0, 4, 1]]],
   };
-  const FAMILY = { wedding: "Weddings and parties", church: "Church", corporate: "Corporate", funeral: "Funeral" };
+  const FAMILY = { wedding: "Weddings and parties", concert: "Concerts and festivals", church: "Church", corporate: "Corporate", funeral: "Funeral" };
   /* The same guest steps as the lighting cost calculator, so the two tools never disagree. */
   function recommend(s) {
-    const cat = PRESETS[s.preset].cat, all = PACKAGES[cat], g = s.guests;
+    const cat = SCENES[s.type].cat, all = PACKAGES[cat], g = s.guests;
     let i = g <= 80 ? 0 : g <= 150 ? 1 : g <= 250 ? 2 : g <= 400 ? 3 : all.length - 1;
     if (VENUES[s.venue].out && g > 150) i++;
     const [slug, name, price, kit] = all[clamp(i, 0, all.length - 1)], id = cat + "-" + slug;
@@ -105,6 +105,8 @@
     loungeset: { label: "Lounge set", short: "Lounge", code: "ls", w: 3.4, h: 2.6, seats: true },
     entrance: { label: "Main entrance", short: "Entrance", code: "en", w: 2.4, h: 0.4, wall: true },
     exit: { label: "Exit", short: "Exit", code: "ex", w: 1.6, h: 0.4, wall: true },
+    pool: { label: "Swimming pool", short: "Pool", code: "pl", w: 8, h: 4 },
+    display: { label: "Product display", short: "Product", code: "dp", w: 1.6, h: 1 },
     generator: { label: "Generator", short: "Power", code: "ge", w: 2.4, h: 1.3, out: true },
     toilets: { label: "Toilets", short: "WC", code: "wc", w: 2.6, h: 1.8, out: true },
     parking: { label: "Parking", short: "Parking", code: "pk", w: 5, h: 2.6, out: true },
@@ -217,6 +219,8 @@
       case "screen": R(0, 0, w, h * 0.4, 0.7, 0.7 + min(3, w * 0.56), "dark"); R(0, h * 0.24, w * 0.95, 0.04, 0.8, 0.6 + min(3, w * 0.56), "glass"); break;
       case "registration": R(0, 0, w, h * 0.65, 0, 0.78, "c1"); R(0, h * 0.33, w, 0.05, 0.15, 0.7, "c3"); R(-w / 4, 0, 0.35, 0.25, 0.78, 0.98, "dark"); break;
       case "entrance": case "exit": R(-w / 2 + 0.09, 0, 0.18, h, 0, 2.4, kind === "exit" ? "green" : "c3"); R(w / 2 - 0.09, 0, 0.18, h, 0, 2.4, kind === "exit" ? "green" : "c3"); R(0, 0, w, h * 0.7, 2.2, 2.45, kind === "exit" ? "green" : "c3"); break;
+      case "pool": R(0, 0, w, h, 0, 0.12, "stone", low); R(0, 0, w - 0.7, h - 0.7, 0.12, 0.14, "#2E8FB0", low); R(0, 0, w - 1.6, h - 1.6, 0.14, 0.15, "#49A9C6", low); break;
+      case "display": R(0, 0, w, h, 0, 0.8, "c1"); R(0, h / 2, w, 0.05, 0.1, 0.7, "c3"); R(0, 0, w * 0.5, h * 0.5, 0.8, 1.35, "c3"); break;
       case "generator": R(0, 0, w, h, 0.1, 1.35, "#B8892B"); R(w / 4, 0, 0.5, h * 0.8, 1.35, 1.5, "dark"); break;
       case "toilets": for (const x of [-w / 4, w / 4]) { R(x, 0, w / 2 - 0.15, h, 0, 2.3, "#5B7F95"); R(x, h / 2, w / 4, 0.05, 0.1, 2, "white"); } break;
       case "parking": R(0, 0, w, h, 0, 0.02, "#3A3B42", low); for (let i = 0, n = many(w, 2.5); i < n; i++) { const x = -w / 2 + (i + 0.5) * w / n; R(x, 0, 1.6, h - 0.5, 0.15, 0.85, i % 2 ? "#8B2F33" : "#A9B0B8"); R(x, 0.1, 1.4, (h - 0.5) * 0.55, 0.85, 1.35, "dark"); } break;
@@ -372,8 +376,160 @@
   };
   const MOMENT = (m) => ({ id: m[0], name: m[1], copy: m[2], level: m[3], tint: m[4], beam: m[5], seated: m[6], crowd: m[7], focus: m[8] });
   for (const k in PRESETS) PRESETS[k].moments = PRESETS[k].moments.map(MOMENT);
-  const momentOf = (s) => PRESETS[s.preset].moments.find((m) => m.id === s.moment) || PRESETS[s.preset].moments[0];
-  const presetFeatures = (s) => PRESETS[s.preset].features(s.w, s.l, s.guests).map(([kind, x, y, w, h, rot]) => fit(s, make(kind, x, y, { w: w || KINDS[kind].w, h: h || KINDS[kind].h, rot: rot || 0 })));
+  /* ---------- event types ---------- */
+  /* The six presets above are the scenes. Every event type in the list is one of them, or a scene with its own seating,
+     decor, order of the day and starting budget. on and off change which budget lines start ticked, cost changes a starting
+     figure, pri says what matters most. */
+  const without = (base, ...kinds) => (W, L, g) => PRESETS[base].features(W, L, g).filter((f) => !kinds.includes(f[0]));
+  const plus = (f, more) => (W, L, g) => [...f(W, L, g), ...more(W, L, g)];
+  const concertStage = (W, L) => {
+    const c = W / 2, sw = min(14, W * 0.46);
+    return [["stage", c, 2.6, sw, 4.4], ["screen", c, 0.8, min(6, sw * 0.5)], ["dance", c, 7.9, sw * 0.8, 4.4], ["speakers", c - sw / 2 - 1, 3], ["speakers", c + sw / 2 + 1, 3], ["light", c - sw / 2 + 0.7, 0.9], ["light", c + sw / 2 - 0.7, 0.9], ["light", c - sw / 2 - 1, 5.4], ["light", c + sw / 2 + 1, 5.4], ["vip", W - 1.6, L * 0.4, 4.8, 1.8, 270], ["dj", W - 2, L - 1.2], ["bar", 2.2, L - 0.9], ["catering", 0.8, L * 0.42, 4, 1, 90], ["registration", c - 4.4, L - 1], ...doors(W, L), ["generator", W + 1.7, 2.2, 2.4, 1.3, 90], ["toilets", W + 1.8, L - 2], ["parking", -1.8, L - 2.7, 5, 2.6, 90]];
+  };
+  const PRI = { must: "Must have", nice: "Nice to have", opt: "Optional" };
+  const BASE_PRI = { corporate: { led: "must", stage: "must" }, birthday: { cake: "must", attire: "nice" }, church: { decor: "nice" }, funeral: { cloth: "nice", portrait: "must" } };
+  const TYPE_LIST = {
+    wedding: ["wedding", "Weddings and family"], traditional: ["traditional", "Weddings and family"],
+    engagement: ["wedding", "Weddings and family", {
+      label: "Engagement", venue: "garden", canopy: "stretch", decor: "blush", guests: 80, w: 24, l: 22,
+      about: "The couple at the front, a small dance floor, round tables under a stretch tent.", features: without("wedding", "booth"),
+      tips: ["Keep the ring moment short and well lit, so every phone gets the picture.", "Leave space beside the couple for both sets of parents.", "A small guest list feels full in a small space. Do not over-size the tent."],
+      off: ["registration", "officiant", "car", "planner", "elders", "video", "tradlist"], cost: { decor: 7000, attire: 3000 },
+      moments: [["arrival", "Guest arrival", "Warm light and soft music while friends and family find a seat.", 0.8, "warm", 0.25, 0.45, { entrance: 0.08, bar: 5 }, ["entrance", "bar"]], ["welcome", "Welcome and prayer", "The families greet each other and an elder prays for the couple.", 0.7, "white", 0.4, 1, { sweetheart: 3 }, ["sweetheart"]], ["ring", "The ring", "The room goes quiet and one light holds on the couple.", 0.35, "warm", 1, 1, { dance: 2 }, ["dance"]], ["toast", "Toast and cake", "Glasses up, cake cut, photos with both families.", 0.65, "warm", 0.5, 0.85, { cake: 8 }, ["cake"]], ["party", "Dancing", "Colour comes up and friends fill the floor.", 0.25, "accent", 1, 0.35, { dance: 0.5, dj: 1 }, ["dance", "dj"]]],
+    }],
+    bridal: ["birthday", "Weddings and family", {
+      label: "Bridal shower", rites: "Shower extras", focal: "backdrop", canopy: "stretch", seating: "lounge", decor: "blush", guests: 30, w: 18, l: 18,
+      about: "Lounge corners around a flower backdrop, with games, gifts and photos.", features: without("birthday", "dance", "toilets"),
+      needs: ["venue", "decor", "catering", "photo", "canopy", "generator"],
+      tips: ["Put the bride's seat in front of the backdrop, facing the light.", "Keep one clear space in the middle for games.", "Lounge seats and low tables keep a small group close."],
+      off: ["kids", "attire", "balloons", "dj"], on: ["smallchops", "favours"], cost: { decor: 3000, cake: 800 }, pri: { attire: "opt" },
+      moments: [["arrival", "Guest arrival", "Friends arrive, take a drink and stop at the photo corner.", 0.85, "warm", 0.2, 0.5, { entrance: 4, booth: 5 }, ["booth", "entrance"]], ["games", "Games and stories", "Everyone gathers round for games and stories about the bride.", 0.7, "accent", 0.45, 0.9, { backdrop: 3 }, ["backdrop"]], ["gifts", "Gifts", "The bride opens her gifts while the photographer works.", 0.75, "warm", 0.6, 0.95, { gifts: 4 }, ["gifts"]], ["cake", "Cake and photos", "Bright, soft light on the cake and the whole group.", 0.7, "white", 0.8, 0.6, { cake: 10 }, ["cake", "backdrop"]]],
+    }],
+    babyshower: ["birthday", "Weddings and family", {
+      label: "Baby shower", rites: "Shower extras", focal: "gifts", venue: "hall", canopy: "none", seating: "round", decor: "whitegold", guests: 50, w: 20, l: 19,
+      about: "Gift table and cake at the front, round tables for games and food.", features: without("birthday", "dance", "bar", "generator", "toilets", "loungeset"),
+      needs: ["venue", "decor", "catering", "photo", "seats"],
+      tips: ["Give the parents to be a comfortable seat near the gift table.", "Keep the music low enough for people to talk.", "Plan the food early in the programme. Nobody should wait long to eat."],
+      off: ["kids", "attire", "makeup", "dj"], on: ["smallchops", "favours"], cost: { decor: 3000, hall: 5000, cake: 900 },
+      moments: [["arrival", "Guest arrival", "Guests bring gifts to the table and find a seat.", 0.85, "warm", 0.2, 0.55, { entrance: 5, gifts: 4 }, ["entrance", "gifts"]], ["games", "Games and advice", "Guessing games, laughter and advice from the mothers in the room.", 0.75, "white", 0.4, 1, { backdrop: 2 }, ["backdrop"]], ["gifts", "Opening gifts", "The parents open gifts while everyone watches.", 0.65, "warm", 0.7, 1, { gifts: 3 }, ["gifts"]], ["cake", "Cake and photos", "Clean light on the cake and the family photo.", 0.7, "white", 0.85, 0.7, { cake: 9 }, ["cake", "backdrop"]]],
+    }],
+    naming: ["birthday", "Weddings and family", {
+      label: "Naming ceremony", rites: "Naming ceremony", focal: "couple", venue: "compound", canopy: "aframe", seating: "round", decor: "ghana", guests: 80, w: 22, l: 20,
+      about: "The parents and baby at the front, family close by, round tables under a canopy.",
+      features: plus(without("birthday", "dance", "bar", "booth", "loungeset", "cake"), (W) => [["couple", W / 2, 2], ["cake", W / 2 + 3.4, 1.8], ["family", 2.2, 4.4, 4.8, 2.7, 90]]),
+      needs: ["venue", "decor", "catering", "photo", "canopy", "seats", "generator"],
+      tips: ["Seat the elders where they can hear the name being given.", "Keep strong light and loud sound away from the baby.", "Set the naming items on a small table before the family arrives."],
+      off: ["kids", "balloons", "favours", "attire", "makeup", "dj"], on: ["naming"], cost: { decor: 2500 }, pri: { naming: "must", cake: "nice" },
+      moments: [["arrival", "Family arrival", "Both families arrive, greet and take their seats.", 0.85, "white", 0.2, 0.55, { entrance: 0.1 }, ["entrance", "family"]], ["naming", "Prayer and naming", "An elder or minister prays, and the name is given and announced.", 0.65, "white", 0.7, 1, { couple: 4 }, ["couple"]], ["blessings", "Blessings", "Elders and family bless the child and the parents.", 0.6, "warm", 0.6, 1, { couple: 7 }, ["couple", "family"]], ["gifts", "Gifts and photos", "Guests present their gifts and take photos with the family.", 0.75, "warm", 0.5, 0.75, { gifts: 6 }, ["gifts", "backdrop"]], ["food", "Food and music", "Plates go round and people celebrate together.", 0.8, "accent", 0.35, 0.7, { catering: 10 }, ["catering"]]],
+    }],
+    anniversary: ["wedding", "Weddings and family", {
+      label: "Anniversary", decor: "emerald", guests: 100, w: 24, l: 20,
+      about: "The couple at the front with room for tributes, a dance floor and round tables.",
+      tips: ["Put old photos near the entrance. People will stand there and talk.", "Choose one or two speakers for tributes, and brief them.", "Play a song from the couple's own wedding for the first dance."],
+      off: ["registration", "officiant", "rings", "car", "elders", "tradlist"], cost: { decor: 7000, attire: 3000, photo: 2500, video: 2500 }, pri: { attire: "nice" },
+      moments: [["arrival", "Guest arrival", "Guests come in to warm light and photos from over the years.", 0.8, "warm", 0.25, 0.4, { entrance: 0.08, booth: 6 }, ["entrance", "booth"]], ["entrance", "The couple arrive", "Everyone stands as the couple walk in together.", 0.42, "accent", 0.9, 1, { aisle: 2 }, ["aisle"]], ["tributes", "Tributes and vows", "Family speak, and the couple renew their promises.", 0.55, "white", 0.6, 1, { sweetheart: 3 }, ["sweetheart"]], ["cake", "Cake and toast", "Glasses up and the cake is cut.", 0.68, "warm", 0.5, 0.85, { cake: 6 }, ["cake"]], ["dance", "Their dance", "The couple open the floor, then everyone joins them.", 0.28, "warm", 1, 0.5, { dance: 0.35, dj: 1 }, ["dance"]]],
+    }],
+    birthday: ["birthday", "Parties"],
+    houseparty: ["birthday", "Parties", {
+      label: "House party", rites: "Party extras", focal: "dance", venue: "compound", canopy: "aframe", decor: "modern", guests: 50, w: 17, l: 18,
+      about: "A dance floor in the compound, high tables around it, food and drinks at the back.", features: without("birthday", "cake", "gifts", "backdrop", "booth", "toilets", "loungeset"),
+      needs: ["catering", "dj", "canopy", "generator", "security"],
+      tips: ["Tell the neighbours early, and agree when the music goes down.", "Turn the speakers in towards the dance floor, away from the street.", "Lock the rooms you do not want guests to use."],
+      off: ["kids", "attire", "makeup", "balloons", "favours", "invites", "photo", "wrapping", "cake", "flowers"], cost: { decor: 1200, sound: 1500, dj: 1500 }, pri: { dj: "must", decor: "opt", photo: "opt" },
+      moments: [["arrival", "Guests arrive", "Music low, drinks out, people meet in the compound.", 0.7, "warm", 0.3, 0.5, { entrance: 5, bar: 8 }, ["bar", "entrance"]], ["food", "Food is ready", "The grill is on and people help themselves.", 0.65, "warm", 0.35, 0.6, { catering: 9 }, ["catering"]], ["party", "The floor fills", "Lights drop, colour comes up and the DJ takes over.", 0.2, "accent", 1, 0.25, { dance: 0.55, dj: 1 }, ["dance", "dj"]], ["last", "Last songs", "Light lifts slowly and people say goodbye.", 0.6, "warm", 0.4, 0.4, { dance: 6 }, ["dance"]]],
+    }],
+    pool: ["birthday", "Parties", {
+      label: "Pool party", rites: "Party extras", focal: "pool", seating: "lounge", decor: "modern", guests: 60, w: 26, l: 24,
+      about: "The pool is the centre, with lounge sets, a bar and food kept well back from the water.",
+      features: plus(without("birthday", "dance", "cake", "gifts", "backdrop", "loungeset"), (W) => [["pool", W / 2, 6, min(10, W * 0.4), 5]]),
+      needs: ["venue", "catering", "dj", "canopy", "generator", "toilets", "security"],
+      tips: ["Book a lifeguard, even when most guests say they will not swim.", "Keep cables, speakers and lights well away from the water.", "Serve drinks in plastic. Broken glass closes a pool."],
+      off: ["kids", "attire", "makeup", "balloons", "favours", "invites", "cake", "flowers", "wrapping"], cost: { decor: 1500 }, pri: { dj: "must", decor: "opt" },
+      moments: [["arrival", "Guests arrive", "Towels down, drinks in hand, music by the water.", 0.9, "white", 0.15, 0.5, { entrance: 4, bar: 6 }, ["bar", "pool"]], ["swim", "Pool time", "People swim and sit along the edge while a lifeguard watches.", 0.85, "white", 0.3, 0.35, { pool: 14 }, ["pool"]], ["food", "Food by the pool", "The grill opens and people settle on the lounges.", 0.7, "warm", 0.35, 0.8, { catering: 8 }, ["catering"]], ["glow", "Evening glow", "The water picks up the colour and the DJ lifts the mood.", 0.25, "accent", 1, 0.45, { pool: 10, dj: 1 }, ["pool", "dj"]]],
+    }],
+    picnic: ["birthday", "Parties", {
+      label: "Outdoor picnic", rites: "Picnic extras", focal: "catering", canopy: "stretch", seating: "rect", decor: "rustic", guests: 40, w: 19, l: 18,
+      about: "Long shared tables on the grass, food in easy reach and space for games.", features: without("birthday", "dance", "bar", "dj", "cake", "booth", "loungeset"),
+      needs: ["venue", "catering", "canopy", "seats", "toilets"],
+      tips: ["Choose shade first, then the view.", "Bring more water and ice than you think you need.", "Take bins and bags, and leave the ground clean."],
+      off: ["kids", "attire", "makeup", "balloons", "invites", "cake", "photo", "sound", "wrapping"], cost: { decor: 1000, hall: 2000, catering: 120 }, pri: { decor: "opt", photo: "opt", light: "opt", sound: "nice" },
+      moments: [["arrival", "Setting out", "Baskets open, blankets down and everyone finds a place.", 0.95, "white", 0.15, 0.5, { entrance: 4 }, ["entrance"]], ["lunch", "Shared lunch", "Long tables, passed plates and plenty of water.", 0.9, "white", 0.25, 0.95, { catering: 4 }, ["catering"]], ["gifts", "Games and gifts", "Games on the grass and small gifts for the winners.", 0.85, "warm", 0.3, 0.5, { gifts: 7 }, ["gifts"]], ["sunset", "Golden light", "One last photo together as the light turns warm.", 0.6, "warm", 0.5, 0.6, { backdrop: 12 }, ["backdrop"]]],
+    }],
+    graduation: ["birthday", "Parties", {
+      label: "Graduation party", rites: "Celebration extras", focal: "backdrop", venue: "hall", canopy: "none", seating: "round", decor: "blackgold", guests: 100, w: 24, l: 21,
+      about: "A photo backdrop for the graduate, round tables for family and a dance floor.", features: without("birthday", "loungeset", "generator", "toilets"),
+      needs: ["venue", "decor", "catering", "dj", "photo", "seats"],
+      tips: ["Leave space at the backdrop for the whole family in one photo.", "Ask one teacher or parent to speak, and keep it short.", "Print the graduate's name large. It will be in every picture."],
+      off: ["kids", "balloons", "favours"], on: ["mc"], cost: { hall: 8000, mc: 1200 },
+      moments: [["arrival", "Guest arrival", "Family and friends arrive and take photos at the booth.", 0.8, "warm", 0.25, 0.5, { entrance: 0.06, booth: 6 }, ["entrance", "booth"]], ["entrance", "The graduate arrives", "Gown on, light up and the whole room cheering.", 0.4, "accent", 0.95, 0.85, { entrance: 4 }, ["entrance"]], ["speeches", "Speeches and thanks", "Parents speak and the graduate says thank you.", 0.65, "white", 0.55, 1, { backdrop: 2 }, ["backdrop"]], ["cake", "Cake and family photo", "Bright, even light for the picture everyone keeps.", 0.75, "white", 0.8, 0.7, { cake: 12 }, ["cake", "backdrop"]], ["party", "Dancing", "The DJ takes over and the floor fills.", 0.22, "accent", 1, 0.3, { dance: 0.5, dj: 1 }, ["dance", "dj"]]],
+    }],
+    church: ["church", "Faith and farewell"], funeral: ["funeral", "Faith and farewell"],
+    concert: ["corporate", "Stage shows", {
+      label: "Concert", rites: "Artists and promotion", cat: "concert", focal: "stage", seating: "theatre", decor: "blackgold", guests: 300, w: 34, l: 32, crowd: ["#D9A83F", "#1B1A1F", "#C41351", "#2E6B78", "#F1E7D6"],
+      about: "A full stage with screen and speakers, a standing area in front and rows behind.", features: concertStage,
+      needs: ["venue", "dj", "mc", "photo", "security", "toilets", "generator"],
+      tips: ["Keep a clear gap between the stage and the crowd for security.", "Put the sound desk where the engineer hears what the crowd hears.", "Agree the running order and the sound check with every artist in writing."],
+      off: ["catering", "drinks", "badges", "branding", "decor", "flowers", "invites", "linen", "tables", "planner"], on: ["band", "firstaid"], cost: { band: 10000, sound: 6000, stage: 5000 }, pri: { light: "must", band: "must", sound: "must", mc: "nice", publicity: "must", catering: "opt", drinks: "opt", decor: "opt", flowers: "opt" },
+      moments: [["doors", "Doors open", "House light up, music low, people find their place.", 0.85, "white", 0.2, 0.4, { entrance: 0.05, bar: 8 }, ["entrance", "bar"]], ["opening", "Opening act", "The first act warms up the room.", 0.45, "accent", 0.7, 0.8, { dance: 0.1, stage: 3 }, ["stage"]], ["headline", "Headline act", "Full light, full sound and the standing area packed.", 0.15, "accent", 1, 0.7, { dance: 0.25, stage: 5 }, ["stage", "dance"]], ["encore", "Encore", "One more song with every light on the crowd.", 0.3, "warm", 1, 0.75, { dance: 0.3, stage: 6 }, ["dance"]]],
+    }],
+    festival: ["corporate", "Stage shows", {
+      label: "Festival", rites: "Artists and promotion", cat: "concert", focal: "stage", venue: "garden", canopy: "pagoda", seating: "cocktail", decor: "kente", guests: 400, w: 44, l: 40, crowd: ["#E0A526", "#1F7A3D", "#C2272D", "#F1E7D6", "#4B2A86"],
+      about: "An open-air stage, food and drinks at the sides and tents for shade.", features: concertStage,
+      needs: ["venue", "catering", "dj", "mc", "photo", "canopy", "security", "toilets", "generator"],
+      tips: ["Walk the ground with security and mark the ways out before you place anything.", "Put water, toilets and first aid where people can see them.", "Plan for rain on the stage as well as on the crowd."],
+      off: ["catering", "drinks", "badges", "decor", "flowers", "invites", "linen", "planner"], on: ["band", "cultural", "firstaid"], cost: { band: 10000, sound: 6000, stage: 5000 }, pri: { light: "must", band: "must", publicity: "must", firstaid: "must", cultural: "nice", catering: "opt", drinks: "opt", decor: "opt", flowers: "opt" },
+      moments: [["gates", "Gates open", "People come in, look round the stalls and find shade.", 0.95, "white", 0.15, 0.3, { entrance: 0.04, catering: 10 }, ["entrance", "catering"]], ["culture", "Drums and dance", "Drummers and dancers take the stage in full colour.", 0.7, "warm", 0.5, 0.5, { stage: 9, dance: 0.08 }, ["stage"]], ["headline", "Headline act", "The biggest crowd of the day in front of the stage.", 0.2, "accent", 1, 0.35, { dance: 0.2, stage: 5 }, ["stage", "dance"]], ["closing", "Closing", "One last song, then light up so everyone gets out safely.", 0.65, "warm", 0.6, 0.4, { dance: 0.1, stage: 8 }, ["stage", "entrance"]]],
+    }],
+    corporate: ["corporate", "Business and community"],
+    launch: ["corporate", "Business and community", {
+      label: "Product launch", focal: "display", seating: "theatre", decor: "blackgold", guests: 120, w: 25, l: 22,
+      about: "The product on the stage beside the screen, rows facing it and a demo corner at the back.", features: plus(without("corporate", "generator"), (W) => [["display", W / 2 - min(8, W * 0.36) * 0.3, 2.6]]),
+      tips: ["Keep the product covered until the reveal, and rehearse it once.", "Give the press a clear line to the stage.", "Put someone who knows the product at the demo table."],
+      off: ["planner"], on: ["livestream", "materials"], cost: { branding: 6000 }, pri: { branding: "must", publicity: "must", livestream: "nice" },
+      moments: [["registration", "Guests and press arrive", "Badges, drinks and first photos at the brand wall.", 0.9, "white", 0.15, 0.4, { registration: 0.1, booth: 6 }, ["registration", "booth"]], ["story", "The story", "The host explains the problem the product solves.", 0.5, "white", 0.6, 1, { lectern: 1 }, ["lectern", "screen"]], ["reveal", "The reveal", "The room goes dark, then every light finds the product.", 0.15, "accent", 1, 1, { display: 2 }, ["display"]], ["demo", "Try it", "Light lifts and people come up to see it for themselves.", 0.8, "warm", 0.4, 0.45, { display: 12, catering: 8 }, ["display", "catering"]]],
+    }],
+    conference: ["corporate", "Business and community", {
+      label: "Conference", focal: "lectern", seating: "classroom", decor: "whitegold", guests: 150, w: 28, l: 28,
+      about: "Desks in rows facing a stage and screen, with registration and coffee at the back.",
+      tips: ["Give every desk a power point, or say clearly where to charge.", "Leave time between sessions. People need to move and talk.", "Test every speaker's slides on the real screen."],
+      on: ["materials", "wifi"], off: ["flowers"], cost: { branding: 3000 }, pri: { badges: "must", wifi: "nice", materials: "nice", decor: "opt", flowers: "opt" },
+      moments: [["registration", "Registration", "People sign in, collect badges and get coffee.", 0.95, "white", 0.15, 0.35, { registration: 0.12, catering: 8 }, ["registration"]], ["opening", "Opening", "The host welcomes everyone and sets out the day.", 0.7, "white", 0.5, 1, { lectern: 1 }, ["lectern"]], ["sessions", "Sessions", "Room light drops a little so the slides read well.", 0.5, "white", 0.6, 1, { lectern: 2 }, ["screen"]], ["panel", "Panel and questions", "Speakers sit together and take questions from the floor.", 0.65, "warm", 0.6, 0.95, { stage: 5 }, ["stage"]], ["networking", "Networking", "Food, business cards and new contacts.", 0.85, "warm", 0.3, 0.4, { catering: 0.14, booth: 6 }, ["catering"]]],
+    }],
+    gala: ["corporate", "Business and community", {
+      label: "Dinner or gala", focal: "stage", seating: "round", decor: "blackgold", guests: 150, w: 28, l: 26,
+      about: "A stage for speeches, a dance floor in front and round tables set for dinner.",
+      features: plus(without("corporate", "generator"), (W) => [["dance", W / 2, 7, 5, 5]]),
+      tips: ["Serve the first course before the first speech.", "Light the tables low and warm, and the stage a little brighter.", "Print table numbers people can read from the door."],
+      off: ["badges", "publicity", "permits", "led"], on: ["waiters", "smallchops"], cost: { catering: 280, decor: 9000 }, pri: { decor: "must", led: "nice", waiters: "nice", band: "nice", linen: "must" },
+      moments: [["arrival", "Welcome drinks", "Guests arrive, take photos and find their table.", 0.8, "warm", 0.3, 0.4, { entrance: 0.06, booth: 8 }, ["entrance", "booth"]], ["dinner", "Dinner", "Low, warm light on the tables and quiet music.", 0.55, "warm", 0.3, 1, { catering: 5 }, ["catering"]], ["speeches", "Speeches", "Tables dim a little and the stage comes up.", 0.45, "white", 0.7, 1, { lectern: 1 }, ["lectern"]], ["awards", "Awards and thanks", "Winners walk to the stage in full light.", 0.4, "accent", 0.95, 0.95, { stage: 5 }, ["stage"]], ["dance", "Dancing", "The floor opens and the evening turns into a party.", 0.2, "accent", 1, 0.45, { dance: 0.3, dj: 1 }, ["dance"]]],
+    }],
+    school: ["corporate", "Business and community", {
+      label: "School event", rites: "Programme and awards", focal: "stage", venue: "compound", canopy: "aframe", seating: "theatre", decor: "emerald", guests: 250, w: 30, l: 28,
+      about: "A low stage under canopies on the school grounds, with rows for pupils and parents.",
+      needs: ["venue", "decor", "catering", "mc", "photo", "canopy", "seats", "generator", "toilets", "security"],
+      tips: ["Seat the youngest pupils at the front, with a teacher at each row.", "Give children water and shade before anything else.", "Check the microphone height for small speakers."],
+      off: ["badges", "publicity", "permits", "planner", "led", "branding", "flowers"], on: ["printing"], cost: { catering: 80, drinks: 15, decor: 2500, mc: 800, photo: 1500, video: 1500 }, pri: { led: "nice", water: "must", printing: "nice", video: "opt" },
+      moments: [["arrival", "Parents arrive", "Teachers guide families to their seats.", 0.95, "white", 0.15, 0.55, { entrance: 0.05, registration: 4 }, ["entrance", "registration"]], ["opening", "Opening and anthem", "Everyone stands, then the head welcomes the school.", 0.85, "white", 0.4, 1, { lectern: 1 }, ["lectern"]], ["shows", "Performances", "Choir, drama and dance from the pupils.", 0.6, "accent", 0.8, 1, { stage: 10 }, ["stage"]], ["prizes", "Prize giving", "Names are called and prizes are handed out.", 0.75, "warm", 0.6, 1, { stage: 4 }, ["stage", "lectern"]]],
+    }],
+    charity: ["corporate", "Business and community", {
+      label: "Charity event", rites: "Cause and promotion", focal: "lectern", seating: "round", decor: "purple", guests: 120, w: 26, l: 24,
+      about: "Round tables facing a stage and screen, so the story and the pledges stay in view.", features: without("corporate", "generator"),
+      tips: ["Show one real story, with permission, instead of many numbers.", "Make giving easy: a mobile money number on every table.", "Ask suppliers for part of the cost as a gift, and thank them by name."],
+      off: ["badges", "planner", "permits"], on: ["printing"], cost: { catering: 150, decor: 3000, branding: 2000, publicity: 1500 }, pri: { branding: "nice", decor: "nice", led: "nice" },
+      moments: [["arrival", "Guest arrival", "Guests sign in and read about the cause.", 0.85, "warm", 0.2, 0.45, { registration: 8, entrance: 5 }, ["registration"]], ["story", "The story", "The room dims for the film and the first speaker.", 0.35, "white", 0.7, 1, { lectern: 1 }, ["screen", "lectern"]], ["pledges", "Pledges", "Light comes up so the host can see every hand.", 0.7, "accent", 0.6, 1, { stage: 3 }, ["stage"]], ["thanks", "Thanks and food", "Donors are thanked and people share a meal.", 0.8, "warm", 0.3, 0.7, { catering: 9 }, ["catering"]]],
+    }],
+    custom: ["birthday", "Something else", {
+      label: "Custom event", rites: "Event extras", focal: "backdrop", venue: "hall", canopy: "none", seating: "round", decor: "whitegold", guests: 100, w: 24, l: 21,
+      about: "A simple starting plan. Name it, then change anything.", features: without("birthday", "cake", "gifts", "loungeset", "booth", "generator", "toilets"),
+      needs: ["venue", "decor", "catering", "dj", "mc", "photo", "seats"],
+      tips: ["Give the event a name first. It goes on the cover of your master map.", "Switch off the budget lines you do not need.", "Add anything special under Your own items."],
+      off: ["kids", "balloons", "attire", "makeup", "favours", "wrapping", "cake"], on: ["mc"], pri: { cake: "nice" },
+      moments: [["arrival", "Guest arrival", "People arrive, settle in and greet each other.", 0.8, "warm", 0.25, 0.5, { entrance: 0.08, bar: 5 }, ["entrance"]], ["welcome", "Welcome", "The host opens and thanks everyone for coming.", 0.7, "white", 0.5, 1, { backdrop: 1 }, ["backdrop"]], ["main", "Main programme", "Light holds on the front while the main part happens.", 0.5, "white", 0.8, 1, { backdrop: 4 }, ["backdrop", "dance"]], ["food", "Food and music", "Plates go round and people move and talk.", 0.75, "warm", 0.35, 0.65, { catering: 9 }, ["catering"]], ["closing", "Closing", "A last word, a last song and a clear way out.", 0.6, "accent", 0.6, 0.7, { dance: 0.15, dj: 1 }, ["dance"]]],
+    }],
+  };
+  const SCENES = Object.fromEntries(Object.entries(TYPE_LIST).map(([id, [base, group, o = {}]]) => [id, { ...PRESETS[base], on: [], off: [], cost: {}, ...o, base, group, pri: { ...BASE_PRI[base], ...o.pri }, moments: o.moments ? o.moments.map(MOMENT) : PRESETS[base].moments }]));
+  const momentOf = (s) => SCENES[s.type].moments.find((m) => m.id === s.moment) || SCENES[s.type].moments[0];
+  const presetFeatures = (s) => SCENES[s.type].features(s.w, s.l, s.guests).map(([kind, x, y, w, h, rot]) => fit(s, make(kind, x, y, { w: w || KINDS[kind].w, h: h || KINDS[kind].h, rot: rot || 0 })));
 
   /* ---------- seating ---------- */
   const guestSeats = (els) => els.reduce((n, e) => n + (KINDS[e.kind].seats ? seatsOf(e) : 0), 0);
@@ -415,14 +571,14 @@
   const MAX_ELEMENTS = 1300, LONG_LINK = 7000;
   const reflowKeys = ["guests", "w", "l", "seating", "aisle", "spacing"];
 
-  function create(preset = "wedding", keep = {}) {
-    const P = PRESETS[preset], s = { preset, venue: P.venue, canopy: P.canopy, w: P.w, l: P.l, guests: P.guests, seating: P.seating, decor: P.decor, custom: ["", "", ""], moment: P.moments[0].id, aisle: 1.8, spacing: 0.9, access: ceil(P.guests / 50), stepfree: true, power: true, rain: false, loadin: "unknown", units: "m", snap: true, vendors: [], checks: [], mode: "client", elements: [], ...keep };
+  function create(type = "wedding", keep = {}) {
+    const P = SCENES[type], s = { type, preset: P.base, venue: P.venue, canopy: P.canopy, w: P.w, l: P.l, guests: P.guests, seating: P.seating, decor: P.decor, custom: ["", "", ""], moment: P.moments[0].id, aisle: 1.8, spacing: 0.9, access: ceil(P.guests / 50), stepfree: true, power: true, rain: false, loadin: "unknown", units: "m", snap: true, vendors: [], checks: [], mode: "client", elements: [], ...keep };
     const f = presetFeatures(s); return finish({ ...s, power: f.some((e) => e.kind === "generator") }, [...f, ...seatPlan(s, f).seats]);
   }
   const shape = (els) => JSON.stringify(els.map((e) => [e.kind, e.x, e.y, e.w, e.h, e.rot, e.locked]));
   /* Every change to the event goes through here. Fixed items keep the places you gave them, seating is laid out again. */
   function change(s, patch) {
-    if (patch.preset && patch.preset !== s.preset) return create(patch.preset, { units: s.units, snap: s.snap, vendors: s.vendors, checks: s.checks, mode: s.mode });
+    const to = patch.type || patch.preset; if (to && to !== s.type) return create(to, { units: s.units, snap: s.snap, vendors: s.vendors, checks: s.checks, mode: s.mode });
     const n = { ...s, ...patch };
     for (const k in RANGE) n[k] = Number.isFinite(+n[k]) ? r2(clamp(+n[k], ...RANGE[k])) : s[k];
     n.guests = round(n.guests); n.access = round(n.access);
@@ -443,7 +599,7 @@
   }
   /* The smallest easy size, in steps, that seats everyone in this style. */
   function suggestSize(s) {
-    const P = PRESETS[s.preset], ratio = P.l / P.w;
+    const P = SCENES[s.type], ratio = P.l / P.w;
     /* half a square metre each is the tightest anyone can sit, so there is no point trying anything smaller */
     for (let w = max(10, floor(sqrt(s.guests * 0.5 / ratio))); w <= RANGE.w[1]; w += w < 40 ? 1 : 2) {
       const n = { ...s, w, l: clamp(round(w * ratio), ...RANGE.l) }, f = presetFeatures(n);
@@ -522,13 +678,13 @@
     const gone = missing(s); if (gone.length) put("vendors", "low", `${gone.length} ${gone.length === 1 ? "vendor" : "vendors"} still to book`, `${list(gone.map((v) => VENDORS[v]))}.`);
     const rank = { high: 0, mid: 1, low: 2 }; return out.sort((a, b) => rank[a.level] - rank[b.level]);
   }
-  const missing = (s) => Object.keys(VENDORS).filter((v) => PRESETS[s.preset].needs.includes(v) && !s.vendors.includes(v));
+  const missing = (s) => Object.keys(VENDORS).filter((v) => SCENES[s.type].needs.includes(v) && !s.vendors.includes(v));
 
   const size = (s, m) => (s.units === "ft" ? `${round(m * 3.28084 * 10) / 10} ft` : `${r2(m)} m`);
   const floorSize = (s) => (s.units === "ft" ? `${round(s.w * 3.28084)} x ${round(s.l * 3.28084)} ft` : `${s.w} x ${s.l} m`);
   const decorName = (s) => (s.custom.some(Boolean) ? DECOR[s.decor].label + " with your own colours" : DECOR[s.decor].label);
   function summary(s, M = metrics(s)) {
-    const P = PRESETS[s.preset], V = VENUES[s.venue], cover = s.canopy === "none" ? "" : ", " + CANOPIES[s.canopy].toLowerCase();
+    const P = SCENES[s.type], V = VENUES[s.venue], cover = s.canopy === "none" ? "" : ", " + CANOPIES[s.canopy].toLowerCase();
     return { line: `${P.label} for ${s.guests} guests. ${V.label}, ${floorSize(s)}${cover}.`, seats: `${M.seatsText}${M.zone ? `, plus ${M.zone} seats in special areas` : ""}`, decor: decorName(s), venue: `${V.label}, ${floorSize(s)}`, cover: CANOPIES[s.canopy], focal: KINDS[P.focal].label };
   }
 
@@ -538,7 +694,7 @@
   const pickOne = (o, v, d) => (typeof v === "string" && Object.prototype.hasOwnProperty.call(o, v) ? v : d);
   function encode(s) {
     const q = new URLSearchParams(), keys = (o, a) => Object.keys(o).map((k, i) => (a.includes(k) ? i.toString(36) : "")).join("");
-    const put = { p: s.preset, v: s.venue, k: s.canopy, w: n36(s.w), l: n36(s.l), g: s.guests, s: s.seating, d: s.decor, n: s.moment, a: n36(s.aisle), b: n36(s.spacing), x: s.access, o: [s.stepfree, s.power, s.rain, s.units === "ft", s.snap].map(Number).join(""), i: s.loadin };
+    const put = { p: s.type, v: s.venue, k: s.canopy, w: n36(s.w), l: n36(s.l), g: s.guests, s: s.seating, d: s.decor, n: s.moment, a: n36(s.aisle), b: n36(s.spacing), x: s.access, o: [s.stepfree, s.power, s.rain, s.units === "ft", s.snap].map(Number).join(""), i: s.loadin };
     for (const k in put) q.set(k, put[k]);
     if (s.custom.some(Boolean)) q.set("c", s.custom.map((c) => c.slice(1).toLowerCase()).join("."));
     if (s.vendors.length) q.set("h", keys(VENDORS, s.vendors)); if (s.checks.length) q.set("t", keys(CHECKLIST, s.checks));
@@ -549,11 +705,11 @@
   }
   /* Anything can arrive in a link, so every value is checked and a bad one falls back to the preset. A link never sets vendor mode. */
   function decode(search) {
-    const q = new URLSearchParams(search), g = (k) => q.get(k), base = create(pickOne(PRESETS, g("p"), "wedding")), s = { ...base };
+    const q = new URLSearchParams(search), g = (k) => q.get(k), base = create(pickOne(SCENES, g("p"), "wedding")), s = { ...base };
     const num = (k, key, f = Number) => { const v = q.has(k) && g(k) !== "" ? f(g(k)) : NaN; return Number.isFinite(v) ? r2(clamp(v, ...RANGE[key])) : base[key]; };
     s.venue = pickOne(VENUES, g("v"), base.venue); s.canopy = pickOne(CANOPIES, g("k"), base.canopy); s.seating = pickOne(SEATING, g("s"), base.seating); s.decor = pickOne(DECOR, g("d"), base.decor); s.loadin = pickOne(LOADIN, g("i"), base.loadin);
     s.w = num("w", "w", from36); s.l = num("l", "l", from36); s.guests = round(num("g", "guests")); s.aisle = num("a", "aisle", from36); s.spacing = num("b", "spacing", from36); s.access = round(num("x", "access"));
-    if (PRESETS[s.preset].moments.some((m) => m.id === g("n"))) s.moment = g("n");
+    if (SCENES[s.type].moments.some((m) => m.id === g("n"))) s.moment = g("n");
     if (/^[01]{5}$/.test(g("o") || "")) { const o = [...g("o")].map((v) => v === "1"); [s.stepfree, s.power, s.rain] = o; s.units = o[3] ? "ft" : "m"; s.snap = o[4]; }
     const hex = (g("c") || "").split("."); s.custom = [0, 1, 2].map((i) => (HEX.test("#" + hex[i]) ? "#" + hex[i].toLowerCase() : ""));
     const names = (o, t) => Object.keys(o).filter((k, i) => (t || "").includes(i.toString(36))); s.vendors = names(VENDORS, g("h")); s.checks = names(CHECKLIST, g("t"));
@@ -567,10 +723,86 @@
     return finish(s, els);
   }
 
+  /* ---------- event master map: names, date, place and theme ---------- */
+  /* These belong to the planner, like the budget: saved in the browser, never in the page address. A share link carries the
+     short ones after the # mark, which browsers do not send to any server. The phone number and the long notes never travel. */
+  const THEMES = { elegant: "Elegant", classic: "Classic", modern: "Modern", traditional: "Traditional Ghanaian", royal: "Royal", garden: "Garden", rustic: "Rustic", minimal: "Minimal", vintage: "Vintage", glam: "Glamorous", solemn: "Solemn and respectful", custom: "Something else" };
+  /* title: the fields that become the big heading, best choice first. fields: [id, label] for this kind of event. */
+  const EVENTS = {
+    wedding: { label: "Wedding", kicker: "The wedding of", title: [["bride", "groom"]], fields: [["bride", "Bride"], ["groom", "Groom"]], host: "Host or planner", flow: "Moments of the day", ready: { stage: "Couple's table and backdrop built and checked", lights: "Lights focused on the couple and the dance floor" } },
+    traditional: { label: "Traditional marriage", kicker: "The traditional marriage of", title: [["bride", "groom"]], fields: [["bride", "Bride"], ["groom", "Groom"], ["bridefamily", "Bride's family"], ["groomfamily", "Groom's family"]], host: "Host or planner", flow: "Order of the ceremony", ready: { stage: "Couple's seats and gift display ready", sound: "Microphones tested for both family spokespeople", lights: "Lights focused on the couple and the gifts" } },
+    funeral: { label: "Funeral", kicker: "In loving memory of", title: [["deceased"], ["family"]], fields: [["deceased", "Name of the deceased"], ["family", "Family name"], ["mourner", "Chief mourner or host"]], host: "Planner", flow: "Order of the day", ready: { stage: "Coffin area, portrait and wreaths in place", sound: "Microphone tested for prayers and tributes", lights: "Steady light on the portrait and the lectern" } },
+    church: { label: "Church program", kicker: "Church program", title: [["programme"], ["church"]], fields: [["programme", "Programme title"], ["church", "Church"], ["pastor", "Host pastor or minister"]], host: "Planner or coordinator", flow: "Order of service", ready: { stage: "Altar, pulpit and choir area ready", sound: "Pulpit, choir and band microphones tested", lights: "Lights focused on the pulpit and the choir" } },
+    corporate: { label: "Corporate event", kicker: "Corporate event", title: [["event"], ["company"]], fields: [["event", "Event title"], ["company", "Company"], ["contact", "Host or contact person"]], host: "Planner", flow: "Run of the event", ready: { stage: "Stage, screen and branding checked", sound: "Slides, microphones and sound tested", lights: "Speaker lit, screen kept clear of light" } },
+    birthday: { label: "Birthday", kicker: "Celebrating", title: [["celebrant"]], fields: [["celebrant", "Celebrant"], ["age", "Age they are turning"], ["hostedby", "Hosted by"]], host: "Planner", flow: "Moments of the day", ready: { stage: "Cake table and backdrop built and checked", lights: "Lights focused on the cake and the dance floor" } },
+    naming: { label: "Naming ceremony", kicker: "The naming ceremony of", title: [["baby"], ["parents"]], fields: [["baby", "Baby's name"], ["parents", "Parents"], ["hostedby", "Hosted by"]], host: "Planner", flow: "Order of the ceremony", ready: { stage: "Naming table and family seats ready", lights: "Soft light on the family and the baby" } },
+    engagement: { label: "Engagement", kicker: "The engagement of", title: [["bride", "groom"]], fields: [["bride", "Bride to be"], ["groom", "Groom to be"]], host: "Host or planner", flow: "Moments of the day", ready: { stage: "Couple's table and backdrop built and checked", lights: "Lights focused on the couple" } },
+    bridal: { label: "Bridal shower", kicker: "A bridal shower for", title: [["bride"]], fields: [["bride", "Bride to be"], ["hostedby", "Hosted by"]], host: "Planner", flow: "Moments of the day", ready: { stage: "Backdrop and bride's seat ready", lights: "Soft light on the backdrop" } },
+    babyshower: { label: "Baby shower", kicker: "A baby shower for", title: [["parents"]], fields: [["parents", "Parents to be"], ["hostedby", "Hosted by"]], host: "Planner", flow: "Moments of the day", ready: { stage: "Gift table and cake table ready", lights: "Soft light on the gifts and the cake" } },
+    anniversary: { label: "Anniversary", kicker: "Celebrating the marriage of", title: [["bride", "groom"]], fields: [["bride", "Wife"], ["groom", "Husband"], ["years", "Years together"], ["hostedby", "Hosted by"]], host: "Planner", flow: "Moments of the day", ready: { stage: "Couple's table and backdrop built and checked", lights: "Lights focused on the couple and the dance floor" } },
+    graduation: { label: "Graduation party", kicker: "Celebrating the graduation of", title: [["celebrant"]], fields: [["celebrant", "Graduate"], ["school", "School or programme"], ["hostedby", "Hosted by"]], host: "Planner", flow: "Moments of the day", ready: { stage: "Photo backdrop built and checked", lights: "Lights focused on the backdrop and the dance floor" } },
+    houseparty: { label: "House party", kicker: "House party", title: [["eventtitle"], ["hostedby"]], fields: [["eventtitle", "Party name"], ["hostedby", "Hosted by"]], host: "Planner", flow: "Moments of the day", ready: { stage: "Dance floor clear and level", lights: "Lights focused on the dance floor" } },
+    pool: { label: "Pool party", kicker: "Pool party", title: [["eventtitle"], ["hostedby"]], fields: [["eventtitle", "Party name"], ["hostedby", "Hosted by"]], host: "Planner", flow: "Moments of the day", ready: { stage: "Pool checked, edges dry and lifeguard in place", lights: "Lights and cables kept away from the water" } },
+    picnic: { label: "Outdoor picnic", kicker: "Outdoor picnic", title: [["eventtitle"], ["hostedby"]], fields: [["eventtitle", "Picnic name"], ["hostedby", "Hosted by"]], host: "Planner", flow: "Moments of the day", ready: { stage: "Tables, shade and food area ready", lights: "Lights ready for the evening" } },
+    concert: { label: "Concert", kicker: "Live in concert", title: [["event"], ["artists"]], fields: [["event", "Show title"], ["artists", "Artists"], ["company", "Organiser"], ["contact", "Contact person"]], host: "Production manager", flow: "Running order", ready: { stage: "Stage, screen and barriers checked", sound: "Sound check done with every artist", lights: "Lights programmed and tested" } },
+    festival: { label: "Festival", kicker: "Festival", title: [["event"], ["company"]], fields: [["event", "Festival name"], ["artists", "Artists"], ["company", "Organiser"], ["contact", "Contact person"]], host: "Production manager", flow: "Running order", ready: { stage: "Stage and barriers checked and covered for rain", sound: "Sound check done with every artist", lights: "Lights programmed and tested" } },
+    launch: { label: "Product launch", kicker: "Product launch", title: [["event"], ["company"]], fields: [["event", "Product or launch name"], ["company", "Company"], ["contact", "Host or contact person"]], host: "Planner", flow: "Run of the event", ready: { stage: "Stage, screen and product display checked", sound: "Slides, microphones and sound tested", lights: "Reveal light rehearsed" } },
+    conference: { label: "Conference", kicker: "Conference", title: [["event"], ["company"]], fields: [["event", "Conference title"], ["company", "Organiser"], ["contact", "Host or contact person"]], host: "Planner", flow: "Programme", ready: { stage: "Stage, screen and branding checked", sound: "Slides, microphones and sound tested", lights: "Speaker lit, screen kept clear of light" } },
+    gala: { label: "Dinner or gala", kicker: "An evening with", title: [["event"], ["company"]], fields: [["event", "Dinner or gala title"], ["company", "Hosted by"], ["contact", "Contact person"]], host: "Planner", flow: "Run of the evening", ready: { stage: "Stage and dance floor built and checked", lights: "Warm light on the tables, stage lit" } },
+    school: { label: "School event", kicker: "School event", title: [["event"], ["school"]], fields: [["event", "Event title"], ["school", "School"], ["contact", "Head or coordinator"]], host: "Planner", flow: "Programme", ready: { stage: "Stage and steps checked for children", sound: "Microphones tested at the right height", lights: "Lights focused on the stage" } },
+    charity: { label: "Charity event", kicker: "In support of", title: [["cause"], ["event"]], fields: [["cause", "Cause or charity"], ["event", "Event title"], ["contact", "Host or contact person"]], host: "Planner", flow: "Run of the event", ready: { stage: "Stage, screen and film checked", sound: "Microphones and film sound tested", lights: "Speaker lit, screen kept clear of light" } },
+    custom: { label: "Custom event", kicker: "", title: [["eventtitle"]], fields: [["eventtitle", "Event name"], ["hostedby", "Hosted by"]], host: "Planner", flow: "Order of the day", ready: {} },
+  };
+  const NOTES = [["decor", "Decor style"], ["special", "Special customizations"], ["requests", "Special requests"], ["notes", "Notes"]];
+  const SHORT = [...new Set(Object.values(EVENTS).flatMap((e) => e.fields.map((f) => f[0])))], LINKED = ["date", "place", "area", "theme", "style", "styleown", "host", ...SHORT];
+  const DETAIL_MAX = Object.fromEntries([...LINKED.map((k) => [k, 80]), ["age", 3], ["years", 3], ["phone", 30], ...NOTES.map(([k]) => [k, 400])]);
+  const realDate = (t) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t || ""); if (!m) return null; const d = new Date(Date.UTC(+m[1], m[2] - 1, +m[3])); return +m[1] >= 1900 && d.getUTCMonth() === m[2] - 1 && d.getUTCDate() === +m[3] ? d : null; };
+  /* Written out by hand so every browser prints the same words, and in UTC so no time zone can move the day. */
+  function niceDate(t) {
+    const d = realDate(t); if (!d) return "";
+    return `${["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][d.getUTCDay()]} ${d.getUTCDate()} ${["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+  }
+  /* Details come back from the browser or from a link, so only known fields survive, as short plain text. */
+  function cleanDetails(raw) {
+    const D = {}; if (!raw || typeof raw !== "object") return D;
+    for (const k in DETAIL_MAX) {
+      if (!Object.prototype.hasOwnProperty.call(raw, k) || typeof raw[k] !== "string") continue;
+      const long = NOTES.some((n) => n[0] === k), v = raw[k].replace(/\r\n?/g, "\n").replace(long ? /[\u0000-\u0009\u000b-\u001f\u007f]/g : /[\u0000-\u001f\u007f]+/g, " ").replace(/\s*\n\s*/g, "\n").trim().slice(0, DETAIL_MAX[k]).trim();
+      if (v) D[k] = v;
+    }
+    if (!realDate(D.date)) delete D.date; if (D.style && !pickOne(THEMES, D.style, "")) delete D.style; for (const k of ["age", "years"]) if (D[k] && !/^\d+$/.test(D[k])) delete D[k];
+    return D;
+  }
+  const eventOf = (s) => EVENTS[s.type];
+  /* What to call the event in a sentence. A custom event is called what the planner called it. */
+  const eventName = (s, D) => (s.type === "custom" && cleanDetails(D).eventtitle) || EVENTS[s.type].label;
+  /* Everything the cover says. Empty fields never reach it, so there is no blank row to hide. */
+  function masterMap(s, raw) {
+    const D = cleanDetails(raw), E = eventOf(s), at = E.title.findIndex((g) => g.some((k) => D[k])), used = at < 0 ? [] : E.title[at], named = at >= 0;
+    const style = D.style === "custom" ? D.styleown || "" : D.style ? THEMES[D.style] : "", place = [D.place, D.area].filter(Boolean).join(", "), date = niceDate(D.date);
+    const facts = [["Event", s.type === "custom" && named ? "" : E.label], ["Date", date], ["Venue", place], ["Guests", s.guests.toLocaleString("en-US")], ...E.fields.filter(([k]) => !used.includes(k)).map(([k, label]) => [k === "age" ? "Turning" : label, D[k]]), ["Theme", D.theme], ["Theme style", style], [E.host, D.host], ["Contact", D.phone]].filter((f) => f[1]);
+    return { label: E.label, flow: E.flow, named, kicker: at === 0 ? E.kicker : named ? E.label : "", title: named ? used.map((k) => D[k]).filter(Boolean).join(" & ") : E.label + " plan", date, place, facts, notes: NOTES.map(([k, label]) => [label, D[k]]).filter((n) => n[1]), moments: SCENES[s.type].moments.map((m) => [m.name, m.copy]), any: Object.keys(D).length > 0 };
+  }
+  function encodeDetails(s, raw) {
+    const D = cleanDetails(raw), mine = eventOf(s).fields.map((f) => f[0]), q = new URLSearchParams();
+    for (const k of LINKED) if (D[k] && (!SHORT.includes(k) || mine.includes(k)) && (k !== "styleown" || D.style === "custom")) q.set(k, D[k]);
+    /* the last mark keeps chat apps from cutting a full stop off the end of a name */
+    return q.toString() && "map=1&" + q + "&end=1";
+  }
+  function decodeDetails(hash) { const q = new URLSearchParams(String(hash || "").replace(/^#/, "").slice(0, 6000)); return q.get("map") === "1" ? cleanDetails(Object.fromEntries(LINKED.filter((k) => q.has(k)).map((k) => [k, q.get(k)]))) : null; }
+  const setupList = (s) => ({ ...CHECKLIST, ...eventOf(s).ready });
+  /* The vendors this event needs plus any booked beyond that, booked ones first. */
+  const vendorList = (s) => Object.keys(VENDORS).filter((k) => s.vendors.includes(k) || SCENES[s.type].needs.includes(k)).map((k) => ({ label: VENDORS[k], done: s.vendors.includes(k) })).sort((a, b) => b.done - a.done);
+  const setupRows = (s) => Object.entries(setupList(s)).filter(([k]) => s.checks.includes(k) || !((k === "rain" && !VENUES[s.venue].out) || (k === "canopy" && s.canopy === "none"))).map(([k, label]) => ({ label, done: s.checks.includes(k) }));
+  /* A plain name for any colour, so a client can say it out loud: the nearest one on this list. */
+  const COLOUR_NAMES = { White: "#FFFFFF", Ivory: "#F3EAD8", Champagne: "#F1DDB2", Sand: "#EADBC3", Silver: "#C4C7CC", "Pale blue": "#DCE3EE", "Off white": "#F3F3EF", "Light grey": "#E6E6E4", Mint: "#C4E8D2", Lilac: "#E7DDF5", Blush: "#E9C7C0", Rose: "#B76E79", Grey: "#80848C", Charcoal: "#2B2D33", Black: "#111114", Gold: "#D6AA42", Bronze: "#8A5A34", Copper: "#B5651D", Orange: "#E8761E", Yellow: "#F4D03F", Red: "#C41E24", Wine: "#7A1F1F", Magenta: "#C41351", Purple: "#4B2A86", Lavender: "#9A7FD1", Navy: "#1B2A55", "Royal blue": "#2450C8", "Sky blue": "#6FB1E8", "Steel blue": "#5B7DB8", Teal: "#16808A", Emerald: "#0F6B4F", Green: "#2E8B3D", Sage: "#8FA67F", Olive: "#6F8054", "Dark brown": "#4A3224" };
+  const colourName = (hex) => { const c = rgb(hex); return Object.entries(COLOUR_NAMES).map(([n, h]) => [n, hypot(...rgb(h).map((v, i) => v - c[i]))]).sort((a, b) => a[1] - b[1])[0][0]; };
+  const swatches = (s) => colours(s).map((hex, i) => ({ use: ["Primary", "Secondary", "Accent"][i], hex: hex.toUpperCase(), name: colourName(hex) }));
+
   /* ---------- people, light, roof: also shared by both views ---------- */
   /* Everyone in the scene, in venue metres: who sits where, and who stands around the moment's focus. */
   function people(s) {
-    const m = momentOf(s), dress = PRESETS[s.preset].crowd, provided = guestSeats(s.elements); let standing = 0; const fill = m.seated * (provided > s.guests ? s.guests / provided : 1), out = [], tone = (n) => dress[floor(noise(n) * dress.length)];
+    const m = momentOf(s), dress = SCENES[s.type].crowd, provided = guestSeats(s.elements); let standing = 0; const fill = m.seated * (provided > s.guests ? s.guests / provided : 1), out = [], tone = (n) => dress[floor(noise(n) * dress.length)];
     s.elements.forEach((e, i) => {
       const k = KINDS[e.kind], share = k.seats ? fill : k.host || e.kind === "choir" || e.kind === "clergy" ? 1 : 0; if (!share) return;
       const base = onDeck(s, e) ? DECK : 0, rows = many(e.h, ROW);
@@ -661,7 +893,7 @@
      r is a market range taken from published guides. A line without r is a round starter figure, and the page says so. */
   const RITES = { wedding: "Rings, church and registration", traditional: "Marriage list and rings", funeral: "Funeral arrangements", church: "Service and ministry", corporate: "Brand and programme", birthday: "Celebration extras" };
   const GROUPS = { food: "Food and drinks", venue: "Venue", space: "Canopy, chairs and tables", decor: "Decor and flowers", light: "Lighting and screens", sound: "Sound and entertainment", rites: "Ceremony", media: "Photo and video", look: "Attire and beauty", team: "Team on the day", site: "Power, safety and comfort", move: "Transport", extras: "Invitations, gifts and thank yous", own: "Your own items" };
-  const groupName = (s, g) => (g === "rites" ? RITES[s.preset] : GROUPS[g]);
+  const groupName = (s, g) => (g === "rites" ? SCENES[s.type].rites || RITES[s.preset] : GROUPS[g]);
   const LETTER = { wedding: "w", traditional: "t", funeral: "f", church: "c", corporate: "o", birthday: "b" };
   const VENUE_COST = { hall: 12000, garden: 8000, beach: 8000, rooftop: 10000, church: 3000, compound: 1000, marquee: 8000 };
   const CANOPY_COST = { aframe: 800, dome: 2500, stretch: 3000, pagoda: 700, clear: 5000 };
@@ -744,6 +976,7 @@
     ["toilets", "site", "Mobile toilets", (c) => ceil(c.g / 75), 400, (c) => c.out && c.has("toilets"), "75 guests"],
     ["parking", "site", "Parking attendants", (c) => max(1, ceil(c.g / 150)), 100, (c) => c.g >= 100, "150 guests"],
     ["firstaid", "site", "First aid", 1, 800, (c) => c.g >= 200, "event"],
+    ["lifeguard", "site", "Lifeguard", 1, 400, (c) => c.has("pool"), "event", { only: (c) => c.has("pool") }],
     ["fans", "site", "Fans or air coolers", (c) => ceil(c.g / 75), 150, "", "75 guests"],
     ["elders", "move", "Transport for elders and family", 1, 800, "wtf", "day"],
     ["buses", "move", "Buses for guests", (c) => max(1, ceil(c.g / 120)), 1200, "f", "120 guests"],
@@ -760,7 +993,10 @@
   ].map(([id, group, name, qty, unit, on, per, x = {}]) => ({ id, group, name, qty, unit, on, per, ...x }));
   const COST_IDS = new Set(COSTS.map((d) => d.id)), OWN_MAX = 30, MONEY = 1e8;
   const amount = (v, top = MONEY) => clamp(round((Number(v) || 0) * 100) / 100, 0, top);
-  const newBudget = () => ({ edits: {}, own: [], svc: 10, cont: 10, deposit: 50, paid: 0, target: 0, ticket: 0, pkg: "", skip: [] });
+  /* fit holds what was changed to reach the target. It sits under everything the planner typed or ticked, and it is worked
+     out again from the full plan each time, so it can always be taken away. */
+  const noFit = () => ({ off: [], tier: {}, pkg: "", booth: null });
+  const newBudget = () => ({ edits: {}, own: [], svc: 10, cont: 10, deposit: 50, paid: 0, target: 0, ticket: 0, pkg: "", skip: [], tier: {}, auto: true, fit: noFit() });
   /* Saved budgets come back from the browser, so check every field before using it. */
   function cleanBudget(raw) {
     const B = newBudget(); if (!raw || typeof raw !== "object") return B;
@@ -768,18 +1004,21 @@
     for (const [k, top] of [["svc", 30], ["cont", 30], ["deposit", 100], ["paid", MONEY], ["target", MONEY], ["ticket", 1e6]]) { const v = num(raw[k], top); if (v !== undefined) B[k] = v; }
     if (raw.edits && typeof raw.edits === "object") for (const id of Object.keys(raw.edits)) {
       const e = raw.edits[id], o = {}; if (!COST_IDS.has(id) || !e || typeof e !== "object") continue;
-      const q = num(e.qty, 1e6), u = num(e.unit); if (q !== undefined) o.qty = q; if (u !== undefined && id !== "light") o.unit = u; if (typeof e.on === "boolean" && id !== "generator") o.on = e.on; if (text(e.note, 160)) o.note = text(e.note, 160);
+      const q = num(e.qty, 1e6), u = num(e.unit); if (q !== undefined) o.qty = q; if (u !== undefined && id !== "light") o.unit = u; if (typeof e.on === "boolean" && id !== "generator") o.on = e.on; if (text(e.note, 160)) o.note = text(e.note, 160); if (pickOne(PRI, e.pri, "")) o.pri = e.pri;
       if (Object.keys(o).length) B.edits[id] = o;
     }
-    if (Array.isArray(raw.own)) raw.own.slice(0, OWN_MAX).forEach((e, i) => { if (e && typeof e === "object") B.own.push({ id: "own" + (i + 1), name: text(e.name, 80), qty: num(e.qty, 1e6) ?? 1, unit: num(e.unit) ?? 0, on: e.on !== false, note: text(e.note, 160) }); });
+    if (Array.isArray(raw.own)) raw.own.slice(0, OWN_MAX).forEach((e, i) => { if (e && typeof e === "object") B.own.push({ id: "own" + (i + 1), name: text(e.name, 80), qty: num(e.qty, 1e6) ?? 1, unit: num(e.unit) ?? 0, on: e.on !== false, note: text(e.note, 160), ...(pickOne(PRI, e.pri, "") ? { pri: e.pri } : {}) }); });
     B.pkg = text(raw.pkg, 60); if (Array.isArray(raw.skip)) B.skip = raw.skip.filter((v) => typeof v === "string").slice(0, 40);
+    const tiers = (o) => Object.fromEntries(Object.entries(o && typeof o === "object" ? o : {}).filter(([k, v]) => Object.prototype.hasOwnProperty.call(LEVELS, k) && [SIMPLE, 1, RICH].includes(v)));
+    B.tier = tiers(raw.tier); if (typeof raw.auto === "boolean") B.auto = raw.auto;
+    if (raw.fit && typeof raw.fit === "object") { const f = raw.fit, b = f.booth; B.fit = { off: Array.isArray(f.off) ? f.off.filter((id) => COST_IDS.has(id)) : [], tier: tiers(f.tier), pkg: text(f.pkg, 60), booth: Array.isArray(b) && b.length === 3 && b.every(Number.isFinite) ? b : null }; }
     return B;
   }
   /* Back to the starting estimates. Prices, quantities and ticks go. What only the planner knows stays: own items, notes,
      the limit, the ticket price and what is already paid. */
   function resetEstimates(B) {
-    const edits = {}; for (const id in B.edits) if (B.edits[id].note) edits[id] = { note: B.edits[id].note };
-    return { ...newBudget(), edits, own: B.own.map((e) => ({ ...e })), target: B.target, ticket: B.ticket, paid: B.paid };
+    const edits = {}; for (const id in B.edits) { const { note, pri } = B.edits[id]; if (note || pri) edits[id] = { ...(note ? { note } : {}), ...(pri ? { pri } : {}) }; }
+    return { ...newBudget(), edits, own: B.own.map((e) => ({ ...e })), target: B.target, auto: B.auto, ticket: B.ticket, paid: B.paid };
   }
   function costContext(s) {
     const S = SEATING[s.seating], n = {}; let zone = 0;
@@ -789,17 +1028,33 @@
   }
   /* The real ShowMe package on the lighting line: the one that fits, or another real one the planner picked. */
   function packageFor(s, B) {
-    const fit = recommend(s), cat = fit.cat, own = B && PACKAGES[cat].find((p) => cat + "-" + p[0] === B.pkg);
-    return own ? { ...fit, id: B.pkg, name: own[1], price: own[2], kit: own[3], href: "/full-service-booking?package=" + B.pkg } : fit;
+    const fit = recommend(s), cat = fit.cat, find = (id) => id && PACKAGES[cat].find((p) => cat + "-" + p[0] === id), own = B && (find(B.pkg) || find(B.fit.pkg)), id = own && cat + "-" + own[0];
+    return own ? { ...fit, id, name: own[1], price: own[2], kit: own[3], href: "/full-service-booking?package=" + id } : fit;
+  }
+  /* What matters most. The planner can change any of these on the line itself. */
+  const MUST = "catering water hall canopy chairs tables sound generator fuel toilets security setup cleaning vendormeals vendormove registration rings tirinsa akonta dowry parents okyeame attire coffin morgue burial hearse permits lifeguard officiant".split(" ");
+  const NICE = "drinks cake decor flowers linen light dj mc photo video ushers tips planner stage led dance lounge portrait wreaths thanksgiving speaker choir branding badges publicity elders buses firstaid parking makeup kente printing tradlist raincover".split(" ");
+  const priorityOf = (s, id) => SCENES[s.type].pri[id] || (MUST.includes(id) ? "must" : NICE.includes(id) ? "nice" : "opt");
+  /* Lines that come in a simpler or richer version. Fixed fees, wages and family lists do not. */
+  const SIMPLE = 0.75, RICH = 1.25, LEVELS = {
+    catering: ["Choose a simpler menu", "Choose a richer menu"], drinks: ["Serve fewer kinds of drinks", "Offer a wider choice of drinks"], cake: ["Order a smaller cake", "Order a bigger cake"], hall: ["Look for a lower priced venue", "Look at a better venue"], canopy: ["Use a plainer canopy", "Use a better canopy"], linen: ["Use plain table linen", "Use better table settings"],
+    decor: ["Simplify the decor", "Add more decor"], flowers: ["Use smaller centrepieces", "Use fuller flowers"], stage: ["Use a smaller stage", "Use a bigger stage"], sound: ["Hire a smaller sound system", "Hire a stronger sound system"], dj: ["Book a newer DJ", "Book a more experienced DJ"], mc: ["Book a newer MC", "Book a more experienced MC"], band: ["Book a smaller band", "Book a bigger band"],
+    photo: ["Book fewer photo hours", "Book more photo hours"], video: ["Book a shorter video", "Book a fuller video"], attire: ["Spend less on outfits", "Spend more on outfits"], makeup: ["Book simpler makeup", "Book fuller makeup"], coffin: ["Choose a simpler coffin", "Choose a finer coffin"], branding: ["Print fewer banners", "Add more branding"], favours: ["Give smaller gifts", "Give better gifts"], planner: ["Hire a planner for fewer days", "Hire a planner for longer"],
+  };
+  /* A published range or a usual starting price is the floor: a simpler menu never drops below what food really costs. */
+  function levelPrice(unit, level, range, from) {
+    if (level === 1) return unit; const v = unit * level, by = v < 100 ? 5 : v < 1000 ? 10 : 50, near = round(v / by) * by;
+    return level < 1 ? min(unit, max(near, range ? range[0] : from || 0)) : max(unit, range ? min(near, range[1]) : near);
   }
   function budgetLines(s, B = newBudget()) {
-    const c = costContext(s), give = (v) => (typeof v === "function" ? v(c) : v && typeof v === "object" && !Array.isArray(v) ? v[c.p] ?? v.d : v), at = (v, none) => (typeof v === "string" ? v.includes(c.p) : v === undefined ? none : !!v(c)), out = [];
+    const c = costContext(s), S = SCENES[s.type], give = (v) => (typeof v === "function" ? v(c) : v && typeof v === "object" && !Array.isArray(v) ? v[c.p] ?? v.d : v), at = (v, none) => (typeof v === "string" ? v.includes(c.p) : v === undefined ? none : !!v(c)), out = [];
     for (const d of COSTS) {
       if (!at(d.only, true)) continue;
-      const e = B.edits[d.id] || {}, start = at(d.on, false), listed = d.id === "light", pack = listed && packageFor(s, B), autoQty = give(d.qty), autoUnit = listed ? pack.price : give(d.unit), qty = e.qty ?? autoQty, unit = listed ? autoUnit : e.unit ?? autoUnit, on = e.on ?? start;
-      out.push({ id: d.id, group: d.group, name: listed ? `ShowMe ${pack.name} lighting package` : give(d.name), per: give(d.per), qty, unit, autoQty, autoUnit, on, start, shown: start || !!d.stay || Object.keys(e).length > 0, range: Array.isArray(d.r) ? d.r : d.r ? d.r[c.p] || null : null, from: d.from || 0, svc: !!d.svc, listed, scales: typeof d.qty === "function", edited: { qty: e.qty !== undefined, unit: e.unit !== undefined, on: e.on !== undefined }, note: e.note || "", total: on ? amount(qty * unit) : 0 });
+      const e = B.edits[d.id] || {}, start = S.on.includes(d.id) || (!S.off.includes(d.id) && at(d.on, false)), listed = d.id === "light", pack = listed && packageFor(s, B), range = Array.isArray(d.r) ? d.r : d.r ? d.r[c.p] || null : null, fitted = B.fit.off.includes(d.id) && e.on === undefined;
+      const level = LEVELS[d.id] ? B.tier[d.id] ?? B.fit.tier[d.id] ?? 1 : 1, full = listed ? pack.price : S.cost[d.id] ?? give(d.unit), autoQty = give(d.qty), autoUnit = levelPrice(full, level, range, d.from), qty = e.qty ?? autoQty, unit = listed ? autoUnit : e.unit ?? autoUnit, on = e.on ?? (start && !fitted);
+      out.push({ id: d.id, group: d.group, name: listed ? `ShowMe ${pack.name} lighting package` : give(d.name), per: give(d.per), qty, unit, autoQty, autoUnit, on, start, shown: start || !!d.stay || Object.keys(e).length > 0, range, from: d.from || 0, full, level: e.unit === undefined ? level : 1, fitted: fitted && start, pri: e.pri || priorityOf(s, d.id), svc: !!d.svc, listed, scales: typeof d.qty === "function", edited: { qty: e.qty !== undefined, unit: e.unit !== undefined, on: e.on !== undefined }, note: e.note || "", total: on ? amount(qty * unit) : 0 });
     }
-    for (const e of B.own) out.push({ ...e, group: "own", per: "item", autoQty: 1, autoUnit: 0, start: true, shown: true, range: null, from: 0, svc: false, listed: false, own: true, scales: false, edited: { qty: true, unit: true, on: false }, total: e.on ? amount(e.qty * e.unit) : 0 });
+    for (const e of B.own) out.push({ pri: "must", ...e, group: "own", full: 0, level: 1, fitted: false, per: "item", autoQty: 1, autoUnit: 0, start: true, shown: true, range: null, from: 0, svc: false, listed: false, own: true, scales: false, edited: { qty: true, unit: true, on: false }, total: e.on ? amount(e.qty * e.unit) : 0 });
     return out;
   }
   /* Worked-out amounts are whole cedis. Pesewas only show when somebody typed them. */
@@ -838,8 +1093,8 @@
   function readiness(s, B, lines = budgetLines(s, B), T = budgetTotals(s, B, lines), problems = risks(s)) {
     const on = (id) => lines.some((l) => l.id === id && l.on), high = problems.filter((r) => r.level === "high").length, quoted = min(1, T.quoted / 0.6);
     const steps = [
-      { id: "target", points: 10, got: B.target > 0 ? 10 : 0, text: "Set the most you want to spend" },
-      { id: "inside", points: 20, got: B.target > 0 && !T.over ? 20 : 0, text: "Bring the total inside your budget" },
+      { id: "target", points: 10, got: B.target > 0 ? 10 : 0, text: "Set your target budget" },
+      { id: "inside", points: 20, got: B.target > 0 && !T.over ? 20 : 0, text: "Bring the total inside your target" },
       { id: "quotes", points: 25, got: round(25 * quoted), text: "Swap the starter estimates for real quotes, biggest lines first" },
       { id: "cushion", points: 10, got: B.cont >= 10 ? 10 : round(B.cont), text: "Keep 10% aside for surprises" },
       { id: "plan", points: 20, got: high ? 0 : 20, text: "Fix the warnings on the plan" },
@@ -849,19 +1104,93 @@
     return { score: steps.reduce((n, q) => n + q.got, 0), steps, next: steps.filter((q) => q.got < q.points).sort((a, b) => (b.points - b.got) - (a.points - a.got))[0] || null };
   }
   /* Which budget lines pay for an item on the plan, and so for each moment. */
-  const PAYS = { stage: ["stage"], sweetheart: ["decor"], headtable: ["decor"], couple: ["decor", "attire"], backdrop: ["decor"], dance: ["dance", "dj"], aisle: ["decor"], cake: ["cake"], gifts: ["favours", "wrapping"], dj: ["dj", "sound"], speakers: ["sound"], light: ["light"], booth: ["booth"], catering: ["catering"], bar: ["drinks"], dowry: ["dowry", "tirinsa"], altar: ["decor", "officiant"], pulpit: ["speaker", "sound"], lectern: ["sound", "mc"], choir: ["choir"], clergy: ["officiant", "speaker"], family: ["elders", "chairs"], vip: ["chairs"], mourners: ["cloth", "elders"], coffin: ["coffin", "wreaths"], portrait: ["portrait"], screen: ["led"], registration: ["badges", "printing"], loungeset: ["lounge"], entrance: ["ushers"], generator: ["generator", "fuel"], toilets: ["toilets"], parking: ["parking"], theatre: ["chairs"], lounge: ["lounge"] };
+  const PAYS = { stage: ["stage"], sweetheart: ["decor"], headtable: ["decor"], couple: ["decor", "attire"], backdrop: ["decor"], dance: ["dance", "dj"], aisle: ["decor"], cake: ["cake"], gifts: ["favours", "wrapping"], dj: ["dj", "sound"], speakers: ["sound"], light: ["light"], booth: ["booth"], catering: ["catering"], bar: ["drinks"], dowry: ["dowry", "tirinsa"], altar: ["decor", "officiant"], pulpit: ["speaker", "sound"], lectern: ["sound", "mc"], choir: ["choir"], clergy: ["officiant", "speaker"], family: ["elders", "chairs"], vip: ["chairs"], mourners: ["cloth", "elders"], coffin: ["coffin", "wreaths"], portrait: ["portrait"], screen: ["led"], registration: ["badges", "printing"], loungeset: ["lounge"], entrance: ["ushers"], pool: ["lifeguard"], display: ["branding"], generator: ["generator", "fuel"], toilets: ["toilets"], parking: ["parking"], theatre: ["chairs"], lounge: ["lounge"] };
   const linesFor = (kinds, lines) => { const ids = [...new Set(kinds.flatMap((k) => PAYS[k] || (KINDS[k].auto ? ["tables", "chairs", "linen"] : [])))]; return ids.map((id) => lines.find((l) => l.id === id)).filter((l) => l && l.on); };
   const momentLines = (s, lines) => linesFor([...momentOf(s).focus, "light"], lines);
+  /* ---------- target budget ---------- */
+  const share = (part, all) => { const p = abs(part) / all * 100; return p && p < 1 ? "under 1%" : round(p) + "%"; };
+  /* How far the plan is from the target, in one sentence. */
+  function deviation(B, T) {
+    if (!B.target) return { state: "none", short: "No target yet", text: "Set a target budget and the plan adjusts to it." };
+    const gap = cedi(abs(T.left)), p = share(T.left, B.target);
+    return T.left < 0 ? { state: "over", short: `${gap} over`, text: `${gap} over your target (${p})` } : T.left ? { state: "under", short: `${gap} left`, text: `${gap} under your target (${p})` } : { state: "even", short: "On target", text: "Exactly on your target" };
+  }
+  const RANK = { opt: 0, nice: 1, must: 2 }, KEEP = ["mc", "drinks", "dj", "cake", "photo", "light", "decor"];
+  const cheaperPackages = (s, B) => { const now = packageFor(s, B); return PACKAGES[now.cat].filter((p) => p[2] < now.price).reverse().map((p) => now.cat + "-" + p[0]); };
+  /* Trims the recommended plan until it fits: optional lines go first, then simpler versions, then lights step down, then
+     nice to have lines. Must have lines are never removed. Anything typed or ticked by hand is left alone. Afterwards
+     every cut that turned out not to be needed is put back, the most important first. */
+  function fitBudget(s, B) {
+    const base = { ...B, fit: noFit() }; if (!B.target) return base;
+    const build = (steps) => { const f = noFit(); for (const [op, id] of steps) if (op === "off") f.off.push(id); else if (op === "tier") f.tier[id] = SIMPLE; else f.pkg = id; for (const id of f.off) delete f.tier[id]; return { ...B, fit: f }; };
+    const total = (steps) => budgetTotals(s, build(steps)).total; if (total([]) <= B.target) return base;
+    const free = budgetLines(s, base).filter((l) => l.on && !l.own && l.id !== "generator" && l.id !== "fuel" && !l.edited.on && !l.edited.qty && !l.edited.unit), size = (a, b) => b.total - a.total, pri = (p) => free.filter((l) => l.pri === p).sort(size);
+    const simpler = (p) => pri(p).filter((l) => LEVELS[l.id] && B.tier[l.id] === undefined && levelPrice(l.full, SIMPLE, l.range, l.from) < l.unit).map((l) => ["tier", l.id]), light = free.find((l) => l.listed), off = (a) => a.map((l) => ["off", l.id]);
+    const nice = pri("nice").filter((l) => !(l.listed && B.pkg)), order = [...off(pri("opt")), ...simpler("nice"), ...(light && !B.pkg ? cheaperPackages(s, base).map((id) => ["pkg", id]) : []), ...simpler("must"), ...off(nice.filter((l) => !KEEP.includes(l.id))), ...off(KEEP.map((id) => nice.find((l) => l.id === id)).filter(Boolean))];
+    let used = []; for (const step of order) { used.push(step); if (total(used) <= B.target) break; }
+    if (total(used) <= B.target) for (const step of [...used].reverse()) { const less = used.filter((q) => q !== step); if (total(less) <= B.target) used = less; }
+    return build(used);
+  }
+  /* The same, with the plan kept in step: a photo booth that is cut leaves the floor, and comes back when there is money. */
+  function fitPlan(s, B) {
+    const spot = B.fit.booth; let n = s;
+    if (spot && !s.elements.some((e) => e.kind === "booth")) { const a = add(s, "booth"), e = a.elements[a.elements.length - 1]; if (a !== s) n = edit(a, e.id, (q) => ({ ...q, x: spot[0], y: spot[1], rot: spot[2] })); }
+    const out = fitBudget(n, B), booth = n.elements.filter((e) => e.kind === "booth");
+    if (out.fit.off.includes("booth") && booth.length && !booth.some((e) => e.locked)) { out.fit.booth = [booth[0].x, booth[0].y, booth[0].rot]; for (const e of booth) n = remove(n, e.id); }
+    return [n, out];
+  }
+  function fitReport(s, B) {
+    const f = B.fit, names = budgetLines(s, B), name = (id) => (id === "booth" ? "Photo booth" : (names.find((l) => l.id === id) || {}).name), must = names.filter((l) => l.on && l.pri === "must").length;
+    return { any: !!(f.off.length || Object.keys(f.tier).length || f.pkg), off: f.off.filter((id) => (B.edits[id] || {}).on === undefined).map(name).filter(Boolean), simpler: Object.keys(f.tier).filter((id) => B.tier[id] === undefined).map(name).filter(Boolean), pkg: f.pkg && !B.pkg && names.some((l) => l.listed && l.on) ? packageFor(s, B).name : "", must };
+  }
+  /* One tap changes that move the plan towards the target. Cuts start with what matters least, additions with what matters most.
+     change is the real difference in the total, service charge and contingency included. */
+  function applyIdea(s, B, { op, id, value }) {
+    const n = { ...B, edits: { ...B.edits }, tier: { ...B.tier } };
+    if (op === "off" || op === "on") { n.edits[id] = { ...(B.edits[id] || {}), on: op === "on" }; if (id === "booth") { const b = s.elements.filter((e) => e.kind === "booth"); if (op === "on" && !b.length) s = add(s, "booth"); if (op === "off") for (const e of b) s = remove(s, e.id); } }
+    if (op === "tier") n.tier[id] = value; if (op === "pkg") n.pkg = value; if (op === "cont") n.cont = value; if (op === "seat") s = change(s, { seating: value }); if (op === "guests") s = change(s, { guests: value });
+    return [s, n];
+  }
+  function ideas(s, B, lines = budgetLines(s, B), T = budgetTotals(s, B, lines)) {
+    if (!B.target || !T.left) return []; const cut = T.left < 0, out = [];
+    const put = (pri, title, idea) => { const [n, b] = applyIdea(s, B, idea), change = round((budgetTotals(n, b).total - T.total) * 100) / 100; if (cut ? change < 0 : change > 0 && change <= T.left) out.push({ key: idea.op + (idea.id || ""), pri, title, change, ...idea }); };
+    const light = lines.find((l) => l.listed), all = PACKAGES[SCENES[s.type].cat], at = all.findIndex((p) => p[2] === light.unit);
+    for (const l of lines) {
+      if (l.own || l.listed || l.id === "generator" || l.id === "fuel") continue; const level = LEVELS[l.id] && !l.edited.unit;
+      if (cut && l.on) { if (level && l.level > SIMPLE && levelPrice(l.full, SIMPLE, l.range, l.from) < l.unit && l.pri !== "opt") put(l.pri, LEVELS[l.id][0], { op: "tier", id: l.id, value: l.level > 1 ? 1 : SIMPLE }); else if (l.pri !== "must") put(l.pri, `Leave out: ${l.name}`, { op: "off", id: l.id }); }
+      if (!cut && !l.on && !l.edited.on && (l.fitted || l.pri !== "opt" || l.start || ["smallchops", "favours", "band", "drone", "draping", "livestream", "booth"].includes(l.id))) put(l.pri, `Add: ${l.name}`, { op: "on", id: l.id });
+      if (!cut && l.on && level && l.level < RICH) put(l.level < 1 ? l.pri : l.pri === "must" ? "nice" : l.pri, l.level < 1 ? `Go back to the standard: ${l.name}` : LEVELS[l.id][1], { op: "tier", id: l.id, value: l.level < 1 ? 1 : RICH });
+    }
+    if (light.on && cut && at > 0) put(light.pri, `Use the ${all[at - 1][1]} lighting package`, { op: "pkg", value: SCENES[s.type].cat + "-" + all[at - 1][0] });
+    if (light.on && !cut && at < all.length - 1) put("nice", `Move up to the ${all[at + 1][1]} lighting package`, { op: "pkg", value: SCENES[s.type].cat + "-" + all[at + 1][0] });
+    if (cut) {
+      const seat = styleCosts(s, B).filter((c) => c.fits && c.change < 0).sort((a, b) => a.change - b.change)[0]; if (seat) put("nice", `Change the seating to ${seat.label.toLowerCase()}`, { op: "seat", value: seat.id });
+      const each = moreGuests(s, B, 10) / 10, fewer = each > 0 ? clamp(ceil(-T.left / each / 5) * 5, 5, max(5, floor(s.guests * 0.2 / 5) * 5)) : 0; if (fewer && s.guests - fewer >= RANGE.guests[0]) put("must", `Invite ${fewer} fewer people`, { op: "guests", value: s.guests - fewer });
+    } else if (B.cont < 10) put("must", "Set 10% aside for surprises", { op: "cont", value: 10 });
+    return out.sort((a, b) => (cut ? RANK[a.pri] - RANK[b.pri] : RANK[b.pri] - RANK[a.pri]) || abs(b.change) - abs(a.change));
+  }
+  /* What the money goes on by priority, and what was left out of the usual list for this event. */
+  function prioritySummary(s, B, lines = budgetLines(s, B)) {
+    return { rows: Object.keys(PRI).map((id) => { const mine = lines.filter((l) => l.on && l.pri === id); return { id, label: PRI[id], count: mine.length, total: amount(mine.reduce((n, l) => n + l.total, 0)) }; }), out: [...lines.filter((l) => l.start && !l.on).map((l) => l.name), ...(B.fit.booth ? ["Photo booth"] : [])] };
+  }
   const breakEven = (total, price) => (price > 0 ? ceil(total / price) : 0);
   const qtyText = (l) => (l.qty === 1 ? "" : ` (${l.qty.toLocaleString("en-US")} x ${cedi(l.unit)})`);
-  function budgetText(s, B) {
+  /* The answer the planner looks for first: one list, used at the top and at the end of the printed budget. */
+  function budgetSummary(s, B, T = budgetTotals(s, B)) {
+    return [
+      ["Subtotal (all budget items)", T.items], [`Service charge (${B.svc}%)`, T.service], [`Contingency (${B.cont}%)`, T.contingency], ["Total overall cost", T.total, "is-total"],
+      [`Deposit to plan for (${B.deposit}%)`, T.deposit], ["Balance after deposit", T.balance], ["Paid so far", T.paid], ["Still to pay", T.remaining], ["Cost per guest", T.perGuest],
+      ...(B.target ? [["Target budget", B.target], [T.over ? "Over target by" : "Under target by", `${cedi(abs(T.left))} (${share(T.left, B.target)})`, T.over ? "is-over" : ""]] : []),
+    ].map(([label, value, cls = ""]) => ({ label, value: typeof value === "string" ? value : cedi(value), cls }));
+  }
+  function budgetText(s, B, title) {
     const lines = budgetLines(s, B), T = budgetTotals(s, B, lines);
-    return [`${PRESETS[s.preset].label} budget for ${s.guests} guests`, "", ...T.groups.filter((g) => g.total).map((g) => `${g.name}: ${cedi(g.total)}`), ...(T.service ? [`Service charge (${B.svc}%): ${cedi(T.service)}`] : []), `Contingency (${B.cont}%): ${cedi(T.contingency)}`, "", `Total: ${cedi(T.total)}`, `Per guest: ${cedi(T.perGuest)}`, ...(B.target ? [T.over ? `Over budget by ${cedi(-T.left)}` : `Left in the budget: ${cedi(T.left)}`] : []), "", "Planning estimate. Confirm every price with your vendors."].join("\n");
+    return [`${title || SCENES[s.type].label} budget for ${s.guests} guests`, "", ...T.groups.filter((g) => g.total).map((g) => `${g.name}: ${cedi(g.total)}`), ...(T.service ? [`Service charge (${B.svc}%): ${cedi(T.service)}`] : []), `Contingency (${B.cont}%): ${cedi(T.contingency)}`, "", `Total: ${cedi(T.total)}`, `Per guest: ${cedi(T.perGuest)}`, ...(B.target ? [`Target: ${cedi(B.target)}`, deviation(B, T).text] : []), "", ...prioritySummary(s, B, lines).rows.map((r) => `${r.label}: ${cedi(r.total)}`), "", "Planning estimate. Confirm every price with your vendors."].join("\n");
   }
   /* A leading =, +, - or @ would run as a formula in a spreadsheet, so typed text is made safe. */
   function budgetCsv(s, B) {
     const cell = (v) => { const t = String(v), q = typeof v === "string" && /^[=+\-@\t\r]/.test(t) ? "'" + t : t; return /[",\n\r]/.test(q) ? '"' + q.replace(/"/g, '""') + '"' : q; }, lines = budgetLines(s, B), T = budgetTotals(s, B, lines);
-    return [["Category", "Item", "Quantity", "Price each (GHS)", "Total (GHS)", "Price source", "Note"], ...lines.filter((l) => l.on).map((l) => [groupName(s, l.group), l.name || "Item", l.qty, l.unit, l.total, l.listed ? "ShowMe listed price" : l.edited.unit ? "Your price" : "Starter estimate", l.note]), ["", `Service charge ${B.svc}%`, "", "", T.service, "", ""], ["", `Contingency ${B.cont}%`, "", "", T.contingency, "", ""], ["", "Total", "", "", T.total, "", ""], ["", "Per guest", "", "", T.perGuest, "", ""]].map((r) => r.map(cell).join(",")).join("\r\n");
+    return [["Category", "Item", "Quantity", "Price each (GHS)", "Total (GHS)", "Price source", "Priority", "Note"], ...lines.filter((l) => l.on).map((l) => [groupName(s, l.group), l.name || "Item", l.qty, l.unit, l.total, l.listed ? "ShowMe listed price" : l.edited.unit ? "Your price" : "Starter estimate", PRI[l.pri], l.note]), ["", `Service charge ${B.svc}%`, "", "", T.service, "", "", ""], ["", `Contingency ${B.cont}%`, "", "", T.contingency, "", "", ""], ["", "Total", "", "", T.total, "", "", ""], ["", "Per guest", "", "", T.perGuest, "", "", ""]].map((r) => r.map(cell).join(",")).join("\r\n");
   }
 
   /* ---------- how the 360 view moves ---------- */
@@ -949,7 +1278,7 @@
   }
   const describe = (s, e) => `${e.label}${e.count ? `, ${e.count} ${e.kind === "cocktail" ? "places" : "seats"}` : ""}, ${size(s, e.x)} from the left, ${size(s, e.y)} from the front${e.rot && !KINDS[e.kind].wall ? `, turned ${e.rot} degrees` : ""}${e.locked ? ", locked" : ""}`;
 
-  window.ShowmeSim = { PACKAGES, PRESETS, VENUES, CANOPIES, DECOR, SEATING, KINDS, PALETTE, VENDORS, CHECKLIST, LOADIN, RANGE, MARGIN, create, change, arrange, suggestSize, move, nudge, rotate, resize, lock, remove, duplicate, add, fit, seatsOf, chairsOf, partsOf, seatPlan, metrics, clashes, risks, missing, summary, recommend, gearList, colours, momentOf, focusOf, people, beams, roof, tint, solids, planSvg, corners, bounds, inside, overlap, toWorld, encode, decode, cedi, cleanGuests, stepGuests, GROUPS, COSTS, newBudget, cleanBudget, resetEstimates, budgetLines, budgetTotals, packageFor, moreGuests, styleCosts, reminders, readiness, momentLines, linesFor, breakEven, budgetText, budgetCsv, groupName, motion, liveliness };
+  window.ShowmeSim = { PACKAGES, PRESETS, SCENES, PRI, LEVELS, priorityOf, levelPrice, deviation, fitBudget, fitPlan, fitReport, ideas, applyIdea, prioritySummary, eventName, VENUES, CANOPIES, DECOR, SEATING, KINDS, PALETTE, VENDORS, CHECKLIST, LOADIN, RANGE, MARGIN, create, change, arrange, suggestSize, move, nudge, rotate, resize, lock, remove, duplicate, add, fit, seatsOf, chairsOf, partsOf, seatPlan, metrics, clashes, risks, missing, summary, recommend, gearList, colours, momentOf, focusOf, people, beams, roof, tint, solids, planSvg, corners, bounds, inside, overlap, toWorld, encode, decode, cedi, cleanGuests, stepGuests, GROUPS, COSTS, newBudget, cleanBudget, resetEstimates, budgetLines, budgetTotals, packageFor, moreGuests, styleCosts, reminders, readiness, momentLines, linesFor, breakEven, budgetSummary, budgetText, budgetCsv, groupName, motion, liveliness, EVENTS, THEMES, niceDate, cleanDetails, masterMap, encodeDetails, decodeDetails, setupRows, vendorList, swatches };
 
   /* ====================================================================== the page */
   const root = typeof document === "undefined" ? null : document.getElementById("sim");
@@ -980,17 +1309,21 @@
   const options = (id, o, label = (v) => v.label || v) => $(id).replaceChildren(...Object.keys(o).map((k) => el("option", { value: k, textContent: label(o[k]) })));
   options("f-venue", VENUES); options("f-canopy", CANOPIES); options("f-seating", SEATING); options("f-loadin", LOADIN);
   $("add-kind").replaceChildren(...PALETTE.map((k) => el("option", { value: k, textContent: KINDS[k].label })));
-  $("presets").replaceChildren(...Object.entries(PRESETS).map(([k, p]) => { const b = el("button", { type: "button" }, el("b", { textContent: p.label }), el("span", { textContent: p.about })); b.dataset.preset = k; return b; }));
+  { const groups = {}; for (const [k, q] of Object.entries(SCENES)) (groups[q.group] = groups[q.group] || []).push(el("option", { value: k, textContent: q.label })); $("f-type").replaceChildren(...Object.entries(groups).map(([label, kids]) => el("optgroup", { label }, ...kids))); }
   $("decors").replaceChildren(...Object.entries(DECOR).map(([k, d]) => { const sw = el("i", { ariaHidden: "true" }, ...d.c.map((c) => { const q = el("u"); q.style.background = c; return q; })), b = el("button", { type: "button" }, sw, el("span", { textContent: d.label })); b.dataset.decor = k; return b; }));
   const ticks = (id, o, name) => $(id).replaceChildren(...Object.entries(o).map(([k, t]) => { const i = el("input", { type: "checkbox", value: k }); i.dataset.list = name; return el("label", { className: "tool-check" }, i, el("span", { textContent: t })); }));
   ticks("vendor-list", VENDORS, "vendors"); ticks("setup-list", CHECKLIST, "checks");
 
-  $("presets").addEventListener("click", (e) => { const b = e.target.closest("[data-preset]"); if (!b || b.dataset.preset === state.preset) return; picked = "";
-    /* how many people are coming is your fact, not the preset's, so a number you chose stays when you try another event */
-    const yours = state.guests !== PRESETS[state.preset].guests ? state.guests : 0; let n = change(state, { preset: b.dataset.preset }); if (yours) { n = change(n, { guests: yours }); if (metrics(n).over) n = change(n, suggestSize(n)); }
-    power = still() ? 1 : 0.15; commit(n); view("aerial"); announce(`${PRESETS[state.preset].label} for ${state.guests} people. ${PRESETS[state.preset].about}`); });
+  /* The target and the number of people are your facts, not the event's, so both stay when you try another event type */
+  function setType(type) {
+    if (type === state.type) return; picked = ""; const yours = state.guests !== SCENES[state.type].guests ? state.guests : 0, { target, auto } = bud(); let n = change(state, { type });
+    if (yours) { n = change(n, { guests: yours }); if (metrics(n).over) n = change(n, suggestSize(n)); }
+    if (target) Object.assign(store.plans[type] = store.plans[type] || newBudget(), { target, auto });
+    power = still() ? 1 : 0.15; commit(refitted(n)); view("aerial"); announce(`${SCENES[type].label} for ${state.guests} people. ${SCENES[type].about} ${deviation(bud(), TOTAL).text}.`);
+  }
+  $("f-type").addEventListener("change", (e) => setType(e.target.value));
   $("decors").addEventListener("click", (e) => { const b = e.target.closest("[data-decor]"); if (b) commit(change(state, { decor: b.dataset.decor }), DECOR[b.dataset.decor].label + " decor."); });
-  $("moments").addEventListener("click", (e) => { const b = e.target.closest("[data-moment]"); if (b) { walk = true; commit({ ...state, moment: b.dataset.moment }, "", "moment"); const m = momentOf(state); announce(m.name + ". " + m.copy, 100); } });
+  $("f-moment").addEventListener("change", (e) => { walk = true; commit({ ...state, moment: e.target.value }, "", "moment"); const m = momentOf(state); announce(m.name + ". " + m.copy, 100); });
   for (const [id, key] of [["f-venue", "venue"], ["f-canopy", "canopy"], ["f-seating", "seating"], ["f-loadin", "loadin"]]) $(id).addEventListener("change", (e) => { commit(change(state, { [key]: e.target.value })); announce(`${e.target.selectedOptions[0].textContent}. ${M.seatsText}, ${M.provided} seats.`); });
   const FT = 3.28084, out = (m) => (state.units === "ft" ? round(m * FT * 10) / 10 : r2(m)), into = (v) => (state.units === "ft" ? v / FT : +v);
   const NUMBERS = { "f-access": ["access"], "f-w": ["w", 1], "f-l": ["l", 1], "f-aisle": ["aisle", 1], "f-spacing": ["spacing", 1] };
@@ -1007,16 +1340,26 @@
   root.addEventListener("change", (e) => { const n = e.target.dataset.list; if (n) commit({ ...state, [n]: $$(`[data-list="${n}"]`).filter((i) => i.checked).map((i) => i.value) }); });
   $$("[data-fit]").forEach((b) => b.addEventListener("click", () => { const z = suggestSize(state), n = change(state, z); commit(shape(n.elements) === shape(state.elements) && n.w === state.w && n.l === state.l ? state : n); announce(M.over ? "Even the largest floor here cannot seat everyone this way. Try theatre rows." : `Space set to ${floorSize(state)}.`, 50); }));
   $$("[data-rearrange]").forEach((b) => b.addEventListener("click", () => commit(arrange(state), "Seating rearranged around your items.")));
-  $("reset").addEventListener("click", () => { picked = ""; commit(create(state.preset, { units: state.units, snap: state.snap, vendors: state.vendors, checks: state.checks, mode: state.mode }), PRESETS[state.preset].label + " reset to its starting plan."); view("aerial"); });
+  $("reset").addEventListener("click", () => { picked = ""; commit(create(state.type, { units: state.units, snap: state.snap, vendors: state.vendors, checks: state.checks, mode: state.mode }), SCENES[state.type].label + " reset to its starting plan."); view("aerial"); });
   $("undo").addEventListener("click", undo);
   $("add").addEventListener("click", () => { const kind = $("add-kind").value; addKind(kind); });
   $("add-seat").addEventListener("click", () => addKind(state.seating));
   function addKind(kind) { const n = add(state, kind); if (n === state) return announce("The plan is full.", 50); picked = n.elements[n.elements.length - 1].id; commit(n, KINDS[kind].label + " added."); }
 
-  /* tabs */
-  const tabs = $$('[role="tab"]');
-  function openTab(t, focus) { tabs.forEach((b) => { const on = b === t; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; $(b.getAttribute("aria-controls")).hidden = !on; }); if (focus) t.focus(); }
-  tabs.forEach((t, i) => { t.addEventListener("click", () => openTab(t)); t.addEventListener("keydown", (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); openTab(tabs[(i + d + tabs.length) % tabs.length], true); } else if (e.key === "Home" || e.key === "End") { e.preventDefault(); openTab(tabs[e.key === "Home" ? 0 : tabs.length - 1], true); } }); });
+  /* ---------- sections ---------- */
+  /* Sections share one name, so the browser itself closes the last one when you open the next. Open all takes the name
+     away. In the clean view there is nothing to fold. */
+  const steps = $$(".step"), narrow = matchMedia("(max-width: 1080px)"), START = "match"; let everything = false;
+  function group() { steps.forEach((d) => { if (everything || !editing || (d.id === "s-plan" && !narrow.matches)) d.removeAttribute("name"); else d.name = "step"; }); }
+  function paintSteps() { $("steps-all").textContent = everything ? "Close all" : "Open all"; $("steps-all").setAttribute("aria-expanded", everything); }
+  function openSteps(all) { everything = all; group(); steps.forEach((d) => (d.open = all || !editing || d.id === START || (d.id === "s-plan" && !narrow.matches))); paintSteps(); }
+  $("steps-all").addEventListener("click", () => openSteps(!everything));
+  narrow.addEventListener("change", () => { if (!everything) { const plan = $("s-plan"); if (!narrow.matches) { group(); plan.open = true; } else { if (steps.some((d) => d !== plan && d.open)) plan.open = false; group(); } } });
+  /* closing a long section above must not throw the one you just opened off the screen */
+  steps.forEach((d) => { const bar = d.querySelector("summary"); bar.addEventListener("click", () => { const y = bar.getBoundingClientRect().top; requestAnimationFrame(() => { const by = bar.getBoundingClientRect().top - y, box = d.closest(".controls"); if (abs(by) < 2) return; if (box && box.scrollHeight > box.clientHeight + 2) box.scrollBy({ top: by, behavior: "instant" }); else scrollBy({ top: by, behavior: "instant" }); }); }); });
+  function reveal(n) { for (let d = n && n.closest("details"); d; d = d.parentElement.closest("details")) d.open = true; }
+  /* a link to a section opens it first, then the browser scrolls to it */
+  document.addEventListener("click", (e) => { const a = e.target.closest && e.target.closest('a[href^="#"]'), n = a && a.hash.length > 1 && $(a.hash.slice(1)); if (n && root.contains(n)) reveal(n); });
 
   function fillForm(force) {
     const put = (id, v) => { const f = $(id); if (force || f !== document.activeElement) f.value = v; };
@@ -1027,7 +1370,7 @@
     $("colour-reset").hidden = !state.custom.some(Boolean);
     $$("[data-units]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.units === state.units)); $$("[data-unit]").forEach((n) => (n.textContent = state.units));
     $$("[data-list]").forEach((i) => (i.checked = state[i.dataset.list].includes(i.value)));
-    $$("[data-preset]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.preset === state.preset)); $$("[data-decor]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.decor === state.decor));
+    $("f-type").value = state.type; $("f-own").hidden = state.type !== "custom"; $$("[data-decor]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.decor === state.decor));
     $("undo").disabled = !past.length; paintGuests();
   }
 
@@ -1035,20 +1378,23 @@
   const row = (r) => { const li = el("li", { className: "risk" }, el("b", { textContent: r.title }), el("span", { textContent: r.text })); li.dataset.level = r.level; return li; };
   let momentsFor = "";
   function paintText() {
-    const P = PRESETS[state.preset], m = momentOf(state), s = summary(state, M), all = risks(state, M), p = packageFor(state, bud());
-    if (momentsFor !== state.preset) { momentsFor = state.preset; $("moments").replaceChildren(...P.moments.map((q, i) => { const b = el("button", { type: "button" }, el("small", { textContent: "Moment " + (i + 1) }), el("b", { textContent: q.name })); b.dataset.moment = q.id; return b; })); $("tips").replaceChildren(...P.tips.map((t) => el("li", { textContent: t }))); }
-    $$("[data-moment]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.moment === m.id));
+    const P = SCENES[state.type], m = momentOf(state), s = summary(state, M), all = risks(state, M), p = packageFor(state, bud());
+    if (momentsFor !== state.type) { momentsFor = state.type; $("f-moment").replaceChildren(...P.moments.map((q, i) => el("option", { value: q.id, textContent: `${i + 1}. ${q.name}` }))); $("tips").replaceChildren(...P.tips.map((t) => el("li", { textContent: t }))); }
+    $("f-moment").value = m.id;
     $("moment-name").textContent = m.name; $("moment-copy").textContent = m.copy;
     const facts = { guests: state.guests, seats: M.provided, units: M.seatsText, chairs: M.chairs, tables: M.tables, need: `${M.need} ${SEATING[state.seating].noun[M.need === 1 ? 0 : 1]}`, capacity: M.capacity, area: state.units === "ft" ? `${round(M.area * 10.7639).toLocaleString("en-US")} sq ft` : `${M.area} sq m`, exits: `${M.exits} on the plan, ${M.exitsNeeded} needed as a guide`, line: s.line, layout: s.seats, decor: s.decor, venue: s.venue, cover: s.cover, focal: s.focal, event: P.label };
     $$("[data-out]").forEach((n) => (n.textContent = facts[n.dataset.out]));
     root.classList.toggle("is-over", M.over || M.short > 0);
     const bad = all.filter((r) => ["capacity", "short", "clash", "aisle"].includes(r.id)); $("alerts").replaceChildren(...bad.map(row)); $("alerts-box").hidden = !bad.length;
-    $("risks").replaceChildren(...all.map(row)); $("risks-none").hidden = all.length > 0; $("risk-count").textContent = all.length ? String(all.length) : "";
+    $("risks").replaceChildren(...all.map(row)); $("risks-none").hidden = all.length > 0;
     const gone = missing(state); $("missing").textContent = gone.length ? `Still to book for this event: ${list(gone.map((v) => VENDORS[v]))}.` : "The usual vendors for this event are all booked.";
     $("setup-count").textContent = `${state.checks.length} of ${Object.keys(CHECKLIST).length} done`;
     $("power-note").textContent = state.power ? "Generator planned. Keep it outside, downwind of guests, with a cable route away from the aisle." : VENUES[state.venue].out ? "No generator planned. Most outdoor events need one." : "Using venue power. Ask about backup for light-off.";
     $("pkg-name").textContent = p.name; $("pkg-family").textContent = p.family; $("pkg-price").textContent = cedi(p.price); $("pkg-deposit").textContent = cedi(p.price / 2); $("pkg-gear").textContent = gearList(p.kit).join(", ") + ", with DMX controller and complete cabling." + (state.guests > 800 ? " For a crowd this size, ask us about a larger custom setup too." : ""); $("pkg-book").href = p.href; $("pkg-book").textContent = `Request the ${p.name} package`;
-    const cams = $$('[data-cam="aisle"]')[0]; cams.textContent = state.elements.some((e) => e.kind === "dance") ? "Dance floor" : "Aisle";
+    $$('#f-cam [value="aisle"]')[0].textContent = state.elements.some((e) => e.kind === "dance") ? "The dance floor" : "The aisle";
+    const high = all.filter((r) => r.level === "high").length, rest = all.length - high, sum = (id, t) => ($(id).textContent = t);
+    sum("sum-plan", `${floorSize(state)}, ${M.provided} seats${bad.length ? ", needs a fix" : ""}`); sum("sum-space", s.venue.split(",")[0] + (state.canopy === "none" ? "" : ", " + s.cover.toLowerCase())); sum("sum-seating", M.seatsText); sum("sum-decor", s.decor); sum("sum-items", `${state.elements.filter((e) => !isSeat(e)).length} things on the plan`);
+    sum("sum-checks", all.length ? [high && `${high} to fix`, rest && `${rest} to check`].filter(Boolean).join(", ") : "Nothing stands out"); sum("sum-package", `${p.name} lights, ${cedi(p.price)}`); sum("sum-share", "Link, WhatsApp or PDF");
   }
 
   /* ---------- 2D plan ---------- */
@@ -1121,7 +1467,7 @@
   let raf = 0, last = 0, dirty = false, seen = true, slow = 0, grab = null, pinch = null, walk = false, walking = false, crowdNow = [], beamsNow = [], mood = null, stir = still() ? 0 : 1, power = still() ? 1 : 0.15, memo = new Map();
   if (!ctx) $("sim-stage").classList.add("no-picture");
   function refresh() { geo = null; draw(); }
-  const focalPoint = () => { const e = state.elements.find((q) => q.kind === PRESETS[state.preset].focal) || state.elements.find((q) => !isSeat(q)); return e ? [e.x, e.y] : [state.w / 2, 2]; };
+  const focalPoint = () => { const e = state.elements.find((q) => q.kind === SCENES[state.type].focal) || state.elements.find((q) => !isSeat(q)); return e ? [e.x, e.y] : [state.w / 2, 2]; };
   const orbit = (eye, t) => { const d = eye.map((v, i) => v - t[i]), dist = hypot(...d); return { t, dist, yaw: atan2(d[0], d[1]), pitch: Math.asin(d[2] / dist) }; };
   function camera(name) {
     const { w: W, l: L } = state, [fx, fy] = focalPoint(), c = W / 2, dance = state.elements.find((e) => e.kind === "dance");
@@ -1137,7 +1483,7 @@
     if (still() || !placed) { Object.assign(cam, { t: to.t, yaw: to.yaw, pitch: to.pitch, dist: to.dist, zoomTo: to.dist, fly: null }); placed = !!VW; return draw(); }
     const yaw = cam.yaw + atan2(sin(to.yaw - cam.yaw), cos(to.yaw - cam.yaw)); cam.fly = { from: { t: [...cam.t], yaw: cam.yaw, pitch: cam.pitch, dist: cam.dist }, to: { ...to, yaw }, at: 0, time: 0.9 }; draw();
   }
-  function markCam(name) { camName = name; $$("[data-cam]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.cam === name)); }
+  function markCam(name) { camName = name; $("f-cam").value = name; }
   function view(name) { markCam(name); fitted = state.w + "x" + state.l; fly(camera(name)); }
   /* a new floor size moves the aerial camera back or closer, without losing the angle you are looking from */
   function refit() { const now = state.w + "x" + state.l; if (now === fitted) return; fitted = now; if (camName === "aerial" && placed) fly({ ...camera("aerial"), yaw: cam.yaw, pitch: cam.pitch }); }
@@ -1328,7 +1674,7 @@
   const KEYS = { ArrowLeft: () => turnView(-PI / 12), ArrowRight: () => turnView(PI / 12), ArrowUp: () => turnView(0, PI / 24), ArrowDown: () => turnView(0, -PI / 24), PageDown: () => turnView(-PI / 4), PageUp: () => turnView(PI / 4), "+": () => zoomView(1 / 1.2), "=": () => zoomView(1 / 1.2), "-": () => zoomView(1.2), 0: VIEW.reset, " ": play };
   canvas.addEventListener("keydown", (e) => { const f = KEYS[e.key]; if (!f || e.ctrlKey || e.metaKey || e.altKey) return; e.preventDefault(); if (e.key !== " " || !e.repeat) f(); });
   $$("[data-view]").forEach((b) => b.addEventListener("click", () => VIEW[b.dataset.view]()));
-  $$("[data-cam]").forEach((b) => b.addEventListener("click", () => { view(b.dataset.cam); announce(b.textContent + " view.", 50); }));
+  $("f-cam").addEventListener("change", (e) => { view(e.target.value); announce("Looking from: " + e.target.selectedOptions[0].textContent + ".", 50); });
   $("labels").addEventListener("click", () => { labels = !labels; $("labels").setAttribute("aria-pressed", labels); draw(); });
   calm.addEventListener("change", () => { if (calm.matches) { motion.halt(cam); cam.goal = cam.fly = null; paintPlay(); draw(); } });
   new IntersectionObserver((e) => { seen = e[e.length - 1].isIntersecting; wake(); }, { rootMargin: "80px" }).observe(canvas);
@@ -1337,10 +1683,10 @@
 
   /* ---------- budget on the page ---------- */
   /* Saved in this browser only, one budget for each kind of event. Nothing here is sent anywhere, and no amount goes into the link. */
-  const SHELF = "showme-event-budget", store = (() => { let raw = null; try { raw = JSON.parse(localStorage.getItem(SHELF)); } catch (e) {} const plans = {}, r = raw && typeof raw === "object" ? raw : {}; for (const k in PRESETS) if (r.plans && r.plans[k]) plans[k] = cleanBudget(r.plans[k]); return { plans, saved: (Array.isArray(r.saved) ? r.saved : []).filter((v) => v && typeof v.q === "string").slice(0, 3).map((v) => ({ q: v.q.slice(0, 20000), budget: cleanBudget(v.budget) })) }; })();
-  const bud = () => (store.plans[state.preset] = store.plans[state.preset] || newBudget());
-  let saveTimer = 0, backup = null, LINES = [], TOTAL = null;
-  const saveNow = () => { clearTimeout(saveTimer); saveTimer = 0; try { localStorage.setItem(SHELF, JSON.stringify(store)); $("b-saved").textContent = "Saved on this device only."; } catch (e) { $("b-saved").textContent = "This browser will not save your budget. Print it or download it before you leave."; } };
+  const SHELF = "showme-event-budget", store = (() => { let raw = null; try { raw = JSON.parse(localStorage.getItem(SHELF)); } catch (e) {} const plans = {}, details = {}, r = raw && typeof raw === "object" ? raw : {}; for (const k in SCENES) if (r.plans && r.plans[k]) plans[k] = cleanBudget(r.plans[k]); for (const k in SCENES) if (r.details && r.details[k]) details[k] = cleanDetails(r.details[k]); return { plans, details, saved: (Array.isArray(r.saved) ? r.saved : []).filter((v) => v && typeof v.q === "string").slice(0, 3).map((v) => ({ q: v.q.slice(0, 20000), budget: cleanBudget(v.budget) })) }; })();
+  const bud = () => (store.plans[state.type] = store.plans[state.type] || newBudget());
+  let saveTimer = 0, unsaved = false, backup = null, LINES = [], TOTAL = null;
+  const saveNow = () => { clearTimeout(saveTimer); saveTimer = 0; try { localStorage.setItem(SHELF, JSON.stringify(store)); $("b-saved").textContent = "Saved on this device only."; unsaved = false; } catch (e) { unsaved = true; paintSource(); $("b-saved").textContent = "This browser will not save your budget. Print it or download it before you leave."; } };
   const save = () => { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 250); };
   addEventListener("pagehide", () => { if (saveTimer) saveNow(); });
   /* totals count up and down instead of jumping */
@@ -1353,7 +1699,13 @@
     for (const k in patch) if (patch[k] === undefined) { if (own) e[k] = k === "qty" ? 1 : k === "unit" ? 0 : ""; else delete e[k]; } else e[k] = patch[k];
     if (!own) { if (Object.keys(e).length) B.edits[id] = e; else delete B.edits[id]; } changed();
   }
-  const sayTotal = () => announce(`Total ${cedi(TOTAL.total)}, ${cedi(TOTAL.perGuest)} per guest.${TOTAL.over ? ` Over budget by ${cedi(-TOTAL.left)}.` : ""}`, 900);
+  const sayTotal = () => announce(`Total ${cedi(TOTAL.total)}, ${cedi(TOTAL.perGuest)} per guest.${bud().target ? ` ${deviation(bud(), TOTAL).text}.` : ""}`, 900);
+  /* The plan is fitted again when the target, the event type or the number of people changes. Adding or removing one thing
+     never sets it off, so what you do always shows as a clear difference from the target. */
+  function refitted(n) { const B = store.plans[n.type]; if (!B || !B.auto || !(B.target || B.fit.booth || B.fit.off.length || Object.keys(B.fit.tier).length || B.fit.pkg)) return n; const [s, b] = fitPlan(n, B); store.plans[n.type] = b; save(); return s; }
+  function showPlan(n, say) { lastIdea = null; if (n === state) changed(); else commit(n); if (say) announce(say, 50); }
+  function fitNow() { bud().auto = true; showPlan(refitted(state), `${fitWords()} ${deviation(bud(), TOTAL).text}.`); announce(`${fitWords()} ${deviation(bud(), TOTAL).text}.`, 80); }
+  let lastIdea = null, allIdeas = false;
   function changed() { save(); paintBudget(); paintText(); paintLinks(); sayTotal(); }
   /* the generator is one thing in two places: the plan and the budget */
   function switchLine(id, on) { if (id === "generator") { commit(change(state, { power: on })); sayTotal(); } else editLine(id, { on }); }
@@ -1373,29 +1725,31 @@
     r.noteOpen = el("button", { type: "button", className: "b-link", textContent: "Add a note" }); r.note = el("input", { type: "text", maxLength: 160, className: "b-note", placeholder: "Vendor name, phone or what is included", hidden: true }); r.note.setAttribute("aria-label", "Note for " + (l.name || "this item"));
     r.noteOpen.addEventListener("click", () => { r.note.hidden = !r.note.hidden; r.noteOpen.setAttribute("aria-expanded", !r.note.hidden); if (!r.note.hidden) r.note.focus(); }); r.noteOpen.setAttribute("aria-expanded", false); r.note.addEventListener("input", () => editLine(id, { note: r.note.value || undefined }));
     r.back = el("button", { type: "button", className: "b-link", textContent: l.own ? "Remove" : "Use the estimate" }); r.back.setAttribute("aria-label", l.own ? "Remove this item" : `Use the starting estimate for ${l.name} again`);
-    r.back.addEventListener("click", () => { if (l.own) { const B = bud(); B.own = B.own.filter((e) => e.id !== id); changed(); $("b-own-name").focus(); } else { editLine(id, { qty: undefined, unit: undefined }); r.qty.focus(); } });
-    r.li.append(el("div", { className: "b-what" }, el("label", { className: "b-tick" }, r.on), el("div", { className: "b-text" }, r.name, el("span", { className: "b-meta" }, r.tag, " ", r.why))), el("label", { className: "b-cell b-qty" }, el("span", { textContent: l.listed ? "Days" : "Quantity" }), r.qty), el("label", { className: "b-cell b-unit" }, el("span", { textContent: l.listed ? "Package" : "Price each (GH₵)" }), r.unit), r.total, el("div", { className: "b-extra" }, r.noteOpen, r.back), r.note);
+    r.pri = el("select", { className: "b-pri" }, ...Object.entries(PRI).map(([value, textContent]) => el("option", { value, textContent }))); r.pri.setAttribute("aria-label", "How much it matters: " + (l.name || "this item")); r.pri.addEventListener("change", () => editLine(id, { pri: r.pri.value }));
+    r.back.addEventListener("click", () => { if (l.listed) { bud().pkg = ""; changed(); r.unit.focus(); } else if (l.own) { const B = bud(); B.own = B.own.filter((e) => e.id !== id); changed(); $("b-own-name").focus(); } else { delete bud().tier[id]; editLine(id, { qty: undefined, unit: undefined }); r.qty.focus(); } });
+    r.li.append(el("div", { className: "b-what" }, el("label", { className: "b-tick" }, r.on), el("div", { className: "b-text" }, r.name, el("span", { className: "b-meta" }, r.tag, " ", r.why))), el("label", { className: "b-cell b-qty" }, el("span", { textContent: l.listed ? "Days" : "Quantity" }), r.qty), el("label", { className: "b-cell b-unit" }, el("span", { textContent: l.listed ? "Package" : "Price each (GH₵)" }), r.unit), r.total, el("div", { className: "b-extra" }, r.pri, r.noteOpen, r.back), r.note);
     return r;
   }
   const put = (f, v) => { if (f !== document.activeElement && f.value !== String(v)) f.value = v; };
   function fillRow(r, l) {
     r.on.checked = l.on; r.li.classList.toggle("is-off", !l.on); if (l.own) put(r.name, l.name); else if (r.name.textContent !== l.name) r.name.textContent = l.name;
     put(r.qty, l.qty); r.qty.placeholder = l.autoQty;
-    if (l.listed) { const cat = recommend(state), all = PACKAGES[cat.cat], key = cat.id; if (r.key !== key) { r.key = key; r.unit.replaceChildren(...all.map((p) => { const id = cat.cat + "-" + p[0]; return el("option", { value: id === cat.id ? "" : id, textContent: `${p[1]}, ${cedi(p[2])}${id === cat.id ? " (fits your event)" : ""}` }); })); } const own = bud().pkg; r.unit.value = own && own !== cat.id && all.some((p) => cat.cat + "-" + p[0] === own) ? own : ""; }
+    if (l.listed) { const cat = recommend(state), all = PACKAGES[cat.cat], key = cat.id; if (r.key !== key) { r.key = key; r.unit.replaceChildren(...all.map((p) => { const id = cat.cat + "-" + p[0]; return el("option", { value: id, textContent: `${p[1]}, ${cedi(p[2])}${id === cat.id ? " (fits your event)" : ""}` }); })); } r.unit.value = packageFor(state, bud()).id; }
     else { put(r.unit, l.unit); r.unit.placeholder = l.autoUnit; }
+    r.pri.value = l.pri; const simple = l.fitted ? "left out to meet your target" : l.level < 1 && l.on ? `simpler version, usually ${cedi(l.full)}` : l.level > 1 ? `richer version, usually ${cedi(l.full)}` : l.listed && !bud().pkg && bud().fit.pkg ? "smaller package to meet your target" : "";
     r.tag.textContent = l.listed ? "Listed price" : l.own || l.edited.unit ? "Your price" : "Estimate"; r.tag.dataset.kind = l.listed ? "listed" : l.own || l.edited.unit ? "yours" : "estimate";
     const share = /^\d/.test(l.per) ? `1 for every ${l.per}` : `per ${l.per}`, scope = l.range ? `Typical range ${cedi(l.range[0])} to ${l.range[1].toLocaleString("en-US")} ${share}` : l.from ? `Usually from about ${cedi(l.from)}` : share;
-    r.why.textContent = l.own ? "" : [l.listed ? `${share}, from the ShowMe packages page` : scope, l.edited.qty && l.qty !== l.autoQty ? `quantity set by you, the plan suggests ${l.autoQty.toLocaleString("en-US")}` : ""].filter(Boolean).join(". ");
-    r.total.textContent = l.on ? cedi(l.total) : "Not included"; put(r.note, l.note); if (l.note && r.note.hidden && document.activeElement !== r.note) { r.note.hidden = false; r.noteOpen.setAttribute("aria-expanded", true); } r.noteOpen.textContent = l.note ? "Note" : "Add a note"; r.back.hidden = !l.own && !l.edited.qty && !l.edited.unit;
+    r.why.textContent = l.own ? "" : [simple && simple.charAt(0).toUpperCase() + simple.slice(1), l.listed ? `${share}, from the ShowMe packages page` : scope, l.edited.qty && l.qty !== l.autoQty ? `quantity set by you, the plan suggests ${l.autoQty.toLocaleString("en-US")}` : ""].filter(Boolean).join(". ");
+    r.total.textContent = l.on ? cedi(l.total) : "Not included"; put(r.note, l.note); if (l.note && r.note.hidden && document.activeElement !== r.note) { r.note.hidden = false; r.noteOpen.setAttribute("aria-expanded", true); } r.noteOpen.textContent = l.note ? "Note" : "Add a note"; r.back.hidden = l.listed ? !bud().pkg : !l.own && !l.edited.qty && !l.edited.unit && bud().tier[l.id] === undefined;
   }
   const small = () => matchMedia("(max-width: 760px)").matches;
   function paintList() {
-    const shown = LINES.filter((l) => l.shown), spare = LINES.filter((l) => !l.shown), key = state.preset + "|" + shown.map((l) => l.id).join() + "|" + spare.map((l) => l.id).join();
+    const shown = LINES.filter((l) => l.shown), spare = LINES.filter((l) => !l.shown), key = state.type + "|" + shown.map((l) => l.id).join() + "|" + spare.map((l) => l.id).join();
     if (key !== listKey) {
-      const same = listKey.split("|")[0] === state.preset, open = new Map($$(".b-group").map((d) => [d.dataset.group, d.open])), at = document.activeElement && document.activeElement.closest && document.activeElement.closest("[data-line]"), held = at && at.dataset.line, which = held && nodes.has(held) ? Object.entries(nodes.get(held)).find(([, n]) => n === document.activeElement) : null; listKey = key; nodes.clear(); let n = 0;
+      const same = listKey.split("|")[0] === state.type, open = new Map($$(".b-group").map((d) => [d.dataset.group, d.open])), at = document.activeElement && document.activeElement.closest && document.activeElement.closest("[data-line]"), held = at && at.dataset.line, which = held && nodes.has(held) ? Object.entries(nodes.get(held)).find(([, n]) => n === document.activeElement) : null; listKey = key; nodes.clear(); let n = 0;
       $("b-groups").replaceChildren(...Object.keys(GROUPS).map((g) => {
         const here = shown.filter((l) => l.group === g), more = spare.filter((l) => l.group === g); if (!here.length && !more.length) return null;
-        const d = el("details", { className: "b-group", open: same && open.has(g) ? open.get(g) : !small() || n < 2 }), sum = el("b"); d.dataset.group = g; n++; sum.dataset.groupTotal = g;
+        const d = el("details", { className: "b-group", open: same && open.has(g) ? open.get(g) : n < (small() ? 1 : 2) }), sum = el("b"); d.dataset.group = g; n++; sum.dataset.groupTotal = g;
         d.append(el("summary", {}, el("span", { textContent: groupName(state, g) }), sum), el("ul", { className: "b-rows" }, ...here.map((l) => { const r = makeRow(l); nodes.set(l.id, r); return r.li; })));
         if (more.length) d.append(el("div", { className: "b-spare" }, el("span", { textContent: "You may also need" }), ...more.map((l) => { const b = el("button", { type: "button", className: "chip", textContent: "+ " + l.name }); b.dataset.addLine = l.id; return b; })));
         return d;
@@ -1406,11 +1760,11 @@
     for (const n of $$("[data-group-total]")) n.textContent = cedi((TOTAL.groups.find((g) => g.id === n.dataset.groupTotal) || { total: 0 }).total);
   }
   $("b-groups").addEventListener("click", (e) => { const b = e.target.closest("[data-add-line]"); if (b) { switchLine(b.dataset.addLine, true); jump(b.dataset.addLine, true); } });
-  function jump(id, quiet) { const r = nodes.get(id); if (!r) return; r.li.closest("details").open = true; if (!quiet) r.li.scrollIntoView({ block: "center", behavior: calm.matches ? "auto" : "smooth" }); r.unit.focus({ preventScroll: true }); if (r.unit.select) r.unit.select(); }
+  function jump(id, quiet) { const r = nodes.get(id); if (!r) return; reveal(r.li); if (!quiet) r.li.scrollIntoView({ block: "center", behavior: calm.matches ? "auto" : "smooth" }); r.unit.focus({ preventScroll: true }); if (r.unit.select) r.unit.select(); }
 
   /* the same amounts, shown beside the tools that cause them: the tabs, and the item you picked */
   function paintMoney(box, ids) {
-    const mine = ids.map((id) => LINES.find((l) => l.id === id)).filter((l) => l && l.on), key = state.preset + mine.map((l) => l.id).join(); box.hidden = !mine.length;
+    const mine = ids.map((id) => LINES.find((l) => l.id === id)).filter((l) => l && l.on), key = state.type + mine.map((l) => l.id).join(); box.hidden = !mine.length;
     if (box.dataset.key !== key) { box.dataset.key = key; box.fields = mine.map((l) => { const out = el("span"), go = el("button", { type: "button", className: "b-link", textContent: "Open in budget" }), f = l.listed ? null : numberIn("Price each in Ghana cedis, " + l.name, { max: MONEY }, (v) => editLine(l.id, { unit: v })), name = el("span"); go.setAttribute("aria-label", `Open ${l.name} in the budget`); go.addEventListener("click", () => jump(l.id)); return { out, f, name, node: el("div", { className: "money-line" }, el("label", {}, name, ...(f ? [f] : [])), el("p", {}, out, go)) }; }); box.replaceChildren(el("h4", { textContent: "What it costs" }), ...box.fields.map((f) => f.node)); }
     mine.forEach((l, i) => { const f = box.fields[i]; f.name.textContent = l.listed ? l.name : `${l.name}, price each (GH₵)`; if (f.f) put(f.f, l.unit); f.out.textContent = `${l.qty.toLocaleString("en-US")} x ${cedi(l.unit)} = ${cedi(l.total)}`; });
   }
@@ -1420,37 +1774,68 @@
     const B = bud(); LINES = budgetLines(state, B); TOTAL = budgetTotals(state, B, LINES); const T = TOTAL; paintList();
     for (const id of ["b-total", "g-total", "bar-total"]) roll($(id), T.total); for (const id of ["b-per", "g-per"]) roll($(id), round(T.perGuest));
     for (const [id, v] of [["b-items", T.items], ["b-service", T.service], ["b-contingency", T.contingency], ["b-deposit-out", T.deposit], ["b-balance", T.balance], ["b-remaining", T.remaining], ["b-deposit-left", T.depositLeft]]) $(id).textContent = cedi(v);
-    for (const [id, k] of [["b-target", "target"], ["b-paid", "paid"], ["b-ticket", "ticket"]]) put($(id), B[k] || ""); put($("b-svc"), B.svc); put($("b-deposit"), B.deposit); put($("b-cont"), B.cont); $("b-cont-out").textContent = B.cont + "%";
-    const used = B.target ? T.total / B.target : 0; $("b-meter").hidden = !B.target; $("b-bar").style.width = min(100, used * 100) + "%"; $("b-meter").dataset.over = T.over; $("b-meter").setAttribute("aria-valuenow", round(min(100, used * 100))); $("b-meter").setAttribute("aria-valuetext", `${round(used * 100)}% of your budget used`);
-    $("b-left").textContent = !B.target ? "Set a limit and see at once if you are inside it." : T.over ? `Over by ${cedi(-T.left)}. Try fewer guests, a different seating style, or cut the longest bar below.` : `${cedi(T.left)} left. ${round(used * 100)}% used.`; $("b-left").dataset.over = T.over;
+    $$("[data-target]").forEach((f) => put(f, B.target || "")); for (const [id, k] of [["b-paid", "paid"], ["b-ticket", "ticket"]]) put($(id), B[k] || ""); put($("b-svc"), B.svc); put($("b-deposit"), B.deposit); put($("b-cont"), B.cont); $("b-cont-out").textContent = B.cont + "%";
+    const used = B.target ? T.total / B.target : 0; $("b-meter").hidden = !B.target; $("b-bar").style.width = min(100, used * 100) + "%"; $("b-meter").dataset.over = T.over; $("b-meter").setAttribute("aria-valuenow", round(min(100, used * 100))); $("b-meter").setAttribute("aria-valuetext", `${round(used * 100)}% of your target used`);
+    paintMatch(B, T);
     $("b-quoted").textContent = `${round(T.quoted * 100)}% of the item costs use your own or listed prices. The rest are estimates.`;
     const ten = moreGuests(state, B, 10); $("b-ten").textContent = ten ? `10 more people would add about ${cedi(round(ten))} to this plan.` : "";
     /* where the money goes: one colour, longest first, every bar with its own number */
     const parts = [...T.groups.map((g) => [g.name, g.total]), ["Service charge", T.service], ["Contingency", T.contingency]].filter((g) => g[1]).sort((a, b) => b[1] - a[1]), top = parts.length ? parts[0][1] : 1, list = $("b-shares");
     while (list.children.length > parts.length) list.lastChild.remove(); while (list.children.length < parts.length) list.append(el("li", {}, el("span"), el("b"), el("i", { ariaHidden: "true" }))); parts.forEach(([name, v], i) => { const li = list.children[i]; li.children[0].textContent = name; li.children[1].textContent = `${cedi(v)}, ${round(v / T.total * 100)}%`; li.children[2].style.width = max(1, v / top * 100) + "%"; });
-    const R = readiness(state, B, LINES, T, risks(state, M)); $("b-score").textContent = R.score; $("b-ring").style.setProperty("--score", R.score); $("b-next").textContent = R.next ? "Next: " + R.next.text.charAt(0).toLowerCase() + R.next.text.slice(1) + "." : "Everything on this list is covered."; $("b-steps").replaceChildren(...R.steps.map((q) => { const li = el("li", { textContent: q.text }); li.dataset.done = q.got >= q.points; li.append(el("span", { textContent: `${q.got} of ${q.points}` })); return li; }));
-    const tips = reminders(state, B, LINES), hold = document.activeElement && document.activeElement.dataset.tip; $("b-tips-none").hidden = !!tips.length; $("b-tips").replaceChildren(...tips.map((t) => { const yes = t.label && el("button", { type: "button", className: "btn btn-ghost", textContent: t.label }), no = el("button", { type: "button", className: "b-link", textContent: "Not needed" }); no.setAttribute("aria-label", "Not needed: " + t.title); if (yes) { yes.dataset.tip = t.id; yes.addEventListener("click", () => fixTip(t)); } no.addEventListener("click", () => { bud().skip.push(t.id); changed(); $("tips-title").focus(); }); return el("li", {}, el("div", {}, el("b", { textContent: t.title }), el("p", { textContent: t.text })), el("div", { className: "tip-do" }, ...(yes ? [yes] : []), no)); })); if (hold && !$("b-tips").contains(document.activeElement)) $("tips-title").focus({ preventScroll: true });
+    const R = readiness(state, B, LINES, T, risks(state, M)); $("b-score").textContent = R.score; $("b-score-sum").textContent = `${R.score} out of 100`; $("b-ring").style.setProperty("--score", R.score); $("b-next").textContent = R.next ? "Next: " + R.next.text.charAt(0).toLowerCase() + R.next.text.slice(1) + "." : "Everything on this list is covered."; $("b-steps").replaceChildren(...R.steps.map((q) => { const li = el("li", { textContent: q.text }); li.dataset.done = q.got >= q.points; li.append(el("span", { textContent: `${q.got} of ${q.points}` })); return li; }));
+    const tips = reminders(state, B, LINES), hold = document.activeElement && document.activeElement.dataset.tip; $("b-tips-none").hidden = !!tips.length; $("b-tips-sum").textContent = tips.length ? `${tips.length} to look at` : "All covered"; $("b-tips").replaceChildren(...tips.map((t) => { const yes = t.label && el("button", { type: "button", className: "btn btn-ghost", textContent: t.label }), no = el("button", { type: "button", className: "b-link", textContent: "Not needed" }); no.setAttribute("aria-label", "Not needed: " + t.title); if (yes) { yes.dataset.tip = t.id; yes.addEventListener("click", () => fixTip(t)); } no.addEventListener("click", () => { bud().skip.push(t.id); changed(); $("tips-title").focus(); }); return el("li", {}, el("div", {}, el("b", { textContent: t.title }), el("p", { textContent: t.text })), el("div", { className: "tip-do" }, ...(yes ? [yes] : []), no)); })); if (hold && !$("b-tips").contains(document.activeElement)) $("tips-title").focus({ preventScroll: true });
     const sells = ["corporate", "church"].includes(state.preset), need = breakEven(T.total, B.ticket); $("b-tickets").hidden = !sells; $("b-even").textContent = need ? `You need ${need.toLocaleString("en-US")} paid tickets to cover this budget${need > state.guests ? `. That is more than your ${state.guests.toLocaleString("en-US")} guests, so raise the price or find sponsors` : `, out of ${state.guests.toLocaleString("en-US")} guests`}.` : "Leave this empty if the event is free.";
-    $$("[data-money]").forEach((box) => paintMoney(box, box.dataset.money.split(" "))); paintItemMoney(); if ($("b-styles-box").open) paintStyles(); $("b-undo").hidden = !backup || backup.preset !== state.preset;
+    $$("[data-money]").forEach((box) => paintMoney(box, box.dataset.money.split(" "))); paintItemMoney(); if ($("b-styles-box").open) paintStyles(); $("b-undo").hidden = !backup || backup.preset !== state.type;
     const pays = momentLines(state, LINES); $("moment-money").replaceChildren(el("span", { textContent: "Paying for this moment:" }), ...pays.map((l) => { const b = el("button", { type: "button", className: "chip", textContent: `${l.name} ${cedi(l.total)}` }); b.addEventListener("click", () => jump(l.id)); return b; })); $("moment-money").hidden = !pays.length;
   }
+  const DO = { off: "Leave it out", on: "Add it", tier: "Use this", pkg: "Use this", seat: "Change it", guests: "Set the number", cont: "Set it" };
+  /* everything about the target in one place: the numbers, what was changed, and what to try next */
+  function fitWords() {
+    const R = fitReport(state, bud()), D = deviation(bud(), TOTAL), parts = [R.off.length && `${R.off.length} ${R.off.length === 1 ? "item" : "items"} left out`, R.simpler.length && `${R.simpler.length} on a simpler version`, R.pkg && `lighting on ${R.pkg}`].filter(Boolean);
+    if (!bud().target) return "Type the most you want to spend. The plan fits itself to it, and every change after that shows how far you are from it.";
+    if (!R.any) return D.state === "over" ? "The plan is over your target. Tap Fit my plan again, or pick a change below." : "The full plan fits your target. Nothing was cut.";
+    return `Changed to fit: ${list(parts)}.${D.state === "over" ? " The rest is must have or your own choice, so it stayed. Pick a change below, raise the target or bring in real quotes." : ""}`;
+  }
+  function paintMatch(B, T) {
+    const D = deviation(B, T), R = fitReport(state, B), items = LINES.filter((l) => l.on).length;
+    for (const id of ["g-gap", "b-left"]) { $(id).textContent = B.target ? D.text + "." : D.text; $(id).dataset.state = D.state; } $("bar-gap").textContent = B.target ? D.short : `${state.guests.toLocaleString("en-US")} people`; $("bar-budget").dataset.state = D.state;
+    $("sum-match").textContent = D.short; $("sum-match").dataset.state = D.state; $("sum-budget").textContent = `${cedi(T.total)}, ${items} items`; $("m-target").textContent = B.target ? cedi(B.target) : "Not set"; $("m-total").textContent = cedi(T.total); $("m-gap-box").hidden = !B.target; $("m-gap-label").textContent = D.state === "over" ? "Over target" : "Under target"; $("m-gap").textContent = cedi(abs(T.left)); $("m-gap-box").dataset.state = D.state;
+    $("m-note").textContent = fitWords(); $("m-do").hidden = !B.target; $("m-full").hidden = !R.any; $("m-auto").checked = B.auto; $("m-what").hidden = !R.any; $("m-changes").replaceChildren(...[["Left out", R.off], ["Simpler version", R.simpler], ["Lighting", R.pkg ? [R.pkg + " package"] : []]].filter((q) => q[1].length).map(([a, b]) => el("div", {}, el("dt", { textContent: a }), el("dd", { textContent: b.join(", ") }))));
+    const P = prioritySummary(state, B, LINES); $("b-pris").replaceChildren(...P.rows.map((q) => { const n = el("div", {}, el("dt", {}, el("span", { className: "pri", textContent: q.label })), el("dd", { textContent: cedi(q.total) })); n.querySelector(".pri").dataset.pri = q.id; return n; }));
+    const all = ideas(state, B, LINES, T), show = allIdeas ? all : all.slice(0, 4), over = D.state === "over"; $("m-ideas").hidden = !B.target;
+    $("ideas-title").textContent = over ? "Ways to save" : "Ways to use what is left"; $("ideas-hint").textContent = !all.length ? (over ? "Nothing more to cut without changing prices you typed. Add real quotes or raise the target." : "Nothing on the list fits in what is left.") : over ? "The least important come first. Each one shows the real difference in your total." : "The most important come first. Everything here fits in what is left.";
+    $("ideas").replaceChildren(...show.map((q) => { const go = el("button", { type: "button", className: "btn btn-ghost", textContent: DO[q.op] }), tag = el("span", { className: "pri", textContent: PRI[q.pri] }), after = round((T.left - q.change) * 100) / 100; tag.dataset.pri = q.pri; go.dataset.idea = q.key; go.setAttribute("aria-label", `${DO[q.op]}: ${q.title}`); go.addEventListener("click", () => takeIdea(q));
+      return el("li", {}, el("div", {}, tag, el("b", { textContent: q.title }), el("p", { textContent: `${q.change < 0 ? "Saves" : "Adds"} ${cedi(abs(q.change))}. ${after < 0 ? `Still ${cedi(-after)} over.` : `Leaves ${cedi(after)}.`}` })), go); }));
+    $("ideas-more").hidden = all.length <= 4; $("ideas-more").textContent = allIdeas ? "Show fewer" : `Show all ${all.length} ideas`; $("ideas-undo").hidden = !(lastIdea && lastIdea.type === state.type);
+  }
+  function takeIdea(q) {
+    const B = bud(), keep = { type: state.type, state, budget: B }, [n, b] = applyIdea(state, B, q); store.plans[state.type] = b; if (n === state) changed(); else commit(n); lastIdea = keep; paintBudget(); announce(`${q.title}. ${deviation(b, TOTAL).text}.`, 80); $("ideas-title").focus({ preventScroll: true });
+  }
+  $("ideas-undo").addEventListener("click", () => { if (!lastIdea) return; const was = lastIdea; lastIdea = null; store.plans[was.type] = was.budget; listKey = ""; save(); if (was.state === state) changed(); else commit(was.state); announce("The last change is undone.", 80); $("ideas-title").focus({ preventScroll: true }); });
+  $("ideas-more").addEventListener("click", () => { allIdeas = !allIdeas; paintBudget(); });
+  $("m-fit").addEventListener("click", fitNow);
+  $("m-full").addEventListener("click", () => { const B = bud(), [n] = fitPlan(state, { ...B, target: 0 }); B.auto = false; B.fit = noFit(); showPlan(n, "The full plan is back."); $("ideas-title").focus({ preventScroll: true }); });
+  $("m-auto").addEventListener("change", (e) => { if (e.target.checked) fitNow(); else { bud().auto = false; changed(); } });
+  $("setup").addEventListener("submit", (e) => { e.preventDefault(); if (!bud().target) { announce("Type your target budget first.", 50); $("f-target").focus(); return; } fitNow(); });
+  /* the distance from the target follows every key. The plan itself waits until you finish the number */
+  $$("[data-target]").forEach((f) => { f.addEventListener("input", () => { bud().target = amount(f.value); changed(); }); f.addEventListener("change", () => { if (bud().auto) showPlan(refitted(state), `${fitWords()} ${deviation(bud(), TOTAL).text}.`); }); f.addEventListener("blur", () => paintBudget()); });
   function fixTip(t) {
     if (t.do === "power") commit(change(state, { power: true })); else if (t.do === "svc") { bud().svc = 10; changed(); } else if (t.do === "cont") { bud().cont = 10; changed(); }
     else if (t.do === "creep") { bud().skip.push("creep"); save(); setGuests(state.guests + ceil(state.guests * 0.06)); } else { const B = bud(); for (const id of t.fix) B.edits[id] = { ...(B.edits[id] || {}), on: true }; changed(); }
   }
   /* one number typed for each setting */
-  for (const [id, k, top] of [["b-target", "target", MONEY], ["b-paid", "paid", MONEY], ["b-ticket", "ticket", 1e6], ["b-svc", "svc", 30], ["b-cont", "cont", 30], ["b-deposit", "deposit", 100]]) { $(id).addEventListener("input", (e) => { bud()[k] = amount(e.target.value, top); changed(); }); $(id).addEventListener("blur", () => paintBudget()); }
+  for (const [id, k, top] of [["b-paid", "paid", MONEY], ["b-ticket", "ticket", 1e6], ["b-svc", "svc", 30], ["b-cont", "cont", 30], ["b-deposit", "deposit", 100]]) { $(id).addEventListener("input", (e) => { bud()[k] = amount(e.target.value, top); changed(); }); $(id).addEventListener("blur", () => paintBudget()); }
   $("b-own").addEventListener("submit", (e) => {
     e.preventDefault(); const B = bud(), name = $("b-own-name").value.trim(), qty = $("b-own-qty").value, unit = $("b-own-unit").value; if (!name) { said("b-own-say", "Give the item a name first."); $("b-own-name").focus(); return; } if (B.own.length >= OWN_MAX) return said("b-own-say", `You can add up to ${OWN_MAX} items of your own.`);
     const used = new Set(B.own.map((q) => q.id)); let n = 1; while (used.has("own" + n)) n++; B.own.push({ id: "own" + n, name: name.slice(0, 80), qty: qty === "" ? 1 : amount(qty, 1e6), unit: amount(unit), on: true, note: "" }); changed(); e.target.reset(); $("b-own-qty").value = 1; said("b-own-say", `${name} added.`); $("b-own-name").focus();
   });
-  $("b-reset").addEventListener("click", () => { backup = { preset: state.preset, budget: bud() }; store.plans[state.preset] = resetEstimates(bud()); listKey = ""; changed(); announce("Prices and quantities are back to the starting estimates. Your own items, notes and payments stay. You can put your numbers back.", 50); $("b-undo").focus(); });
+  $("b-reset").addEventListener("click", () => { const B = bud(), [n] = fitPlan(state, { ...B, target: 0 }); backup = { preset: state.type, budget: B }; store.plans[state.type] = resetEstimates(B); listKey = ""; showPlan(n); announce("Prices and quantities are back to the starting estimates. Your own items, notes and payments stay. You can put your numbers back.", 50); $("b-undo").focus(); });
   $("b-undo").addEventListener("click", () => { if (!backup) return; store.plans[backup.preset] = backup.budget; backup = null; listKey = ""; changed(); announce("Your numbers are back.", 50); $("b-reset").focus(); });
   $("b-open").addEventListener("click", () => { const all = $$(".b-group"), on = all.some((d) => !d.open); all.forEach((d) => (d.open = on)); });
   /* amounts go into a message only here, when somebody asks for it */
-  $("b-wa").addEventListener("click", (e) => { e.currentTarget.href = "https://wa.me/?text=" + encodeURIComponent(budgetText(state, bud())); setTimeout(() => { $("b-wa").href = "https://wa.me/"; }, 1000); });
-  $("b-copy").addEventListener("click", async () => said("b-say", await copy(budgetText(state, bud())) ? "Budget copied." : "Copying is blocked here. Use WhatsApp or download it instead."));
-  $("b-csv").addEventListener("click", () => { const a = el("a", { href: URL.createObjectURL(new Blob(["\ufeff" + budgetCsv(state, bud())], { type: "text/csv;charset=utf-8" })), download: `${state.preset}-budget.csv` }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); said("b-say", "Spreadsheet downloaded."); });
+  $("b-wa").addEventListener("click", (e) => { e.currentTarget.href = "https://wa.me/?text=" + encodeURIComponent(budgetText(state, bud(), eventName(state, det()))); setTimeout(() => { $("b-wa").href = "https://wa.me/"; }, 1000); });
+  $("b-copy").addEventListener("click", async () => said("b-say", await copy(budgetText(state, bud(), eventName(state, det()))) ? "Budget copied." : "Copying is blocked here. Use WhatsApp or download it instead."));
+  $("b-csv").addEventListener("click", () => { const a = el("a", { href: URL.createObjectURL(new Blob(["\ufeff" + budgetCsv(state, bud())], { type: "text/csv;charset=utf-8" })), download: `${state.type}-budget.csv` }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); said("b-say", "Spreadsheet downloaded."); });
   $("b-print").addEventListener("click", async () => { await sheet(); printSheet(); });
 
   function paintStyles() { $("b-styles").replaceChildren(...styleCosts(state, bud()).map((c) => { const on = c.id === state.seating, b = el("button", { type: "button" }, el("b", { textContent: c.label }), el("span", { textContent: `${cedi(c.seats)} for seats, tables and centrepieces` }), el("span", { textContent: on ? "Your choice now" : c.change ? `Total goes ${c.change > 0 ? "up" : "down"} ${cedi(abs(c.change))}` : "Same total" }), el("small", { textContent: c.fits ? "Fits your space" : "Needs a bigger space" })); b.setAttribute("aria-pressed", on); b.dataset.style = c.id; return b; })); }
@@ -1459,26 +1844,63 @@
 
   /* up to three versions side by side */
   function paintSaved() {
-    $("v-save").disabled = store.saved.length >= 3; $("v-list").replaceChildren(...store.saved.map((v, i) => { const s = decode(v.q), T = budgetTotals(s, v.budget), open = el("button", { type: "button", className: "btn btn-ghost", textContent: "Open" }), drop = el("button", { type: "button", className: "b-link", textContent: "Remove" }); open.setAttribute("aria-label", "Open version " + (i + 1)); drop.setAttribute("aria-label", "Remove version " + (i + 1));
-      open.addEventListener("click", () => { picked = ""; commit({ ...s, mode: state.mode }); store.plans[s.preset] = cleanBudget(v.budget); listKey = ""; changed(); view("aerial"); announce(`Version ${i + 1} is open.`, 50); }); drop.addEventListener("click", () => { store.saved.splice(i, 1); save(); paintSaved(); $("v-save").focus(); });
-      return el("li", {}, el("b", { textContent: `Version ${i + 1}` }), el("strong", { textContent: cedi(T.total) }), el("p", { textContent: `${PRESETS[s.preset].label}, ${s.guests.toLocaleString("en-US")} guests, ${cedi(round(T.perGuest))} each. ${SEATING[s.seating].label}. ${VENUES[s.venue].label}. ${decorName(s)}.` }), el("div", { className: "tip-do" }, open, drop)); }));
+    $("v-save").disabled = store.saved.length >= 3; $("v-sum").textContent = store.saved.length ? `${store.saved.length} saved` : ""; $("v-list").replaceChildren(...store.saved.map((v, i) => { const s = decode(v.q), T = budgetTotals(s, v.budget), open = el("button", { type: "button", className: "btn btn-ghost", textContent: "Open" }), drop = el("button", { type: "button", className: "b-link", textContent: "Remove" }); open.setAttribute("aria-label", "Open version " + (i + 1)); drop.setAttribute("aria-label", "Remove version " + (i + 1));
+      open.addEventListener("click", () => { picked = ""; commit({ ...s, mode: state.mode }); store.plans[s.type] = cleanBudget(v.budget); listKey = ""; changed(); view("aerial"); announce(`Version ${i + 1} is open.`, 50); }); drop.addEventListener("click", () => { store.saved.splice(i, 1); save(); paintSaved(); $("v-save").focus(); });
+      return el("li", {}, el("b", { textContent: `Version ${i + 1}` }), el("strong", { textContent: cedi(T.total) }), el("p", { textContent: `${SCENES[s.type].label}, ${s.guests.toLocaleString("en-US")} guests, ${cedi(round(T.perGuest))} each. ${SEATING[s.seating].label}. ${VENUES[s.venue].label}. ${decorName(s)}.` }), el("div", { className: "tip-do" }, open, drop)); }));
   }
   $("v-save").addEventListener("click", () => { if (store.saved.length >= 3) return; store.saved.push({ q: encode(state), budget: cleanBudget(JSON.parse(JSON.stringify(bud()))) }); save(); paintSaved(); announce("Version saved. Change the plan and save another to compare.", 50); });
 
   /* ---------- how many people ---------- */
-  function setGuests(g, key = "") { const n = cleanGuests(g, state.guests); if (n !== state.guests) commit(change(state, { guests: n }), "", key); else fillForm(true); announce(`${n} people. ${M.seatsText}, ${M.provided} seats. Total ${cedi(TOTAL.total)}. ${M.over ? "Too many people for this space." : ""}`, 500); }
+  function setGuests(g, key = "") { const n = cleanGuests(g, state.guests); if (n !== state.guests) commit(refitted(change(state, { guests: n })), "", key); else fillForm(true); announce(`${n} people. ${M.seatsText}, ${M.provided} seats. Total ${cedi(TOTAL.total)}. ${M.over ? "Too many people for this space." : ""}`, 500); }
   $$("[data-guests]").forEach((f) => { f.addEventListener("input", () => { const v = +f.value; if (f.value !== "" && v >= RANGE.guests[0] && v <= RANGE.guests[1]) setGuests(v, "guests"); }); f.addEventListener("change", () => setGuests(f.value, "guests")); });
   $$("[data-guest-step]").forEach((b) => b.addEventListener("click", () => setGuests(stepGuests(state.guests, +b.dataset.guestStep), "guests")));
-  $$("[data-guest-set]").forEach((b) => b.addEventListener("click", () => setGuests(b.dataset.guestSet)));
   function paintGuests() {
-    $$("[data-guests]").forEach((f) => put(f, state.guests)); $$("[data-guest-step]").forEach((b) => (b.disabled = state.guests === RANGE.guests[+b.dataset.guestStep > 0 ? 1 : 0])); $$("[data-guest-set]").forEach((b) => b.setAttribute("aria-pressed", +b.dataset.guestSet === state.guests));
+    $$("[data-guests]").forEach((f) => put(f, state.guests)); $$("[data-guest-step]").forEach((b) => (b.disabled = state.guests === RANGE.guests[+b.dataset.guestStep > 0 ? 1 : 0]));
     const n = state.guests.toLocaleString("en-US"); $("guest-warn").hidden = !M.over && !M.short; $("guest-warn-text").textContent = M.over ? `This space holds about ${M.capacity.toLocaleString("en-US")} people with ${SEATING[state.seating].label.toLowerCase()}. You are expecting ${n}.` : `${M.short.toLocaleString("en-US")} of your ${n} people have no seat on the plan.`;
   }
 
+  /* ---------- event master map: the form ---------- */
+  /* Details that came with a link are shown first and never replace what this device already holds for the same event type. */
+  let guest = null, linkHash = "", cleared = null, namesFor = "";
+  { const d = decodeDetails(location.hash), own = store.details[state.type]; if (d && Object.keys(d).length && encodeDetails(state, d) !== encodeDetails(state, own)) { guest = { preset: state.type, d }; linkHash = location.hash; } }
+  const det = () => (guest && guest.preset === state.type ? guest.d : (store.details[state.type] = store.details[state.type] || {}));
+  const setHash = (h) => { try { history.replaceState(null, "", location.pathname + location.search + h); } catch (e) {} };
+  /* a tap on a page link swaps the part after #, so put the details back for the next reload */
+  addEventListener("hashchange", () => { const d = decodeDetails(location.hash); if (d && location.hash !== linkHash) return location.reload(); if (!d && guest && linkHash) setHash(linkHash); });
+  function keepDetails() {
+    if (guest && guest.preset === state.type) {
+      if (!Object.keys(cleanDetails(store.details[state.type])).length) { store.details[state.type] = guest.d; guest = null; linkHash = ""; setHash(""); }
+      else { const h = encodeDetails(state, guest.d); linkHash = h && "#" + h; setHash(linkHash); }
+    }
+    save(); paintDetails(); paintLinks();
+  }
+  function paintSource() { $("d-saved").textContent = guest && guest.preset === state.type ? (Object.keys(cleanDetails(store.details[state.type])).length ? "These details came with the link. The ones you saved for your own event are safe, and changes here are not saved." : "These details came with the link. They are saved on this device once you change them.") : unsaved ? "This browser will not save your details. Print the master map before you leave." : "Saved on this device only, one set for each event type."; }
+  function paintDetails() {
+    const D = det(), E = eventOf(state), key = state.type, map = masterMap(state, D);
+    if (namesFor !== key) {
+      namesFor = key; $("d-names").replaceChildren(...E.fields.map(([k, label]) => { const f = el("input", { type: "text", maxLength: DETAIL_MAX[k], autocomplete: "off" }); f.dataset.detail = k; if (k === "age" || k === "years") f.inputMode = "numeric"; return el("label", { className: "tool-field" }, label, f); }));
+    }
+    $("d-host-label").textContent = E.host; $("d-own-style").hidden = D.style !== "custom"; $("d-legend").textContent = E.label;
+    $$("[data-detail]").forEach((f) => { const v = D[f.dataset.detail] || ""; if (f !== document.activeElement && f.value !== v) f.value = v; });
+    $("d-date-out").textContent = map.date; $("d-clear").textContent = cleared && cleared.preset === state.type ? "Put my details back" : "Clear these details"; $("d-clear").disabled = !map.any && !(cleared && cleared.preset === state.type);
+    $("map-head").hidden = !map.any; $("map-kicker").textContent = map.kicker; $("map-title").textContent = map.title; $("map-when").textContent = [map.date, map.place].filter(Boolean).join(". "); $("map-theme").textContent = map.facts.filter((f) => f[0].startsWith("Theme")).map((f) => f[1]).join(", ");
+    $("sum-master").textContent = map.any ? [map.title, map.date].filter(Boolean).join(", ") : "Not filled in yet"; const setup = setupList(state); $$("#setup-list input").forEach((i) => { i.nextElementSibling.textContent = setup[i.value]; }); paintSource();
+  }
+  root.addEventListener("input", (e) => { const k = e.target.dataset.detail; if (!k) return; const D = det(); if (k === "age" || k === "years") e.target.value = e.target.value.replace(/\D/g, ""); D[k] = e.target.value; cleared = null; keepDetails(); });
+  $("d-clear").addEventListener("click", () => {
+    const D = det(), back = cleared && cleared.preset === state.type ? cleared.d : null; if (!back) cleared = { preset: state.type, d: { ...D } }; else cleared = null;
+    for (const k in D) delete D[k]; Object.assign(D, back || {}); keepDetails(); announce(back ? "Your details are back." : "Details cleared. You can put them back.", 50);
+  });
+  $("map-present").addEventListener("click", async () => { await sheet(); $("present").showModal(); $("present").scrollTop = 0; });
+  $("map-print").addEventListener("click", async () => { await sheet(); printSheet(); });
+
   /* ---------- share ---------- */
   /* Every shared link opens in client mode. view=1 opens it as a clean presentation. */
-  const shareUrl = () => location.origin + location.pathname + "?" + encode(state) + "&view=1";
-  function shareText() { const s = summary(state, M), p = packageFor(state, bud()); return `${s.line}\nSeating: ${s.seats}.\nDecor: ${s.decor}.\nLighting: ShowMe ${p.name} package, ${cedi(p.price)}.`; }
+  const shareUrl = () => location.origin + location.pathname + "?" + encode(state) + "&view=1" + (encodeDetails(state, det()) && "#" + encodeDetails(state, det()));
+  const planLine = (s) => s.line.replace(SCENES[state.type].label, eventName(state, det()));
+  /* who, when and where, for the top of a message */
+  function headline() { const m = masterMap(state, det()), when = [m.date, m.place].filter(Boolean).join(", "); return (m.named ? m.title + "\n" : "") + (when ? when + "\n" : ""); }
+  function shareText() { const s = summary(state, M), p = packageFor(state, bud()); return `${headline()}${planLine(s)}\nSeating: ${s.seats}.\nDecor: ${s.decor}.\nLighting: ShowMe ${p.name} package, ${cedi(p.price)}.`; }
   function paintLinks() {
     const text = shareText() + "\nSee the plan: " + shareUrl(); $("share-wa").href = "https://wa.me/?text=" + encodeURIComponent(text);
     $("ask-wa").href = "https://wa.me/233542087876?text=" + encodeURIComponent("Hello ShowMe Event Light Rentals, I made this plan and I want to check my date.\n" + text); paintQuote();
@@ -1492,26 +1914,41 @@
 
   /* ---------- the sheet: full screen for a client, and on paper ---------- */
   async function sheet(q) {
-    const s = summary(state, M), p = packageFor(state, bud()), P = PRESETS[state.preset], [x, y, w, h] = planBox(state), map = document.createElementNS("http://www.w3.org/2000/svg", "svg"), pic = el("img", { alt: "360 view of the plan" });
+    const s = summary(state, M), p = packageFor(state, bud()), [x, y, w, h] = planBox(state), map = document.createElementNS("http://www.w3.org/2000/svg", "svg"), pic = el("img", { alt: "360 view of the plan" });
     map.setAttribute("viewBox", `${x} ${y} ${w} ${h}`); map.setAttribute("role", "img"); map.setAttribute("aria-label", "Floor plan"); map.innerHTML = planSvg(state, { paper: true });
     /* paper gets the whole room from the usual angle, whatever way the view is turned right now */
     const was = picked, held = { ...cam }; picked = ""; if (cam.dist > max(state.w, state.l) * 0.8) Object.assign(cam, camera("aerial")); paint3d(); try { pic.src = canvas.toDataURL("image/jpeg", 0.88); } catch (e) {} Object.assign(cam, held); picked = was; draw(); try { await pic.decode(); } catch (e) {}
-    const facts = [["Venue", s.venue], ["Cover", s.cover], ["Seating", s.seats], ["Seats provided", String(M.provided)], ["Focal area", s.focal], ["Decor", s.decor]];
+    const cover = masterMap(state, det()), facts = [["Venue type", s.venue], ["Cover", s.cover], ["Seating", s.seats], ["Seats provided", M.provided.toLocaleString("en-US")], ["Focal area", s.focal], ["Decor", s.decor], ["Exits", `${M.exits} on the plan, ${M.exitsNeeded} needed as a guide`], ["Step-free way in", state.stepfree ? "Yes" : "Not yet"], ["Backup power", state.power ? "Generator planned" : "Not planned"], ...(state.loadin === "unknown" ? [] : [["Load-in access", LOADIN[state.loadin]]])];
     const table = (caption, rows) => el("table", {}, el("caption", { textContent: caption }), el("tbody", {}, ...rows.map(([a, b]) => el("tr", {}, el("th", { scope: "row", textContent: a }), el("td", { textContent: b })))));
-    $("present-body").replaceChildren(el("p", { className: "present-from", textContent: q && q.from ? "Prepared by " + q.from : "ShowMe Event Light Rentals, Event Day Simulator" }), el("h2", { id: "present-title", textContent: P.label + " plan" }), el("p", { className: "lead", textContent: s.line }),
+    const pairs = (className, rows) => el("dl", { className }, ...rows.map(([a, b]) => el("div", {}, el("dt", { textContent: a }), el("dd", { textContent: b }))));
+    const checks = (title, rows, yes, no) => el("section", { className: "present-checks" }, el("h3", { textContent: `${title}: ${rows.filter((r) => r.done).length} of ${rows.length} ${yes.toLowerCase()}` }), el("ul", {}, ...rows.map((r) => el("li", { className: r.done ? "is-done" : "" }, el("i", { ariaHidden: "true" }), el("span", { textContent: r.label }), " ", el("b", { textContent: r.done ? yes : no })))));
+    const colour = el("ul", { className: "present-colours", ariaLabel: "Colours" }, ...swatches(state).map((c) => { const i = el("i", { ariaHidden: "true" }); i.style.background = c.hex; return el("li", {}, i, el("span", {}, el("b", { textContent: c.name }), " ", el("small", { textContent: `${c.use} ${c.hex}` }))); }));
+    /* Page 1 is the cover: who, when, where, theme, cost and layout. The cost sits above the notes, so long notes can never push it off the page. */
+    $("present-body").replaceChildren(el("p", { className: "present-from", textContent: q && q.from ? "Prepared by " + q.from : "ShowMe Event Simulator" }), el("header", { className: "present-head" }, ...(cover.kicker ? [el("p", { className: "present-kicker", textContent: cover.kicker })] : []), el("h2", { id: "present-title", textContent: cover.title }), ...[cover.date, cover.place].filter(Boolean).map((t) => el("p", { className: "present-when", textContent: t }))), el("p", { className: "lead", textContent: planLine(s) }),
+      el("div", { className: "present-theme" }, pairs("present-facts", cover.facts.filter((f) => f[0] !== "Date" && f[0] !== "Venue")), colour), ...(!q && editing ? [totalsBlock("Budget summary")] : []), ...(q && q.rows.length ? [quoteBlock(q)] : []),
+      ...(cover.notes.length ? [pairs("present-notes", cover.notes)] : []),
       el("div", { className: "present-views" }, el("figure", {}, map, el("figcaption", { textContent: "Floor plan" })), el("figure", {}, pic, el("figcaption", { textContent: "360 view: " + momentOf(state).name }))),
-      table("The plan", facts), el("h3", { textContent: "Moments" }), el("ol", { className: "present-moments" }, ...P.moments.map((m) => el("li", {}, el("b", { textContent: m.name }), " " + m.copy))),
+      el("div", { className: "present-more" }, table("Layout details", facts), el("h3", { textContent: cover.flow }), el("ol", { className: "present-moments" }, ...cover.moments.map(([name, copy]) => el("li", {}, el("b", { textContent: name }), " " + copy))),
+        checks("Vendors", vendorList(state), "Booked", "Still to book"), checks("Setup checklist", setupRows(state), "Done", "To do")),
       q && q.rows.length ? table("Quote", [...q.rows.map((r) => [`${r.name || "Item"}${r.qty !== 1 ? ` x ${r.qty}` : ""}`, cedi(r.qty * r.price)]), ["Total", cedi(q.total)], ...(q.pct ? [[`Deposit (${q.pct}%)`, cedi(q.deposit)]] : [])]) : table("Suggested lighting package", [[`${p.name}, ${p.family}`, cedi(p.price) + " per event day"], ["Includes", gearList(p.kit).join(", ")]]), ...(!q && editing ? budgetSheet() : []),
       el("p", { className: "present-fine", textContent: "A planning guide. Measure the venue and confirm numbers, power and exits before you pay for anything." }));
   }
+  const totalRow = (r) => el("div", { className: r.cls || "" }, el("dt", { textContent: r.label }), el("dd", { textContent: r.value }));
+  const quoteBlock = (q) => el("section", { className: "present-total" }, el("h3", { textContent: "Quote summary" }), el("dl", {}, totalRow({ label: "Quote total", value: cedi(q.total), cls: "is-total" }), ...(q.pct ? [totalRow({ label: `Deposit (${q.pct}%)`, value: cedi(q.deposit) }), totalRow({ label: "Balance after deposit", value: cedi(round((q.total - q.deposit) * 100) / 100) })] : [])));
+  /* Plain blocks, not table rows: iPhone printing lost the last rows of the long table, and the total went with them */
+  function totalsBlock(title) {
+    return el("section", { className: "present-total" }, el("h3", { textContent: title }), el("dl", {}, ...budgetSummary(state, bud()).map(totalRow)), el("dl", { className: "present-pris", ariaLabel: "Priorities" }, ...prioritySummary(state, bud()).rows.map((r) => totalRow({ label: `${r.label} (${r.count} ${r.count === 1 ? "item" : "items"})`, value: cedi(r.total) }))));
+  }
   /* the budget is printed for the person who made it. It is not on a vendor's quote or on a shared view */
   function budgetSheet() {
-    const B = bud(), T = budgetTotals(state, B), cell = (t, tag = "td") => el(tag, { textContent: t }), body = (...rows) => el("tbody", {}, ...rows), line = (name, v, cls = "") => el("tr", { className: cls }, el("th", { scope: "row", colSpan: 3, textContent: name }), cell(cedi(v))), head = el("tr", {}, ...["Item", "Quantity", "Price each", "Total"].map((t) => el("th", { scope: "col", textContent: t })));
-    return [el("table", { className: "present-budget" }, el("caption", { textContent: "Budget" }), el("thead", {}, head), ...T.groups.map((g) => body(el("tr", { className: "is-group" }, el("th", { scope: "rowgroup", colSpan: 3, textContent: g.name }), cell(cedi(g.total))), ...LINES.filter((l) => l.group === g.id && l.on).map((l) => el("tr", {}, el("th", { scope: "row" }, (l.name || "Item") + (l.listed || l.own || l.edited.unit ? "" : " (estimate)"), ...(l.note ? [el("small", { textContent: l.note })] : [])), cell(l.qty.toLocaleString("en-US")), cell(cedi(l.unit)), cell(cedi(l.total)))))),
-      body(...(T.service ? [line(`Service charge (${B.svc}%)`, T.service)] : []), line(`Contingency (${B.cont}%)`, T.contingency), line("Total", T.total, "is-total"), line("Per guest", T.perGuest), ...(B.target ? [line(T.over ? "Over budget by" : "Left in the budget", abs(T.left))] : []), line(`Deposits to plan for (${B.deposit}%)`, T.deposit), line("Paid so far", T.paid), line("Still to pay", T.remaining))), el("p", { className: "present-fine", textContent: "Lines marked estimate are round starting figures, not quotes. The ShowMe lighting line is the listed package price." })];
+    const B = bud(), T = budgetTotals(state, B), left = prioritySummary(state, B).out, cell = (t, tag = "td") => el(tag, { textContent: t }), body = (...rows) => el("tbody", {}, ...rows), head = el("tr", {}, ...["Item", "Priority", "Quantity", "Price each", "Total"].map((t) => el("th", { scope: "col", textContent: t })));
+    return [el("table", { className: "present-budget" }, el("caption", { textContent: "Budget" }), el("thead", {}, head), ...T.groups.map((g) => body(el("tr", { className: "is-group" }, el("th", { scope: "rowgroup", colSpan: 4, textContent: g.name }), cell(cedi(g.total))), ...LINES.filter((l) => l.group === g.id && l.on).map((l) => el("tr", {}, el("th", { scope: "row" }, (l.name || "Item") + (l.listed || l.own || l.edited.unit ? "" : " (estimate)"), ...(l.note ? [el("small", { textContent: l.note })] : [])), cell(PRI[l.pri]), cell(l.qty.toLocaleString("en-US")), cell(cedi(l.unit)), cell(cedi(l.total))))))), ...(left.length ? [el("p", { className: "present-left" }, el("b", { textContent: "Left out of this plan: " }), list(left) + ".")] : []), totalsBlock("Total budget"), el("p", { className: "present-fine", textContent: "Lines marked estimate are round starting figures, not quotes. The ShowMe lighting line is the listed package price." })];
   }
-  const printSheet = () => { document.body.dataset.print = "present"; print(); };
-  addEventListener("afterprint", () => { delete document.body.dataset.print; });
+  /* An open dialog prints as one tall box that phones can cut short, so it closes for the print and opens again after.
+     The page title becomes the name of the saved PDF. */
+  let reopen = false; const pageTitle = document.title;
+  const printSheet = () => { const d = $("present"), cover = masterMap(state, det()); reopen = d.open; if (d.open) d.close(); document.title = `${cover.title}${cover.named ? ", " + cover.label.toLowerCase() : ""} master map`; document.body.dataset.print = "present"; print(); };
+  addEventListener("afterprint", () => { delete document.body.dataset.print; document.title = pageTitle; if (reopen) { reopen = false; $("present").showModal(); } });
   $("print").addEventListener("click", async () => { await sheet(); printSheet(); });
   $("present-close").addEventListener("click", () => $("present").close()); $("present-print").addEventListener("click", printSheet);
 
@@ -1553,7 +1990,7 @@
     $("vendor-locked").hidden = !vendor || open; $("vendor-ready").hidden = $("vendor-open").hidden = !(vendor && open); $("bar-budget").hidden = !editing; $("bar-package").hidden = editing;
   }
   $$("[data-mode-to]").forEach((b) => b.addEventListener("click", () => { const mode = b.dataset.modeTo; if (state.mode === mode) return; state = { ...state, mode }; paintMode(); if (mode === "vendor") { setEditing(true); checkAccess(); } announce(mode === "vendor" ? "Vendor mode." : "Client mode.", 100); }));
-  function setEditing(on) { editing = on; if (!on) picked = ""; paintMode(); drawPlan(); paintPicked(); draw(); }
+  function setEditing(on) { editing = on; if (!on) picked = ""; openSteps(false); paintMode(); drawPlan(); paintPicked(); draw(); }
   $("edit").addEventListener("click", () => { setEditing(!editing); announce(editing ? "Editing is on." : "Clean view. Editing tools are hidden.", 50); });
 
   /* Quote lines stay in this page. They never go into the link, the address bar or any request. */
@@ -1572,7 +2009,7 @@
     return { from: $("q-business").value.trim(), rows, total, pct, deposit: round(total * pct) / 100 };
   }
   const packageLine = (p) => `ShowMe ${p.name} lighting package`;
-  function quoteText() { const q = quote(), s = summary(state, M); return [q.from ? "Quote from " + q.from : "Event quote", s.line, `Seating: ${s.seats}. Decor: ${s.decor}.`, "", ...q.rows.map((r) => `${r.name || "Item"}${r.qty !== 1 ? ` x ${r.qty}` : ""}: ${cedi(r.qty * r.price)}`), "Total: " + cedi(q.total), ...(q.pct ? [`Deposit (${q.pct}%): ${cedi(q.deposit)}`] : []), "", "See the plan: " + shareUrl()].join("\n"); }
+  function quoteText() { const q = quote(), s = summary(state, M); return [q.from ? "Quote from " + q.from : "Event quote", headline() + planLine(s), `Seating: ${s.seats}. Decor: ${s.decor}.`, "", ...q.rows.map((r) => `${r.name || "Item"}${r.qty !== 1 ? ` x ${r.qty}` : ""}: ${cedi(r.qty * r.price)}`), "Total: " + cedi(q.total), ...(q.pct ? [`Deposit (${q.pct}%): ${cedi(q.deposit)}`] : []), "", "See the plan: " + shareUrl()].join("\n"); }
   function paintQuote() {
     const p = packageFor(state, bud()); $("q-listed").textContent = `${p.name} is listed at ${cedi(p.price)} on the packages page.`;
     if (autoLine) { autoLine.querySelector(".q-name").value = packageLine(p); autoLine.querySelector(".q-price").value = p.price; } /* follows the plan until you edit it */
@@ -1590,6 +2027,6 @@
 
   /* ---------- start ---------- */
   /* The single redraw. State goes in once, both views come out. */
-  function paintAll() { M = metrics(state); fillForm(); paintBudget(); paintText(); drawPlan(); paintPicked(); refit(); refresh(); paintMode(); paintLinks(); syncUrl(); }
-  autoLine = addLine({ name: "", price: 0 }); openTab(tabs[0]); view("aerial"); paintAll(); paintPlay(); paintSaved(); $("b-own-qty").value = 1;
+  function paintAll() { M = metrics(state); fillForm(); paintBudget(); paintText(); paintDetails(); drawPlan(); paintPicked(); refit(); refresh(); paintMode(); paintLinks(); syncUrl(); }
+  autoLine = addLine({ name: "", price: 0 }); openSteps(false); view("aerial"); paintAll(); if (location.hash.length > 1 && !location.hash.includes("=")) { const n = $(location.hash.slice(1)); if (n && root.contains(n) && n.closest("details")) { reveal(n); n.scrollIntoView(); } } paintPlay(); paintSaved(); $("b-own-qty").value = 1;
 })();

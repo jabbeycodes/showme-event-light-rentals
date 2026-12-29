@@ -4,7 +4,7 @@ import vm from 'node:vm';
 const read=n=>fs.readFileSync(new URL('../'+n,import.meta.url),'utf8');
 const window={};vm.runInNewContext(read('event-day-simulator.js'),{window,URLSearchParams});
 const S=window.ShowmeSim,J=JSON.stringify,same=(a,b,m)=>assert.equal(J(a),J(b),m),near=(a,b,m,e=.02)=>assert(Math.abs(a-b)<=e,`${m}: ${a} vs ${b}`);
-const presets=Object.keys(S.PRESETS),seating=Object.keys(S.SEATING),seats=s=>s.elements.filter(e=>S.KINDS[e.kind].auto),find=(s,k)=>s.elements.find(e=>e.kind===k),ids=s=>S.risks(s).map(r=>r.id);
+const types=Object.keys(S.SCENES),presets=Object.keys(S.PRESETS),seating=Object.keys(S.SEATING),seats=s=>s.elements.filter(e=>S.KINDS[e.kind].auto),find=(s,k)=>s.elements.find(e=>e.kind===k),ids=s=>S.risks(s).map(r=>r.id);
 /* state without ids: ids are only handles inside one page */
 const bare=s=>({...s,elements:s.elements.map(({id,...e})=>e)});
 
@@ -146,7 +146,7 @@ for(const p of presets)for(const[w,l]of[[6,6],[60,80],[12,40]]){const s=S.change
  const T=S.budgetTotals(w,{...B(),svc:0,cont:0,deposit:30,paid:1000,target:50000});assert.equal(T.total,T.items);near(T.deposit,T.total*.3,'deposit',.51);near(T.balance,T.total*.7,'balance',.51);near(T.remaining,T.total-1000,'remaining');near(T.depositLeft,T.deposit-1000,'deposit left');assert(T.over);near(T.left,50000-T.total,'left');assert(!S.budgetTotals(w,{...B(),target:9e6}).over);assert.equal(S.budgetTotals(w,{...B(),paid:9e7}).remaining,0);
  /* own items */
  const own={...B(),own:[{id:'own1',name:'=HYPERLINK("x")',qty:3,unit:250.5,on:true,note:'a, "b"'}]};assert.equal(line(w,'own1',own).total,751.5);near(S.budgetTotals(w,own).total-S.budgetTotals(w).total,751.5*1.1,'own item in the total',1.1);same([S.cedi(1234.5),S.cedi(1200)],['GH₵1,234.50','GH₵1,200']);
- const csv=S.budgetCsv(w,own);assert(csv.includes(`"'=HYPERLINK(""x"")",3,250.5,751.5,Your price,"a, ""b"""`),'spreadsheet text is safe');assert(csv.split('\r\n').every(l=>!/^"?[^,]*,"?[=+@]/.test(l)));
+ const csv=S.budgetCsv(w,own);assert(csv.includes(`"'=HYPERLINK(""x"")",3,250.5,751.5,Your price,Must have,"a, ""b"""`),'spreadsheet text is safe');assert(csv.split('\r\n').every(l=>!/^"?[^,]*,"?[=+@]/.test(l)));
  /* reset clears prices, keeps what only the planner knows */
  const keep=S.resetEstimates({...own,edits:{catering:{qty:9,unit:1,note:'Auntie Esi'},dj:{unit:5}},paid:400,target:7000,cont:3});same(keep.edits,{catering:{note:'Auntie Esi'}});same([keep.own.length,keep.paid,keep.target,keep.cont],[1,400,7000,10]);assert.equal(line(w,'catering',keep).qty,150);
  /* a damaged or hostile saved budget cannot break the page */
@@ -165,6 +165,57 @@ for(const p of presets)for(const[w,l]of[[6,6],[60,80],[12,40]]){const s=S.change
  const link=S.encode(w);assert.equal(S.encode({...w,budget:mine,edits:mine.edits,target:98765}),link);assert(!/275|98765/.test(link));for(const k of ['budget','edits','target','paid','own'])assert(!(k in S.decode(link)),k);
  const text=S.budgetText(w,mine);assert(text.includes('Total: '+S.cedi(S.budgetTotals(w,mine).total))&&text.includes('Planning estimate'));
 }
+// The printed budget says the total overall cost first and last, and only the planner's own sheet has it.
+{
+ const w=S.create('wedding'),B={...S.newBudget(),svc:12,cont:8,deposit:40,paid:1500},T=S.budgetTotals(w,B),rows=S.budgetSummary(w,B);
+ same(rows.map(r=>[r.label,r.value]),[['Subtotal (all budget items)',T.items],['Service charge (12%)',T.service],['Contingency (8%)',T.contingency],['Total overall cost',T.total],['Deposit to plan for (40%)',T.deposit],['Balance after deposit',T.balance],['Paid so far',1500],['Still to pay',T.remaining],['Cost per guest',T.perGuest]].map(([a,b])=>[a,S.cedi(b)]));
+ near(T.items+T.service+T.contingency,T.total,'the lines add up to the total');near(T.deposit+T.balance,T.total,'deposit and balance');near(T.paid+T.remaining,T.total,'paid and still to pay');
+ same(rows.filter(r=>r.cls==='is-total').map(r=>r.label),['Total overall cost']);
+ for(const[target,label]of[[T.total+500,'Under target by'],[T.total-500,'Over target by']]){const rows=S.budgetSummary(w,{...B,target}).slice(-2);same([rows[0].label,rows[0].value,rows[1].label],['Target budget',S.cedi(target),label]);assert(/^GH₵500 \((under 1|1)%\)$/.test(rows[1].value),rows[1].value)};
+ assert(S.budgetSummary(w,{...B,svc:0}).some(r=>r.label==='Service charge (0%)'&&r.value===S.cedi(0)));
+ const js=read('event-day-simulator.js'),css=read('event-day-simulator.css'),build=js.slice(js.indexOf('async function sheet(q)'),js.indexOf('const printSheet')),print=css.slice(css.indexOf('@media print'));
+ const top=build.indexOf('...(!q && editing ? [totalsBlock("Budget summary")] : [])');assert(top>build.indexOf('className: "lead"')&&top<build.indexOf('className: "present-views"'),'summary sits between the lead and the floor plan');
+ assert(build.includes('...(!q && editing ? budgetSheet() : [])'),'no budget on a quote or a shared view');assert.equal(build.split('totalsBlock("').length-1,2,'summary at the top and at the end only');
+ assert(build.indexOf('totalsBlock("Total budget")')>build.indexOf('className: "present-budget"'),'and again after the lines');
+ assert(/\.present-total \{[^}]*break-inside: avoid/.test(print)&&/\.present-budget thead \{ display: table-header-group/.test(print),'print rules');
+}
+// Event master map: names per event, dates, what may travel in a link, and what the sheet prints.
+{
+ same(['2026-12-12','2024-02-29','2027-01-01','2026-02-30','2026-13-01','12/12/2026','',null,undefined].map(S.niceDate),['Saturday 12 December 2026','Thursday 29 February 2024','Friday 1 January 2027','','','','','','']);
+ const all={date:'2026-12-12',place:'Palm Court',area:'East Legon',theme:'Golden evening',style:'royal',host:'Esi Planner',phone:'024 000 0000',decor:'Tall candles',special:'Initials on the floor',requests:'Ramp for Grandma',notes:'Budget is 98765'};
+ const couple={bride:'Ama Mensah',groom:'Kofi Owusu'},own={hostedby:'The Adjei family'},firm={company:'Volta Foods',contact:'Efua Sarpong'};
+ const names={wedding:couple,traditional:{...couple,bridefamily:'Mensah family',groomfamily:'Owusu family'},engagement:couple,bridal:{bride:'Ama Mensah',...own},babyshower:{parents:'Kojo and Abena',...own},naming:{baby:'Baby Adwoa',parents:'Kojo and Abena',...own},anniversary:{...couple,years:'25',...own},birthday:{celebrant:'Nana Adjei',age:'40',...own},houseparty:{eventtitle:'Rooftop Friday',...own},pool:{eventtitle:'Splash Day',...own},picnic:{eventtitle:'Garden Sunday',...own},graduation:{celebrant:'Esi Quaye',school:'Legon',...own},church:{programme:'Night of Praise',church:'Grace Chapel',pastor:'Rev. Tetteh'},funeral:{deceased:'Opanyin Yaw Boateng',family:'Boateng family',mourner:'Akua Boateng'},concert:{event:'Accra Live',artists:'The Highlife Six',...firm},festival:{event:'Coast Festival',artists:'The Highlife Six',...firm},corporate:{event:'Annual Awards',...firm},launch:{event:'Volta One',...firm},conference:{event:'Food Summit',...firm},gala:{event:'Founders Dinner',...firm},school:{event:'Prize Giving',school:'Hill School',contact:'Efua Sarpong'},charity:{cause:'Clean Water Fund',event:'Walk and Dinner',contact:'Efua Sarpong'},custom:{eventtitle:'Old students reunion',...own}};
+ const titles={wedding:'Ama Mensah & Kofi Owusu',traditional:'Ama Mensah & Kofi Owusu',engagement:'Ama Mensah & Kofi Owusu',bridal:'Ama Mensah',babyshower:'Kojo and Abena',naming:'Baby Adwoa',anniversary:'Ama Mensah & Kofi Owusu',birthday:'Nana Adjei',houseparty:'Rooftop Friday',pool:'Splash Day',picnic:'Garden Sunday',graduation:'Esi Quaye',church:'Night of Praise',funeral:'Opanyin Yaw Boateng',concert:'Accra Live',festival:'Coast Festival',corporate:'Annual Awards',launch:'Volta One',conference:'Food Summit',gala:'Founders Dinner',school:'Prize Giving',charity:'Clean Water Fund',custom:'Old students reunion'};
+ same(Object.keys(names).sort(),[...types].sort(),'every event has its own names');for(const p of types)same(Object.keys(names[p]).sort(),S.EVENTS[p].fields.map(f=>f[0]).sort(),p+' fields');
+ const check=(s,D,title)=>{const m=S.masterMap(s,D),text=J(m);assert.equal(m.title,title);assert.equal(m.date,'Saturday 12 December 2026');assert.equal(m.place,'Palm Court, East Legon');for(const v of Object.values(D).filter(v=>!['2026-12-12','royal'].includes(v)))assert(text.includes(v),title+' shows '+v);
+  assert(m.facts.concat(m.notes).every(([a,b])=>a&&b),'no blank rows');assert.equal(m.notes.length,4);assert(m.facts.some(f=>f[0]==='Theme style'&&f[1]==='Royal'));assert(S.setupRows(s).length>8);
+  const link=S.encodeDetails(s,D),back=S.decodeDetails('#'+link);for(const k in D)assert.equal(back[k],['phone','decor','special','requests','notes'].includes(k)?undefined:D[k],k+' in the link');assert(!/98765|024/.test(link)&&link.endsWith('&end=1'));};
+ for(const p of types)check(S.create(p),{...all,...names[p]},titles[p]);
+ const b=S.create('birthday');assert(!J(S.masterMap(S.create('naming'),{baby:'Adwoa'}).moments).includes('Cake cutting'),'a naming has its own order');
+ /* a custom event is called what the planner called it, everywhere */
+ const c=S.create('custom');same([S.eventName(c,{}),S.eventName(c,{eventtitle:'Reunion'}),S.eventName(b,{eventtitle:'Reunion'})],['Custom event','Reunion','Birthday']);assert(!S.masterMap(c,{eventtitle:'Reunion'}).facts.some(f=>f[0]==='Event'));assert(S.budgetText(c,S.newBudget(),'Reunion').startsWith('Reunion budget for'));
+ /* names of another event type stay out of the sheet and the link */
+ assert(!J(S.masterMap(S.create('wedding'),{deceased:'Yaw'})).includes('Yaw')&&!S.encodeDetails(S.create('wedding'),{deceased:'Yaw',theme:'Gold'}).includes('Yaw'));
+ /* empty, half filled and hostile details */
+ for(const p of types){const m=S.masterMap(S.create(p),{});same([m.named,m.kicker,m.notes.length,m.any],[false,'',0,false]);assert.equal(m.title,S.EVENTS[p].label+' plan');same(m.facts.map(f=>f[0]),['Event','Guests']);same(m.facts[0][1],S.EVENTS[p].label);assert.equal(S.encodeDetails(S.create(p),{}),'')}
+ assert.equal(S.masterMap(S.create('wedding'),{bride:'Ama'}).title,'Ama');same([S.masterMap(S.create('funeral'),{family:'Boateng family'})].map(m=>[m.title,m.kicker]),[['Boateng family','Funeral']]);
+ assert(S.masterMap(b,{style:'custom',styleown:'Afro futurist'}).facts.some(f=>f[1]==='Afro futurist'));assert(!S.encodeDetails(b,{theme:'x',style:'royal',styleown:'old text'}).includes('old'));
+ for(const raw of [null,5,'x',[],{bride:7,date:'2026-02-31',style:'__proto__',kind:'x',age:'<b>',evil:'1'}])same(S.cleanDetails(raw),{});
+ same(S.cleanDetails({bride:'  A\n\u0000B  ',decor:'one\r\n\n\n two ',theme:'x'.repeat(500)}),{theme:'x'.repeat(80),bride:'A B',decor:'one\ntwo'});assert.equal(S.decodeDetails('#budget'),null);assert.equal(S.decodeDetails(''),null);
+ assert.equal(S.decodeDetails('#'+S.encodeDetails(b,{celebrant:'Ama & <b>Kofi</b> #1 Jnr.'})).celebrant,'Ama & <b>Kofi</b> #1 Jnr.');
+ /* checklists follow the event and its ticks */
+ same(S.setupRows({...S.create('funeral'),checks:['stage']}).filter(r=>r.done).map(r=>r.label),['Coffin area, portrait and wreaths in place']);
+ const v=S.vendorList({...S.create('wedding'),vendors:['toilets','dj']});same(v.filter(r=>r.done).map(r=>r.label),['DJ and sound','Mobile toilets']);assert(v.some(r=>r.label==='Caterer'&&!r.done)&&v[0].done);
+ same(S.swatches(S.create('wedding')).map(c=>[c.name,c.hex]),[['Ivory','#F3EAD8'],['White','#FFFFFF'],['Gold','#D4A84B']]);
+ same(S.swatches(S.create('funeral')).map(c=>c.name),['Black','Off white','Red']);
+ /* names never reach the query, which servers log */
+ assert(!S.encode({...S.create('wedding'),...all,...names.wedding}).includes('Ama'));
+ const js=read('event-day-simulator.js'),build=js.slice(js.indexOf('async function sheet(q)'),js.indexOf('const printSheet')),page=read('event-day-simulator.html'),print=read('event-day-simulator.css').split('@media print')[1],at=x=>{const i=build.indexOf(x);assert(i>0,x);return i};
+ const order=['textContent: cover.title','[cover.date, cover.place]','cover.facts.filter','totalsBlock("Budget summary")','pairs("present-notes", cover.notes)','className: "present-views"','table("Layout details"','cover.moments','checks("Vendors"','checks("Setup checklist"','budgetSheet()'].map(at);same(order,[...order].sort((a,b)=>a-b),'cover first, then details, then budget');
+ assert.equal((build.match(/innerHTML/g)||[]).length,1,'only the floor plan is markup');assert(/\.present-more \{[^}]*break-before: page/.test(print));
+ assert(js.includes('"&view=1" + (encodeDetails(state, det())'));for(const k of Object.keys(all))assert(page.includes(`data-detail="${k}"`),k+' has a field');assert(/id="master"[^>]*data-clarity-mask="True"/.test(page)&&/id="map-head" data-clarity-mask="True"/.test(page));
+ for(const id in S.THEMES)assert(page.includes(`<option value="${id}">${S.THEMES[id]}</option>`),id);
+}
 // 360 motion: autoplay, pause, momentum, eased zoom, and the same numbers as the rig builder.
 {
  const m=S.motion,run=(v,n,o)=>{for(let i=0;i<n;i++)m.step(v,1/60,o);return v},rig=read('rig.js');
@@ -178,6 +229,63 @@ for(const p of presets)for(const[w,l]of[[6,6],[60,80],[12,40]]){const s=S.change
  v.fly={from:{t:[0,0,0],yaw:2,pitch:1,dist:15},to:{t:[4,5,1],yaw:0,pitch:.5,dist:9},at:0,time:.9};run(v,70);same([v.t,v.yaw,v.dist,v.fly],[[4,5,1],0,9,null],'camera flight lands');
  for(const M of S.PRESETS.funeral.moments)assert.equal(S.liveliness({...S.create('funeral'),moment:M.id}).sweep,0,'no moving beams at a funeral');assert(S.liveliness({...w0(),moment:'party'}).sweep>1);function w0(){return S.create('wedding')}
 }
+// Event types: each one the planner asked for is its own plan, on a scene that exists.
+{
+ for(const id of 'wedding traditional engagement naming anniversary graduation babyshower bridal birthday houseparty pool picnic funeral church concert festival corporate launch conference gala school charity custom'.split(' '))assert(S.SCENES[id]&&S.EVENTS[id],id);
+ assert.equal(types.length,23);for(const p of presets)assert(S.SCENES[p]&&S.create(p).type===p&&S.create(p).preset===p,p+' is still itself');
+ const all=types.map(t=>S.create(t));assert.equal(new Set(all.map(s=>J(S.budgetLines(s).filter(l=>l.on).map(l=>[l.id,l.qty,l.unit])))).size,types.length,'budgets differ');assert.equal(new Set(all.map(s=>S.EVENTS[s.type].label)).size,types.length);
+ for(const s of all){
+  const E=S.SCENES[s.type],M=S.metrics(s),T=S.budgetTotals(s);assert(S.PRESETS[E.base]&&s.preset===E.base&&E.group,s.type);
+  same(S.clashes(s).map(p=>p.map(e=>e.label)),[],s.type+' overlaps');assert(M.provided>=s.guests&&!M.over,s.type+' seats');assert(!S.risks(s).some(r=>r.level==='high'),s.type+' '+ids(s));
+  for(const m of E.moments){assert(m.copy.length>20&&m.focus.some(k=>find(s,k)),s.type+' '+m.id);for(const k in m.crowd)assert(find(s,k),s.type+' '+m.id+' people stand at '+k);assert(S.momentLines({...s,moment:m.id},S.budgetLines(s)).length,s.type+' '+m.id+' has a cost')}
+  assert.equal(new Set(E.moments.map(m=>J([S.beams({...s,moment:m.id}),S.people({...s,moment:m.id}).length]))).size,E.moments.length,s.type+' moments look different');
+  assert(T.total>0&&S.recommend(s).price>0);same(bare(S.decode(S.encode(s))),bare(s),s.type+' link');assert(!/NaN|undefined|Infinity/.test(S.planSvg(s)+J(S.solids(s))),s.type);
+ }
+ assert(find(S.create('pool'),'pool')&&S.budgetLines(S.create('pool')).some(l=>l.id==='lifeguard'&&l.on&&l.pri==='must'),'a pool has a lifeguard');assert(find(S.create('launch'),'display'));assert(find(S.create('concert'),'stage'));assert(S.recommend(S.create('concert')).id.startsWith('concert-'));
+ /* changing type on a page that already has people and vendors keeps what the planner chose */
+ const n=S.change(S.create('wedding',{vendors:['dj']}),{type:'pool'});same([n.type,n.preset],['pool','birthday']);same(n.vendors,['dj']);
+ assert.equal(S.decode('p=nope').type,'wedding');assert.equal(S.decode('p=birthday').type,'birthday','old links still open');
+}
+// Target budget: the plan fits itself, and nothing the planner typed or ticked is touched.
+{
+ const B=S.newBudget,line=(s,id,b)=>S.budgetLines(s,b).find(l=>l.id===id),tot=(s,b)=>S.budgetTotals(s,b).total;
+ for(const p of types){const s=S.create(p),full=tot(s,B()),must=S.budgetLines(s).filter(l=>l.on&&l.pri==='must').map(l=>l.id);
+  same(S.fitBudget(s,B()).fit,B().fit,p+' no target, no change');same(S.fitBudget(s,{...B(),target:full}).fit,B().fit,p+' already fits');
+  for(const k of [.8,.6,.3]){const target=Math.round(full*k),[n,b]=S.fitPlan(s,{...B(),target}),t=tot(n,b);assert(t<=full);if(k===.8)assert(t<=target,p+' fits 80%');
+   for(const id of must)assert(line(n,id,b).on,p+' keeps '+id);
+   if(t>target)assert(!S.budgetLines(n,b).some(l=>l.on&&l.pri==='opt'&&!l.own&&!['generator','fuel'].includes(l.id)),p+' has nothing optional left when it cannot fit');
+   else for(const id of b.fit.off.filter(id=>id!=='booth')){const back={...b,fit:{...b.fit,off:b.fit.off.filter(x=>x!==id)}};assert(tot(n,back)>target,p+' '+k+' '+id+' was cut for nothing')}
+   same(b.edits,{},p+' a fit never writes into your prices');
+   const[n2,b2]=S.fitPlan(n,{...b,target:0});assert.equal(tot(n2,b2),full,p+' full plan comes back');assert.equal(S.clashes(n2).length,0)}}
+ const w=S.create('wedding'),mine={...B(),target:70000,edits:{catering:{unit:210,qty:140},drone:{on:true},decor:{unit:15000},cake:{on:false}}},b=S.fitBudget(w,mine);
+ same(b.edits,mine.edits);same([line(w,'catering',b).qty,line(w,'catering',b).unit,line(w,'decor',b).unit,line(w,'drone',b).on,line(w,'cake',b).on],[140,210,15000,true,false],'typed prices and ticks survive');for(const id of ['catering','decor','drone','cake'])assert(!b.fit.off.includes(id)&&!(id in b.fit.tier),id);assert(b.fit.off.length>0);
+ const chosen=S.fitBudget(w,{...B(),target:60000,pkg:'wedding-luxury'});assert(!chosen.fit.pkg&&S.packageFor(w,chosen).id==='wedding-luxury'&&line(w,'light',chosen).on,'a package you picked stays');
+ assert(!S.fitBudget(w,{...B(),target:70000,edits:{photo:{pri:'must'}}}).fit.off.includes('photo'),'your own must have is kept');
+ /* a simpler version never drops under what the item really costs */
+ same([S.levelPrice(100,.75),S.levelPrice(100,.75,[90,200]),S.levelPrice(100,1.25,[90,110]),S.levelPrice(100,1)],[75,90,110,100]);
+ for(const p of types)for(const l of S.budgetLines(S.create(p),{...B(),tier:Object.fromEntries(Object.keys(S.LEVELS).map(k=>[k,.75]))}))if(l.range&&l.full>=l.range[0])assert(l.unit>=l.range[0],p+' '+l.id);
+ /* the difference follows every tick */
+ const at=(target,edits={})=>{const b={...B(),target,edits};return S.deviation(b,S.budgetTotals(w,b))},full=tot(w,B());same([at(0).state,at(full).state,at(full+500).state,at(full-500).state],['none','even','under','over']);assert.equal(at(full-500).short,'GH₵500 over');assert(at(full,{cake:{on:false}}).state==='under'&&at(full,{band:{on:true}}).state==='over');
+ /* the budget saved on the device comes back with its fit, and a damaged one cannot break it */
+ const saved={...S.fitPlan(w,{...B(),target:80000})[1],auto:false,tier:{cake:.75}};same(S.cleanBudget(JSON.parse(J(saved))),saved);
+ const junk=S.cleanBudget({fit:{off:['nope',5,'cake'],tier:{cake:9,x:1},booth:[1,'a',2],pkg:7},tier:{__proto__:1,cake:'x'},auto:'yes',edits:{cake:{pri:'huge'}}});same([junk.fit.off,junk.fit.tier,junk.fit.booth,junk.fit.pkg,junk.tier,junk.auto,junk.edits],[['cake'],{},null,'',{},true,{}]);
+ assert(!/fit|tier|80000/.test(S.encode(w)));
+}
+// Suggestions: labelled, in a sensible order, honest about the amount, and one tap away.
+{
+ const rank={opt:0,nice:1,must:2};same(S.PRI,{must:'Must have',nice:'Nice to have',opt:'Optional'});let cuts=0,adds=0;
+ for(const p of types){const s=S.create(p),full=S.budgetTotals(s).total;for(const target of [Math.round(full*.7),full+20000]){
+  const b={...S.newBudget(),target},T=S.budgetTotals(s,b),list=S.ideas(s,b),cut=T.left<0;assert(list.length>=3,p+' has ideas');cut?cuts++:adds++;
+  assert.equal(new Set(list.map(i=>i.key+i.value)).size,list.length);
+  list.forEach((i,n)=>{assert(S.PRI[i.pri]&&i.title,p);assert(cut?i.change<0:i.change>0&&i.change<=T.left,p+' '+i.title);if(n)assert(cut?rank[list[n-1].pri]<=rank[i.pri]:rank[list[n-1].pri]>=rank[i.pri],p+' order');
+   const before=J([s,b]),[s2,b2]=S.applyIdea(s,b,i);near(S.budgetTotals(s2,b2).total-T.total,i.change,p+' '+i.title);assert.equal(J([s,b]),before,'the old plan is untouched, so undo works');if(cut&&i.op==='off')assert(i.pri!=='must',p+' never drops a must have')});}
+ }
+ assert(cuts===23&&adds===23);same(S.ideas(S.create('wedding'),S.newBudget()),[],'no target, no ideas');
+ const w=S.create('wedding'),typed={...S.newBudget(),target:60000,edits:{catering:{unit:400}}};assert(!S.ideas(w,typed).some(i=>i.op==='tier'&&i.id==='catering'),'a typed price is not offered a simpler version');
+ const[noBooth,bb]=S.applyIdea(w,typed,{op:'off',id:'booth'});assert(!find(noBooth,'booth')&&bb.edits.booth.on===false,'the photo booth leaves the floor too');
+ const f=S.fitPlan(w,{...S.newBudget(),target:80000}),P=S.prioritySummary(...f),T=S.budgetTotals(...f);same(P.rows.map(r=>r.label),['Must have','Nice to have','Optional']);near(P.rows.reduce((n,r)=>n+r.total,0),T.items,'priorities add up to the items');assert(P.out.length>0&&P.rows[0].count>0);assert(S.fitReport(...f).any);
+ const js=read('event-day-simulator.js');for(const x of ['present-pris','Left out of this plan'])assert(js.includes(x),'the PDF has '+x);
+}
 // Page contract.
 {
  const page=read('event-day-simulator.html'),js=read('event-day-simulator.js'),sheet=read('event-day-simulator.css'),main=page.match(/<main[\s\S]*<\/main>/)[0];
@@ -186,7 +294,16 @@ for(const p of presets)for(const[w,l]of[[6,6],[60,80],[12,40]]){const s=S.change
  for(const[n,t]of[['html',page],['js',js],['css',sheet]])assert(!/[—–]|&[mn]dash;|\\u201[34]/.test(t),'no em or en dashes in '+n);
  assert(!/type="time"|start time|\bstarts? at\b|\b\d{1,2}:\d{2}\s*(am|pm)?\b|\b\d{1,2}\s?(am|pm)\b/i.test(main+js.replace(/https?:\S+/g,'')),'no start time or clock');
  for(const id of ['guests','f-guests','g-seating','g-budget','play','budget','b-target','b-cont','b-svc','b-deposit','b-paid','b-reset','b-wa','b-print'])assert(page.includes(`id="${id}"`),id);
- assert(page.indexOf('id="f-guests"')<page.indexOf('id="sim-canvas"')&&page.includes('How many people are you expecting?'),'guests come first');for(const n of [50,100,200,300,500,1000])assert(page.includes(`data-guest-set="${n}"`),'chip '+n);assert.equal((page.match(/data-guests min="10" max="5000"/g)||[]).length,3,'guests editable in three places');
+ /* budget first, then the event, then the people, all above the 360 view */
+ const order=['id="f-target"','id="f-type"','id="f-guests"','id="g-total"','id="sim-canvas"','id="match"','id="budget"'].map(x=>{const i=page.indexOf(x);assert(i>0,x);return i});same(order,[...order].sort((a,b)=>a-b),'set up order');
+ assert.equal((page.match(/data-guests min="10" max="5000"/g)||[]).length,3,'guests editable in three places');assert(!/data-guest-set|data-preset=|role="tab"/.test(page),'chips and tabs became one row and dropdowns');
+ for(const id of ['f-type','f-moment','f-cam','f-venue','f-canopy','f-seating','add-kind'])assert(new RegExp(`<select id="${id}"`).test(page),id+' is a dropdown');
+ /* one accordion: every step has a plain name and a summary, one is open, and headings stay outside the summary */
+ const steps=[...page.matchAll(/<details class="step[^"]*" id="([^"]+)" name="step"([^>]*)><summary><span class="step-name">([^<]+)<\/span><span class="step-sum" id="([^"]+)"><\/span><\/summary>/g)];
+ same(steps.map(m=>m[1]),['s-plan','match','s-space','s-seating','s-decor','s-items','s-checks','budget','master','package','share']);assert.equal((page.match(/class="step[ "]/g)||[]).length,steps.length,'every step has the same markup');
+ same(steps.filter(m=>/\bopen\b/.test(m[2])).map(m=>m[1]),['match'],'only the active step is open');for(const m of steps){assert(m[3].length>8&&m[4].startsWith('sum-'),m[1]);assert(page.includes(`>${m[3]}</h2><details class="step`),m[1]+' heading')}
+ assert(!/<summary>(?:(?!<\/summary>)[\s\S])*<h[1-6]/.test(main),'no heading inside a summary');
+ for(const id of ['guests','match','budget','master'])assert(new RegExp(`id="${id}"[^>]*data-clarity-mask="True"`).test(page),id+' is masked');
  assert(!/pink/i.test(sheet+main)&&/id="b-wa"[^>]*href="https:\/\/wa\.me\/"/.test(page),'budget message is empty until it is asked for');
  assert(!/rig\.js/.test(page),'the old sample stage is gone');assert(js.includes('fetch("/pickup/api/vendor-resources"')&&js.includes('showme-vendor-access'),'vendor gate');
  for(const m of page.matchAll(/https:\/\/wa\.me\/(\d+)/g))assert.equal(m[1],'233542087876');assert(js.includes('wa.me/233542087876'));
@@ -195,4 +312,4 @@ for(const p of presets)for(const[w,l]of[[6,6],[60,80],[12,40]]){const s=S.change
  assert(read('sitemap.xml').includes('/event-day-simulator<'));assert(read('llms.txt').includes('/event-day-simulator'));
  for(const f of ['index.html','vendors.html','vendor-resources.html'])assert(read(f).includes('href="/event-day-simulator"'),f);
 }
-console.log('PASS: package parity, preset scenes, seating maths and layouts, venues, canopies, decor and own colours, risks, element controls, one scene in two views, guest number, budget maths and privacy, 360 motion, link round trip and bad input, page contract.');
+console.log('PASS: package parity, preset scenes, seating maths and layouts, venues, canopies, decor and own colours, risks, element controls, one scene in two views, guest number, budget maths and privacy, target fit, suggestions and priorities, 23 event types, event master map, 360 motion, link round trip and bad input, page contract.');
