@@ -314,7 +314,7 @@ for(const p of presets)for(const[w,l]of[[6,6],[60,80],[12,40]]){const s=S.change
 }
 // Link preview: its own picture, right size, same words everywhere.
 {
- const page=read('event-day-simulator.html'),meta=k=>page.match(new RegExp(`<meta (?:property|name)="${k}" content="([^"]*)">`))?.[1],img='https://rentals.showmeworld.app/assets/og-event-simulator.jpg?v=1';
+ const page=read('event-day-simulator.html'),meta=k=>page.match(new RegExp(`<meta (?:property|name)="${k}" content="([^"]*)">`))?.[1],img='https://rentals.showmeworld.app/assets/og-event-simulator.jpg?v=2';
  assert(meta('og:image')===img&&meta('twitter:image')===img&&meta('twitter:card')==='summary_large_image');for(const k of ['title','description','image:alt'])assert(meta('og:'+k)&&meta('og:'+k)===meta('twitter:'+k)&&!/\u2014/.test(meta('og:'+k)),k);
  const b=fs.readFileSync(new URL('../assets/og-event-simulator.jpg',import.meta.url));let i=2;while(!(b[i+1]>=0xC0&&b[i+1]<=0xC2))i+=2+b.readUInt16BE(i+2);assert.deepEqual([b.readUInt16BE(i+7),b.readUInt16BE(i+5)],[1200,630]);assert(b.length<300000,'small enough for WhatsApp');
 }
@@ -330,6 +330,6 @@ for(const p of presets)for(const[w,l]of[[6,6],[60,80],[12,40]]){const s=S.change
  assert(!/\$\("[a-z-]*wa"\)\.addEventListener\("click"|currentTarget\.href/.test(js),'no WhatsApp address is changed during a tap');
  for(const id of ['b-wa','share-wa','ask-wa','q-wa'])assert(js.includes(`$("${id}").href = "https://wa.me/`)&&new RegExp(`id="${id}" data-own-wa`).test(page),id);
  for(const id of ['share-link','b-text','q-text','present-link'])assert(new RegExp(`<textarea class="share-link" id="${id}" rows="\\d" readonly aria-label="[^"]+" hidden>`).test(page),id+' is a readable fallback');
- assert(!/opacity:0/.test(js),'no invisible copy box');assert(/event-day-simulator\.css\?v=9/.test(page)&&/event-day-simulator\.js\?v=6/.test(page),'new asset versions');
+ assert(!/opacity:0/.test(js),'no invisible copy box');assert(/event-day-simulator\.css\?v=9/.test(page)&&/event-day-simulator\.js\?v=7/.test(page),'new asset versions');
 }
 console.log('PASS: package parity, preset scenes, seating maths and layouts, venues, canopies, decor and own colours, risks, element controls, one scene in two views, guest number, budget maths and privacy, target fit, suggestions and priorities, 23 event types, event master map, 360 motion, link round trip and bad input, page contract, print and share.');

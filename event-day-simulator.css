@@ -1,4 +1,4 @@
-/* ShowMe Event Simulator. Loads after style.css and form-theme.css, and uses their tokens. */
+/* ShowMe's AI Event Simulator. Loads after style.css and form-theme.css, and uses their tokens. */
 #sim { --gold: #D9C39A; --field: #6B665F; }
 #sim [hidden], .sim-bar [hidden] { display: none !important; }
 /* the brand magenta, lifted just enough to pass AA (4.6:1) as text on the ledger surface */

@@ -1,4 +1,4 @@
-/* ShowMe Event Simulator. One file, no library, no build step.
+/* ShowMe's AI Event Simulator. One file, no library, no build step.
      1. ShowmeSim: plain functions. One state object holds the event and every element on the floor.
         partsOf() turns an element into simple shapes. Both views draw those same shapes from the same positions.
      2. The page: 2D plan (SVG), 360 view (canvas), controls, guests and budget, share, vendor quote.
@@ -1900,7 +1900,7 @@
   const planLine = (s) => s.line.replace(SCENES[state.type].label, eventName(state, det()));
   /* who, when and where, for the top of a message */
   function headline() { const m = masterMap(state, det()), when = [m.date, m.place].filter(Boolean).join(", "); return (m.named ? m.title + "\n" : "") + (when ? when + "\n" : ""); }
-  function shareText() { const s = summary(state, M), p = packageFor(state, bud()); return `${headline()}${planLine(s)}\nSeating: ${s.seats}.\nDecor: ${s.decor}.\nLighting: ShowMe ${p.name} package, ${cedi(p.price)}.`; }
+  function shareText() { const s = summary(state, M), p = packageFor(state, bud()); return `Made with ShowMe's AI Event Simulator\n${headline()}${planLine(s)}\nSeating: ${s.seats}.\nDecor: ${s.decor}.\nLighting: ShowMe ${p.name} package, ${cedi(p.price)}.`; }
   /* Every WhatsApp link is ready before it is tapped. The budget message sits only in this page until somebody sends it. */
   function paintLinks() {
     stale(); $("b-wa").href = "https://wa.me/?text=" + encodeURIComponent(budgetText(state, bud(), eventName(state, det())));
@@ -1925,7 +1925,7 @@
     $("share-native").hidden = false;
     $("share-native").addEventListener("click", async () => {
       said("share-say", "Opening the share menu.");
-      try { await navigator.share({ title: "Our event plan", text: shareText(), url: shareUrl() }); count("sim_share_native"); said("share-say", "Sent to the app you picked."); }
+      try { await navigator.share({ title: "ShowMe's AI Event Simulator", text: shareText(), url: shareUrl() }); count("sim_share_native"); said("share-say", "Sent to the app you picked."); }
       catch (e) { if (e && e.name === "AbortError") return said("share-say", "Share menu closed. You can also copy the link or use WhatsApp."); showText(shareUrl(), "share-link"); said("share-say", "The share menu is blocked here. Use Copy link or WhatsApp, or press and hold the link below to copy it."); }
     });
   }
@@ -1954,7 +1954,7 @@
     const checks = (title, rows, yes, no) => el("section", { className: "present-checks" }, el("h3", { textContent: `${title}: ${rows.filter((r) => r.done).length} of ${rows.length} ${yes.toLowerCase()}` }), el("ul", {}, ...rows.map((r) => el("li", { className: r.done ? "is-done" : "" }, el("i", { ariaHidden: "true" }), el("span", { textContent: r.label }), " ", el("b", { textContent: r.done ? yes : no })))));
     const colour = el("ul", { className: "present-colours", ariaLabel: "Colours" }, ...swatches(state).map((c) => { const i = el("i", { ariaHidden: "true" }); i.style.background = c.hex; return el("li", {}, i, el("span", {}, el("b", { textContent: c.name }), " ", el("small", { textContent: `${c.use} ${c.hex}` }))); }));
     /* Page 1 is the cover: who, when, where, theme, cost and layout. The cost sits above the notes, so long notes can never push it off the page. */
-    $("present-body").replaceChildren(el("p", { className: "present-from", textContent: q && q.from ? "Prepared by " + q.from : "ShowMe Event Simulator" }), el("header", { className: "present-head" }, ...(cover.kicker ? [el("p", { className: "present-kicker", textContent: cover.kicker })] : []), el("h2", { id: "present-title", textContent: cover.title }), ...[cover.date, cover.place].filter(Boolean).map((t) => el("p", { className: "present-when", textContent: t }))), el("p", { className: "lead", textContent: planLine(s) }),
+    $("present-body").replaceChildren(el("p", { className: "present-from", textContent: q && q.from ? "Prepared by " + q.from : "ShowMe's AI Event Simulator" }), el("header", { className: "present-head" }, ...(cover.kicker ? [el("p", { className: "present-kicker", textContent: cover.kicker })] : []), el("h2", { id: "present-title", textContent: cover.title }), ...[cover.date, cover.place].filter(Boolean).map((t) => el("p", { className: "present-when", textContent: t }))), el("p", { className: "lead", textContent: planLine(s) }),
       el("div", { className: "present-theme" }, pairs("present-facts", cover.facts.filter((f) => f[0] !== "Date" && f[0] !== "Venue")), colour), ...(!q && editing ? [totalsBlock("Budget summary")] : []), ...(q && q.rows.length ? [quoteBlock(q)] : []),
       ...(cover.notes.length ? [pairs("present-notes", cover.notes)] : []),
       el("div", { className: "present-views" }, el("figure", {}, map, el("figcaption", { textContent: "Floor plan" })), el("figure", {}, pic, el("figcaption", { textContent: "360 view: " + momentOf(state).name }))),
@@ -1988,7 +1988,7 @@
   /* Nothing on the page changes for a print or after it, because a phone can say it is done before it has made the pages.
      The page title becomes the name of the saved PDF. */
   let opened = false, turn = 0; const pageTitle = document.title;
-  const titled = () => { const cover = masterMap(state, det()); document.title = `${cover.title}${cover.named ? ", " + cover.label.toLowerCase() : ""} master map`; };
+  const titled = () => { const cover = masterMap(state, det()); document.title = `${cover.title}${cover.named ? ", " + cover.label.toLowerCase() : ""} master map | ShowMe's AI Event Simulator`; };
   const printSheet = (say) => {
     const mine = ++turn; printing = true; opened = false; titled(); said(say, "Opening the print window. Choose Save as PDF there. On iPhone, tap the share icon, then Save to Files.");
     if (!quoted) count("sim_pdf");
