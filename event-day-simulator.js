@@ -790,6 +790,17 @@
     return q.toString() && "map=1&" + q + "&end=1";
   }
   function decodeDetails(hash) { const q = new URLSearchParams(String(hash || "").replace(/^#/, "").slice(0, 6000)); return q.get("map") === "1" ? cleanDetails(Object.fromEntries(LINKED.filter((k) => q.has(k)).map((k) => [k, q.get(k)]))) : null; }
+  /* What a short link may show, and nothing else: the layout, and the names, date, place and theme if the planner wants them on it. */
+  function publicPlan(s, raw, names = true) {
+    const m = masterMap(s, raw), q = new URLSearchParams(names ? encodeDetails(s, raw) : ""); q.delete("map"); q.delete("end");
+    return { type: s.type, title: names && m.named ? m.title : "", query: encode(s), details: Object.fromEntries(q) };
+  }
+  /* Where a visitor came from, as one broad word. The address itself is never sent. */
+  function arrivedFrom(referrer, utm, here) {
+    const u = { whatsapp: "whatsapp", wa: "whatsapp", facebook: "social", fb: "social", instagram: "social", ig: "social", tiktok: "social", x: "social", google: "search", bing: "search", email: "email", newsletter: "email", qr: "print", flyer: "print", poster: "print" }, k = String(utm || "").trim().toLowerCase();
+    if (Object.prototype.hasOwnProperty.call(u, k)) return u[k]; const h = (/^[a-z-]+:\/\/([^/:?#]+)/i.exec(referrer || "") || [])[1]; if (!h) return "direct"; if (h === here) return "site";
+    return /(^|\.)(whatsapp\.com|wa\.me)$|^com\.whatsapp/.test(h) ? "whatsapp" : /(^|\.)(facebook\.com|instagram\.com|tiktok\.com|x\.com|t\.co|linkedin\.com|youtube\.com)$/.test(h) ? "social" : /(^|\.)(google\.[a-z.]+|bing\.com|duckduckgo\.com)$/.test(h) ? "search" : "other";
+  }
   const setupList = (s) => ({ ...CHECKLIST, ...eventOf(s).ready });
   /* The vendors this event needs plus any booked beyond that, booked ones first. */
   const vendorList = (s) => Object.keys(VENDORS).filter((k) => s.vendors.includes(k) || SCENES[s.type].needs.includes(k)).map((k) => ({ label: VENDORS[k], done: s.vendors.includes(k) })).sort((a, b) => b.done - a.done);
@@ -1278,7 +1289,7 @@
   }
   const describe = (s, e) => `${e.label}${e.count ? `, ${e.count} ${e.kind === "cocktail" ? "places" : "seats"}` : ""}, ${size(s, e.x)} from the left, ${size(s, e.y)} from the front${e.rot && !KINDS[e.kind].wall ? `, turned ${e.rot} degrees` : ""}${e.locked ? ", locked" : ""}`;
 
-  window.ShowmeSim = { PACKAGES, PRESETS, SCENES, PRI, LEVELS, priorityOf, levelPrice, deviation, fitBudget, fitPlan, fitReport, ideas, applyIdea, prioritySummary, eventName, VENUES, CANOPIES, DECOR, SEATING, KINDS, PALETTE, VENDORS, CHECKLIST, LOADIN, RANGE, MARGIN, create, change, arrange, suggestSize, move, nudge, rotate, resize, lock, remove, duplicate, add, fit, seatsOf, chairsOf, partsOf, seatPlan, metrics, clashes, risks, missing, summary, recommend, gearList, colours, momentOf, focusOf, people, beams, roof, tint, solids, planSvg, corners, bounds, inside, overlap, toWorld, encode, decode, cedi, cleanGuests, stepGuests, GROUPS, COSTS, newBudget, cleanBudget, resetEstimates, budgetLines, budgetTotals, packageFor, moreGuests, styleCosts, reminders, readiness, momentLines, linesFor, breakEven, budgetSummary, budgetText, budgetCsv, groupName, motion, liveliness, EVENTS, THEMES, niceDate, cleanDetails, masterMap, encodeDetails, decodeDetails, setupRows, vendorList, swatches };
+  window.ShowmeSim = { PACKAGES, PRESETS, SCENES, PRI, LEVELS, priorityOf, levelPrice, deviation, fitBudget, fitPlan, fitReport, ideas, applyIdea, prioritySummary, eventName, VENUES, CANOPIES, DECOR, SEATING, KINDS, PALETTE, VENDORS, CHECKLIST, LOADIN, RANGE, MARGIN, create, change, arrange, suggestSize, move, nudge, rotate, resize, lock, remove, duplicate, add, fit, seatsOf, chairsOf, partsOf, seatPlan, metrics, clashes, risks, missing, summary, recommend, gearList, colours, momentOf, focusOf, people, beams, roof, tint, solids, planSvg, corners, bounds, inside, overlap, toWorld, encode, decode, cedi, cleanGuests, stepGuests, GROUPS, COSTS, newBudget, cleanBudget, resetEstimates, budgetLines, budgetTotals, packageFor, moreGuests, styleCosts, reminders, readiness, momentLines, linesFor, breakEven, budgetSummary, budgetText, budgetCsv, groupName, motion, liveliness, EVENTS, THEMES, niceDate, cleanDetails, masterMap, encodeDetails, decodeDetails, publicPlan, arrivedFrom, setupRows, vendorList, swatches };
 
   /* ====================================================================== the page */
   const root = typeof document === "undefined" ? null : document.getElementById("sim");
@@ -1286,8 +1297,13 @@
   const $ = (id) => document.getElementById(id), $$ = (q, p = root) => [...p.querySelectorAll(q)];
   const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
   const plan = $("sim-plan"), canvas = $("sim-canvas"), live = $("sim-live"), calm = matchMedia("(prefers-reduced-motion: reduce)");
-  const shared = new URLSearchParams(location.search).get("view") === "1";
-  let state = decode(location.search), M = metrics(state), picked = "", editing = !shared, touched = false, past = [];
+  /* A short link lands here as ?plan=code. Older links carry the whole plan in the address and still open. While you plan, the
+     work is kept for this tab, so the address stays clean and a reload brings it back. */
+  const asked = new URLSearchParams(location.search), wanted = /^[a-z0-9]{10}$/.test(asked.get("plan") || "") ? asked.get("plan") : "", shared = asked.get("view") === "1" || !!wanted, DRAFT = "showme-sim-draft";
+  const draft = (() => { if (asked.has("p") || wanted) return null; try { const d = JSON.parse(sessionStorage.getItem(DRAFT)); return d && typeof d.q === "string" ? d : null; } catch (e) { return null; } })();
+  /* somebody else's plan: look around freely, but it is theirs until you make a copy */
+  let foreign = shared;
+  let state = decode(draft ? draft.q : location.search), M = metrics(state), picked = "", editing = !shared, touched = false, past = [];
 
   let spoken = 0;
   /* Tells the site counter which fixed thing happened, one plain word and never anything from the plan. It cannot stop an action. */
@@ -1307,7 +1323,13 @@
   function undo() { if (!past.length) return; state = { ...past.pop(), mode: state.mode }; lastKey = ""; touched = true; paintAll(); announce("Undone.", 50); }
 
   let urlTimer = 0;
-  function syncUrl() { if (!touched) return; clearTimeout(urlTimer); urlTimer = setTimeout(() => { try { history.replaceState(null, "", location.pathname + "?" + encode(state) + location.hash); } catch (e) {} }, 300); }
+  function syncUrl() {
+    if (!touched || foreign || remote) return; clearTimeout(urlTimer); urlTimer = setTimeout(() => {
+      const mine = guest && guest.preset === state.type ? guest.d : undefined, plain = location.hash.includes("=") ? "" : location.hash;
+      try { sessionStorage.setItem(DRAFT, JSON.stringify({ q: encode(state), d: mine })); linkHash = ""; if (location.search || plain !== location.hash) history.replaceState(null, "", location.pathname + plain); }
+      catch (e) { try { history.replaceState(null, "", location.pathname + "?" + encode(state) + location.hash); } catch (_) {} }
+    }, 300);
+  }
 
   /* ---------- controls ---------- */
   const options = (id, o, label = (v) => v.label || v) => $(id).replaceChildren(...Object.keys(o).map((k) => el("option", { value: k, textContent: label(o[k]) })));
@@ -1396,7 +1418,7 @@
     $$('#f-cam [value="aisle"]')[0].textContent = state.elements.some((e) => e.kind === "dance") ? "The dance floor" : "The aisle";
     const high = all.filter((r) => r.level === "high").length, rest = all.length - high, sum = (id, t) => ($(id).textContent = t);
     sum("sum-plan", `${floorSize(state)}, ${M.provided} seats${bad.length ? ", needs a fix" : ""}`); sum("sum-space", s.venue.split(",")[0] + (state.canopy === "none" ? "" : ", " + s.cover.toLowerCase())); sum("sum-seating", M.seatsText); sum("sum-decor", s.decor); sum("sum-items", `${state.elements.filter((e) => !isSeat(e)).length} things on the plan`);
-    sum("sum-checks", all.length ? [high && `${high} to fix`, rest && `${rest} to check`].filter(Boolean).join(", ") : "Nothing stands out"); sum("sum-package", `${p.name} lights, ${cedi(p.price)}`); sum("sum-share", "Link, WhatsApp or PDF");
+    sum("sum-checks", all.length ? [high && `${high} to fix`, rest && `${rest} to check`].filter(Boolean).join(", ") : "Nothing stands out"); sum("sum-package", `${p.name} lights, ${cedi(p.price)}`);
   }
 
   /* ---------- 2D plan ---------- */
@@ -1684,11 +1706,11 @@
   new ResizeObserver(() => { if (!resize3d()) return; if (!placed) fly(camera(camName || "aerial")); else if (camName === "aerial" && !cam.fly) cam.dist = cam.zoomTo = camera("aerial").dist; paint3d(); say(); }).observe(canvas);
 
   /* ---------- budget on the page ---------- */
-  /* Saved in this browser only, one budget for each kind of event. Nothing here is sent anywhere, and no amount goes into the link. */
-  const SHELF = "showme-event-budget", store = (() => { let raw = null; try { raw = JSON.parse(localStorage.getItem(SHELF)); } catch (e) {} const plans = {}, details = {}, r = raw && typeof raw === "object" ? raw : {}; for (const k in SCENES) if (r.plans && r.plans[k]) plans[k] = cleanBudget(r.plans[k]); for (const k in SCENES) if (r.details && r.details[k]) details[k] = cleanDetails(r.details[k]); return { plans, details, saved: (Array.isArray(r.saved) ? r.saved : []).filter((v) => v && typeof v.q === "string").slice(0, 3).map((v) => ({ q: v.q.slice(0, 20000), budget: cleanBudget(v.budget) })) }; })();
+  /* Kept in this browser, one budget for each kind of event. When you save a plan, a private copy goes with it for you alone. No amount goes into the link. */
+  const SHELF = "showme-event-budget", store = (() => { let raw = null; try { raw = JSON.parse(localStorage.getItem(SHELF)); } catch (e) {} const plans = {}, details = {}, r = raw && typeof raw === "object" ? raw : {}; for (const k in SCENES) if (r.plans && r.plans[k]) plans[k] = cleanBudget(r.plans[k]); for (const k in SCENES) if (r.details && r.details[k]) details[k] = cleanDetails(r.details[k]); const back = r.back && Object.prototype.hasOwnProperty.call(SCENES, r.back.preset) ? { preset: r.back.preset, budget: cleanBudget(r.back.budget) } : null; return { plans, details, back, saved: (Array.isArray(r.saved) ? r.saved : []).filter((v) => v && typeof v.q === "string").slice(0, 3).map((v) => ({ q: v.q.slice(0, 20000), budget: cleanBudget(v.budget) })) }; })();
   const bud = () => (store.plans[state.type] = store.plans[state.type] || newBudget());
-  let saveTimer = 0, unsaved = false, backup = null, LINES = [], TOTAL = null;
-  const saveNow = () => { clearTimeout(saveTimer); saveTimer = 0; try { localStorage.setItem(SHELF, JSON.stringify(store)); $("b-saved").textContent = "Saved on this device only."; unsaved = false; } catch (e) { unsaved = true; paintSource(); $("b-saved").textContent = "This browser will not save your budget. Print it or download it before you leave."; } };
+  let saveTimer = 0, unsaved = false, backup = store.back, LINES = [], TOTAL = null;
+  const saveNow = () => { clearTimeout(saveTimer); saveTimer = 0; store.back = backup; try { localStorage.setItem(SHELF, JSON.stringify(store)); $("b-saved").textContent = links[state.type] && links[state.type].code ? "Saved on this device. A private copy is kept with your saved plan each time you save or share it." : "Saved on this device only."; unsaved = false; } catch (e) { unsaved = true; paintSource(); $("b-saved").textContent = "This browser will not save your budget. Print it or download it before you leave."; } };
   const save = () => { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 250); };
   addEventListener("pagehide", () => { if (saveTimer) saveNow(); });
   /* totals count up and down instead of jumping */
@@ -1773,7 +1795,7 @@
   function paintItemMoney() { const e = chosen(); paintMoney($("item-money"), e ? linesFor([e.kind], LINES).map((l) => l.id) : []); }
 
   function paintBudget() {
-    const B = bud(); LINES = budgetLines(state, B); TOTAL = budgetTotals(state, B, LINES); const T = TOTAL; paintList();
+    const B = bud(); LINES = budgetLines(state, B); TOTAL = budgetTotals(state, B, LINES); const T = TOTAL; paintList(); paintLock(T);
     for (const id of ["b-total", "g-total", "bar-total"]) roll($(id), T.total); for (const id of ["b-per", "g-per"]) roll($(id), round(T.perGuest));
     for (const [id, v] of [["b-items", T.items], ["b-service", T.service], ["b-contingency", T.contingency], ["b-deposit-out", T.deposit], ["b-balance", T.balance], ["b-remaining", T.remaining], ["b-deposit-left", T.depositLeft]]) $(id).textContent = cedi(v);
     $$("[data-target]").forEach((f) => put(f, B.target || "")); for (const [id, k] of [["b-paid", "paid"], ["b-ticket", "ticket"]]) put($(id), B[k] || ""); put($("b-svc"), B.svc); put($("b-deposit"), B.deposit); put($("b-cont"), B.cont); $("b-cont-out").textContent = B.cont + "%";
@@ -1836,7 +1858,7 @@
   $("b-open").addEventListener("click", () => { const all = $$(".b-group"), on = all.some((d) => !d.open); all.forEach((d) => (d.open = on)); });
   $("b-copy").addEventListener("click", () => copyTo(budgetText(state, bud(), eventName(state, det())), "b-say", "b-text", "Budget copied.", "sim_share_copy"));
   $("b-csv").addEventListener("click", () => { const a = el("a", { href: URL.createObjectURL(new Blob(["\ufeff" + budgetCsv(state, bud())], { type: "text/csv;charset=utf-8" })), download: `${state.type}-budget.csv` }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); said("b-say", "Spreadsheet downloaded."); });
-  $("b-print").addEventListener("click", () => { sheet(); printSheet("b-say"); });
+  $("b-print").addEventListener("click", () => guard("print", () => { sheet(); printSheet("b-say"); }, true));
 
   function paintStyles() { $("b-styles").replaceChildren(...styleCosts(state, bud()).map((c) => { const on = c.id === state.seating, b = el("button", { type: "button" }, el("b", { textContent: c.label }), el("span", { textContent: `${cedi(c.seats)} for seats, tables and centrepieces` }), el("span", { textContent: on ? "Your choice now" : c.change ? `Total goes ${c.change > 0 ? "up" : "down"} ${cedi(abs(c.change))}` : "Same total" }), el("small", { textContent: c.fits ? "Fits your space" : "Needs a bigger space" })); b.setAttribute("aria-pressed", on); b.dataset.style = c.id; return b; })); }
   $("b-styles-box").addEventListener("toggle", () => { if ($("b-styles-box").open) paintStyles(); });
@@ -1862,7 +1884,8 @@
   /* ---------- event master map: the form ---------- */
   /* Details that came with a link are shown first and never replace what this device already holds for the same event type. */
   let guest = null, linkHash = "", cleared = null, namesFor = "";
-  { const d = decodeDetails(location.hash), own = store.details[state.type]; if (d && Object.keys(d).length && encodeDetails(state, d) !== encodeDetails(state, own)) { guest = { preset: state.type, d }; linkHash = location.hash; } }
+  if (draft && draft.d) guest = { preset: state.type, d: cleanDetails(draft.d) };
+  else { const d = decodeDetails(location.hash), own = store.details[state.type]; if (d && Object.keys(d).length && encodeDetails(state, d) !== encodeDetails(state, own)) { guest = { preset: state.type, d }; linkHash = location.hash; } }
   const det = () => (guest && guest.preset === state.type ? guest.d : (store.details[state.type] = store.details[state.type] || {}));
   const setHash = (h) => { try { history.replaceState(null, "", location.pathname + location.search + h); } catch (e) {} };
   /* a tap on a page link swaps the part after #, so put the details back for the next reload */
@@ -1870,11 +1893,10 @@
   function keepDetails() {
     if (guest && guest.preset === state.type) {
       if (!Object.keys(cleanDetails(store.details[state.type])).length) { store.details[state.type] = guest.d; guest = null; linkHash = ""; setHash(""); }
-      else { const h = encodeDetails(state, guest.d); linkHash = h && "#" + h; setHash(linkHash); }
     }
-    save(); paintDetails(); paintLinks();
+    touched = true; syncUrl(); save(); paintDetails(); paintLinks();
   }
-  function paintSource() { $("d-saved").textContent = guest && guest.preset === state.type ? (Object.keys(cleanDetails(store.details[state.type])).length ? "These details came with the link. The ones you saved for your own event are safe, and changes here are not saved." : "These details came with the link. They are saved on this device once you change them.") : unsaved ? "This browser will not save your details. Print the master map before you leave." : "Saved on this device only, one set for each event type."; }
+  function paintSource() { $("d-saved").textContent = guest && guest.preset === state.type ? (Object.keys(cleanDetails(store.details[state.type])).length ? "These details came with the link. The ones you saved for your own event are safe, and changes here stay with this plan." : "These details came with the link. They are saved on this device once you change them.") : unsaved ? "This browser will not save your details. Print the master map before you leave." : "Saved on this device, one set for each event type. Your phone number and notes never go into a link."; }
   function paintDetails() {
     const D = det(), E = eventOf(state), key = state.type, map = masterMap(state, D);
     if (namesFor !== key) {
@@ -1891,43 +1913,50 @@
     const D = det(), back = cleared && cleared.preset === state.type ? cleared.d : null; if (!back) cleared = { preset: state.type, d: { ...D } }; else cleared = null;
     for (const k in D) delete D[k]; Object.assign(D, back || {}); keepDetails(); announce(back ? "Your details are back." : "Details cleared. You can put them back.", 50);
   });
-  $("map-present").addEventListener("click", () => { sheet(); showPreview(); });
-  $("map-print").addEventListener("click", () => { sheet(); printSheet("map-say"); });
+  $("map-present").addEventListener("click", () => guard("print", () => { sheet(); showPreview(); }));
+  $("map-print").addEventListener("click", () => guard("print", () => { sheet(); printSheet("map-say"); }, true));
 
   /* ---------- share ---------- */
-  /* Every shared link opens in client mode. view=1 opens it as a clean presentation. */
-  const shareUrl = () => location.origin + location.pathname + "?" + encode(state) + "&view=1" + (encodeDetails(state, det()) && "#" + encodeDetails(state, det()));
+  /* The short link of this plan, or nothing until the plan as it is now has been saved. It opens as a clean view in client mode. */
+  const shareUrl = () => (foreign && remote ? location.origin + remote.path : current() ? location.origin + links[state.type].path : "");
   const planLine = (s) => s.line.replace(SCENES[state.type].label, eventName(state, det()));
   /* who, when and where, for the top of a message */
   function headline() { const m = masterMap(state, det()), when = [m.date, m.place].filter(Boolean).join(", "); return (m.named ? m.title + "\n" : "") + (when ? when + "\n" : ""); }
-  function shareText() { const s = summary(state, M), p = packageFor(state, bud()); return `Made with ShowMe's AI Event Simulator\n${headline()}${planLine(s)}\nSeating: ${s.seats}.\nDecor: ${s.decor}.\nLighting: ShowMe ${p.name} package, ${cedi(p.price)}.`; }
+  function shareText() { const s = summary(state, M), p = packageFor(state, bud()); return `Made with ShowMe's AI Event Simulator\n${headline()}${planLine(s)}\nSeating: ${s.seats}.\nDecor: ${s.decor}.\nLighting: ShowMe ${p.name} package.`; }
   /* Every WhatsApp link is ready before it is tapped. The budget message sits only in this page until somebody sends it. */
   function paintLinks() {
     stale(); $("b-wa").href = "https://wa.me/?text=" + encodeURIComponent(budgetText(state, bud(), eventName(state, det())));
-    const text = shareText() + "\nSee the plan: " + shareUrl(); $("share-wa").href = "https://wa.me/?text=" + encodeURIComponent(text);
+    paintShare(); const text = linkText(); $("share-wa").href = "https://wa.me/?text=" + encodeURIComponent(text);
     $("ask-wa").href = "https://wa.me/233542087876?text=" + encodeURIComponent("Hello ShowMe Event Light Rentals, I made this plan and I want to check my date.\n" + text); paintQuote();
   }
+  const linkText = () => shareText() + (shareUrl() && "\nSee the plan: " + shareUrl());
   /* a note beside the button that was tapped, moved clear of the bottom bar if it would be hidden there */
   const said = (id, text) => { const n = $(id); n.textContent = text; if (text) n.scrollIntoView({ block: "nearest", behavior: "instant" }); };
   function showText(text, box) { const f = $(box); f.hidden = false; f.value = text; f.focus({ preventScroll: true }); f.select(); f.setSelectionRange(0, text.length); }
   /* The clipboard first, then the older copy command, then the text itself, selected and in plain sight */
-  async function copyTo(text, say, box, done, what) {
+  async function copyTo(text, say, box, done, what, log) {
     const from = document.activeElement; $(box).hidden = true; said(say, "Copying.");
-    try { await Promise.race([navigator.clipboard.writeText(text), new Promise((_, no) => setTimeout(no, 1200))]); if (what) count(what); return said(say, done); } catch (e) {}
+    try { await Promise.race([navigator.clipboard.writeText(text), new Promise((_, no) => setTimeout(no, 1200))]); if (what) count(what); if (log) record(log); return said(say, done); } catch (e) {}
     showText(text, box); let ok = false; try { ok = document.execCommand("copy"); } catch (e) {}
     if (!ok) { said(say, "Copying is blocked in this browser. The text is selected below. Press and hold it, then choose Copy."); $(box).scrollIntoView({ block: "nearest", behavior: "instant" }); return; }
-    $(box).hidden = true; if (from && from.focus) from.focus({ preventScroll: true }); if (what) count(what); said(say, done);
+    $(box).hidden = true; if (from && from.focus) from.focus({ preventScroll: true }); if (what) count(what); if (log) record(log); said(say, done);
   }
-  $("share-copy").addEventListener("click", () => copyTo(shareUrl(), "share-say", "share-link", "Link copied. It opens this exact plan.", "sim_share_copy"));
+  const copyLink = (say, box) => copyTo(shareUrl(), say, box, "Link copied. It opens this exact plan.", "sim_share_copy", "share_copy");
+  $("share-copy").addEventListener("click", () => shareLink("copy", () => copyLink("share-say", "share-link")));
   /* a member's own quote is never counted */
-  for (const [id, say, or, what] of [["share-wa", "share-say", "Copy link", "sim_share_whatsapp"], ["ask-wa", "share-say", "Copy link", "whatsapp_click"], ["b-wa", "b-say", "Copy as text, under More budget actions", "sim_share_whatsapp"], ["q-wa", "q-say", "Copy quote"]]) $(id).addEventListener("click", () => { said(say, `Opening WhatsApp with your message. If it does not open, use ${or}.`); if (what) count(what); });
+  for (const [id, say, or, what] of [["share-wa", "share-say", "Copy link", "sim_share_whatsapp"], ["ask-wa", "share-say", "Copy link", "whatsapp_click"], ["b-wa", "b-say", "Copy as text, under More budget actions", "sim_share_whatsapp"], ["q-wa", "q-say", "Copy quote"]]) $(id).addEventListener("click", (e) => {
+    /* a plan link in the message has to be saved first. The next tap then opens WhatsApp straight away */
+    if ((id === "share-wa" || id === "q-wa") && !(member && shareUrl())) { e.preventDefault(); return shareLink(id === "q-wa" ? "quote" : "whatsapp", () => {}); }
+    said(say, `Opening WhatsApp with your message. If it does not open, use ${or}.`); if (what) count(what); if (id === "share-wa") record("share_whatsapp");
+  });
+  async function sendNative(say, box) {
+    said(say, "Opening the share menu.");
+    try { await navigator.share({ title: "ShowMe's AI Event Simulator", text: shareText(), url: shareUrl() }); count("sim_share_native"); record("share_native"); said(say, "Sent to the app you picked."); }
+    catch (e) { if (e && e.name === "AbortError") return said(say, "Share menu closed. You can also copy the link or use WhatsApp."); showText(shareUrl(), box); said(say, "The share menu is blocked here. Use Copy link or WhatsApp, or press and hold the link below to copy it."); }
+  }
   if (navigator.share) {
     $("share-native").hidden = false;
-    $("share-native").addEventListener("click", async () => {
-      said("share-say", "Opening the share menu.");
-      try { await navigator.share({ title: "ShowMe's AI Event Simulator", text: shareText(), url: shareUrl() }); count("sim_share_native"); said("share-say", "Sent to the app you picked."); }
-      catch (e) { if (e && e.name === "AbortError") return said("share-say", "Share menu closed. You can also copy the link or use WhatsApp."); showText(shareUrl(), "share-link"); said("share-say", "The share menu is blocked here. Use Copy link or WhatsApp, or press and hold the link below to copy it."); }
-    });
+    $("share-native").addEventListener("click", () => shareLink("native", () => sendNative("share-say", "share-link")));
   }
 
   /* ---------- the sheet: full screen for a client, and on paper ---------- */
@@ -1946,7 +1975,7 @@
   function stale() { printing = false; clearTimeout(sheetTimer); sheetTimer = setTimeout(() => { if (grab || pinch || drag) return stale(); if (!$("present").open && !printing) sheet(); }, 800); }
   function sheet(q) {
     quoted = !!q; clearTimeout(sheetTimer); shoot(); const pic = shot.img.complete && shot.img.naturalWidth ? shot.img : shot.copy;
-    const s = summary(state, M), p = packageFor(state, bud()), [x, y, w, h] = planBox(state), map = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    if (!member && !q) return lockedSheet(); const s = summary(state, M), p = packageFor(state, bud()), [x, y, w, h] = planBox(state), map = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     map.setAttribute("viewBox", `${x} ${y} ${w} ${h}`); map.setAttribute("role", "img"); map.setAttribute("aria-label", "Floor plan"); map.innerHTML = planSvg(state, { paper: true });
     const cover = masterMap(state, det()), facts = [["Venue type", s.venue], ["Cover", s.cover], ["Seating", s.seats], ["Seats provided", M.provided.toLocaleString("en-US")], ["Focal area", s.focal], ["Decor", s.decor], ["Exits", `${M.exits} on the plan, ${M.exitsNeeded} needed as a guide`], ["Step-free way in", state.stepfree ? "Yes" : "Not yet"], ["Backup power", state.power ? "Generator planned" : "Not planned"], ...(state.loadin === "unknown" ? [] : [["Load-in access", LOADIN[state.loadin]]])];
     const table = (caption, rows) => el("table", {}, el("caption", { textContent: caption }), el("tbody", {}, ...rows.map(([a, b]) => el("tr", {}, el("th", { scope: "row", textContent: a }), el("td", { textContent: b })))));
@@ -1962,6 +1991,12 @@
         checks("Vendors", vendorList(state), "Booked", "Still to book"), checks("Setup checklist", setupRows(state), "Done", "To do")),
       q && q.rows.length ? table("Quote", [...q.rows.map((r) => [`${r.name || "Item"}${r.qty !== 1 ? ` x ${r.qty}` : ""}`, cedi(r.qty * r.price)]), ["Total", cedi(q.total)], ...(q.pct ? [[`Deposit (${q.pct}%)`, cedi(q.deposit)]] : [])]) : table("Suggested lighting package", [[`${p.name}, ${p.family}`, cedi(p.price) + " per event day"], ["Includes", gearList(p.kit).join(", ")]]), ...(!q && editing ? budgetSheet() : []),
       el("p", { className: "present-fine", textContent: "A planning guide. Measure the venue and confirm numbers, power and exits before you pay for anything." }));
+    document.body.dataset.print = "present";
+  }
+  /* printing from the browser menu before unlocking gives one short page instead of the master map */
+  function lockedSheet() {
+    const cover = masterMap(state, det());
+    $("present-body").replaceChildren(el("p", { className: "present-from", textContent: "ShowMe's AI Event Simulator" }), el("header", { className: "present-head" }, el("h2", { id: "present-title", textContent: cover.title })), el("p", { className: "lead", textContent: planLine(summary(state, M)) }), el("p", { textContent: "The full master map is free: floor plan, 360 picture, order of the day, checklists and your budget. Go back to the page, tap Print or save PDF and unlock it once." }), el("p", { className: "present-fine", textContent: "rentals.showmeworld.app/simulator" }));
     document.body.dataset.print = "present";
   }
   const totalRow = (r) => el("div", { className: r.cls || "" }, el("dt", { textContent: r.label }), el("dd", { textContent: r.value }));
@@ -1998,14 +2033,161 @@
   };
   /* printed from the browser menu: the sheet is brought up to date first */
   let countedAt = -1e9;
-  addEventListener("beforeprint", () => { if (!quoted && performance.now() - countedAt > 3000) { countedAt = performance.now(); count("sim_print"); } opened = true; if (!printing && !$("present").open) sheet(); titled(); });
+  addEventListener("beforeprint", () => { if (!quoted && performance.now() - countedAt > 3000) { countedAt = performance.now(); if (member) { count("sim_print"); record("print"); } } opened = true; if (!printing && !$("present").open) sheet(); titled(); });
   matchMedia("print").addEventListener("change", (e) => { if (e.matches) opened = true; });
   addEventListener("afterprint", () => { document.title = pageTitle; });
   document.addEventListener("pointerdown", (e) => { printing = false; if (e.target.closest && e.target.closest("[data-pdf]") && !$("present").open) shoot(); }, true);
   document.addEventListener("keydown", () => { printing = false; }, true);
-  $("print").addEventListener("click", () => { sheet(); printSheet("share-say"); });
+  $("print").addEventListener("click", () => guard("print", () => { sheet(); printSheet("share-say"); }, true));
+  $("shared-print").addEventListener("click", () => guard("print", () => { sheet(); printSheet("shared-say"); }, true));
   $("present-close").addEventListener("click", hidePreview); $("present-print").addEventListener("click", () => printSheet("present-say"));
-  $("present-copy").addEventListener("click", () => copyTo(shareUrl(), "present-say", "present-link", "Link copied. Paste it into Safari or Chrome.", "sim_share_copy"));
+  $("present-copy").addEventListener("click", () => shareLink("copy", () => copyTo(shareUrl(), "present-say", "present-link", "Link copied. Paste it into Safari or Chrome.", "sim_share_copy", "share_copy")));
+
+  /* ---------- unlock once: saving, sharing, printing and the full budget ---------- */
+  /* Looking and planning are free. The first time you save, share, print or open the full budget, one short form unlocks them.
+     What you tapped is remembered and carried out afterwards. The server keeps the sign in as a cookie this page cannot read. */
+  const API = "/pickup/api/simulator/", gate = $("gate"), form = $("gate-form"), unlock = $("gate-unlock"), SIGNED_OUT = "showme-sim-signed-out", LINKS = "showme-sim-links";
+  const DOWN = "We could not reach the server. Your plan is safe on this page. Check your connection and try again.";
+  let member = null, mine = [], pending = null, remote = null, triedToken = "";
+  const remember = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} }, recall = (k) => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } };
+  async function api(path, body) {
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 15000);
+    try {
+      const r = await fetch(API + path, { cache: "no-store", signal: stop.signal, ...(body ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : {}) }), j = await r.json();
+      return { ...j, status: r.status, ok: r.ok && j.ok === true, error: j.error || DOWN };
+    } catch (e) { return { ok: false, status: 0, error: DOWN }; } finally { clearTimeout(timer); }
+  }
+  /* counts a share or a print for the person's own record: the kind and the plan code, nothing typed */
+  function record(kind, code = foreign && remote ? remote.code : (links[state.type] || {}).code) { if (!member) return; try { fetch(API + "action", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind, code }), keepalive: true }).catch(() => {}); } catch (e) {} }
+
+  /* one link for each kind of event on this device: { code, path, sig, names, from } */
+  const links = (() => { const out = {}; try { const r = JSON.parse(localStorage.getItem(LINKS)) || {}; for (const k in SCENES) if (r[k] && typeof r[k] === "object") { const { code, path, sig, names, from } = r[k]; out[k] = { names: names !== false, from: /^[a-z0-9]{10}$/.test(from || "") ? from : "" }; if (/^[a-z0-9]{10}$/.test(code || "") && /^\/plan\/[a-z0-9-]+$/.test(path || "")) Object.assign(out[k], { code, path, sig: String(sig) }); } } catch (e) {} return out; })();
+  const linkOf = () => (links[state.type] = links[state.type] || { names: true, from: "" }), keepLinks = () => remember(LINKS, JSON.stringify(links));
+  /* a short mark of what the link shows. The moment on screen is only a view, so it does not count as a change */
+  const mark = (p) => { const q = new URLSearchParams(p.query); q.delete("n"); const t = JSON.stringify([q.toString(), p.title, p.details]); let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return h.toString(36) + t.length.toString(36); };
+  const onLink = () => publicPlan(state, det(), linkOf().names), current = () => !!linkOf().code && linkOf().sig === mark(onLink());
+
+  function setMember(m) {
+    member = m && m.member ? { kind: m.kind, hint: m.hint } : false; if (m && m.plans) mine = m.plans; if (!member) mine = [];
+    root.dataset.member = member ? "yes" : "no"; if (member) remember(SIGNED_OUT, ""); paintShare(); paintMine(); paintLinks();
+  }
+  const vendorToken = () => { try { const a = JSON.parse(localStorage.getItem("showme-vendor-access")); return a && typeof a.token === "string" ? a.token : ""; } catch (e) { return ""; } };
+  /* A Vendor Circle member on this device is recognised without typing anything. The token is shown to the server once. */
+  async function memberByVendor() {
+    const vendor_token = vendorToken(); if (member || !vendor_token || vendor_token === triedToken || recall(SIGNED_OUT)) return !!member; triedToken = vendor_token;
+    const r = await api("unlock", { vendor_token }); if (r.ok) setMember(r); return r.ok;
+  }
+  const knowing = (async () => { const r = await api("me"); setMember(r); if (!member) await memberByVendor(); })();
+
+  /* ---------- the unlock window ---------- */
+  const WHY = {
+    share: ["Get one short link for this plan", "Send it to family, your planner or a client. They see the layout in 360 without an account.", "Unlock and make my link"],
+    save: ["Save this plan", "Come back to it, keep the same short link and share it when you are ready.", "Unlock and save my plan"],
+    print: ["Get the full plan as a PDF", "One master map with the floor plan, 360 picture, order of the day, checklists and budget.", "Unlock my PDF"],
+    budget: ["See your full budget, item by item", "Change quantities and prices, add your own items, then download or send it.", "Unlock my full budget"],
+    edit: ["Make this plan your own", "You get your own copy to change. The plan you were sent stays as it is.", "Unlock my copy"],
+    member: ["Unlock saving, sharing and printing", "Fill this in once and this device remembers you for 90 days.", "Unlock"],
+  };
+  const err = (id, text) => { const n = $(id + "-err"), f = $(id); n.textContent = text; n.hidden = !text; f.setAttribute("aria-invalid", !!text); };
+  function gateStep(name) { for (const id of ["gate-form", "gate-unlock", "gate-busy", "gate-done"]) $(id).hidden = id !== "gate-" + name; $("gate-intro").hidden = !["form", "unlock"].includes(name); $("gate-say").textContent = ""; }
+  function showGate() { gate.inert = false; if (!gate.open) gate.showModal(); gate.scrollTop = 0; }
+  function closeGate() { pending = null; if (gate.open) gate.close(); }
+  /* If the person is known, the action runs now, inside the same tap. tap: the browser wants a fresh tap for it, so offer a button after unlocking */
+  function guard(act, run, tap) { if (member) return run(); openGate(act, run, tap); }
+  async function openGate(act, run, tap) {
+    pending = { act, run, tap }; const asking = pending, [title, text, go] = WHY[act]; $("gate-title").textContent = title; $("gate-text").textContent = text; $("gate-go").textContent = go; $("gate-public").hidden = act !== "share" && act !== "save";
+    if (!foreign && !$("gf-date").value && !$("gf-nodate").checked) $("gf-date").value = cleanDetails(det()).date || "";
+    if (member === null || (vendorToken() && vendorToken() !== triedToken && !recall(SIGNED_OUT))) { waiting("Checking this device."); showGate(); await knowing; if (!member) await memberByVendor(); if (pending !== asking) return; if (member) return carryOn(); }
+    gateStep("form"); showGate(); $("gate-title").focus({ preventScroll: true });
+  }
+  function waiting(text) { gateStep("busy"); $("gate-busy-text").textContent = text; }
+  /* unlocked: carry on with exactly what was tapped */
+  function carryOn() {
+    const p = pending; if (!p) return closeGate(); if (!p.tap) { closeGate(); return p.run(); }
+    done("You are in", "Your plan is exactly as you left it.", [el("button", { type: "button", className: "btn btn-pickup", textContent: "Print or save PDF", onclick: () => { closeGate(); p.run(); } })]);
+  }
+  function done(title, text, actions, url = "") { gateStep("done"); $("gate-title").textContent = title; $("gate-done-text").textContent = text; $("gate-url").textContent = url; $("gate-url").hidden = !url; $("gate-link").hidden = true; $("gate-actions").replaceChildren(...actions); showGate(); if (actions[0]) actions[0].focus({ preventScroll: true }); }
+  function wrong(r) {
+    const at = { name: "gf-name", email: "gf-email", whatsapp: "gf-phone", role: "gf-role", event_date: "gf-date", consent: "gf-consent" }[r.field]; if (at) { err(at, r.error); $(at).focus(); } else { $("gate-say").textContent = r.error; $("gate-say").scrollIntoView({ block: "nearest" }); }
+  }
+  const sending = (f, on) => { f.querySelector("[type=submit]").disabled = on; f.setAttribute("aria-busy", on); };
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault(); const v = (id) => $(id).value.trim(), date = $("gf-nodate").checked ? "" : v("gf-date");
+    const checks = [["gf-name", v("gf-name").length > 1, "Please add your name."], ["gf-phone", v("gf-phone").replace(/\D/g, "").length > 7, "Please add your WhatsApp number."], ["gf-email", /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v("gf-email")), "Please check your email address."], ["gf-role", v("gf-role"), "Please choose what describes you."], ["gf-date", date || $("gf-nodate").checked, "Add the date, or tick that it is not set yet."], ["gf-consent", $("gf-consent").checked, "Please tick the box so we can contact you about your plan."]];
+    for (const [id, ok, text] of checks) err(id, ok ? "" : text); const bad = checks.find((c) => !c[1]); if (bad) return $(bad[0]).focus();
+    sending(form, true); $("gate-say").textContent = "Unlocking."; const quiet = navigator.globalPrivacyControl || navigator.doNotTrack === "1";
+    const r = await api("register", { name: v("gf-name"), whatsapp: v("gf-phone"), email: v("gf-email"), role: v("gf-role"), event_date: date, date_not_set: $("gf-nodate").checked, consent: $("gf-consent").checked, website: $("gf-website").value, event_type: state.type, source: quiet ? "other" : shared ? "shared" : arrivedFrom(document.referrer, asked.get("utm_source"), location.hostname) });
+    sending(form, false); $("gate-say").textContent = ""; if (!r.ok) return wrong(r); setMember(r); carryOn();
+  });
+  unlock.addEventListener("submit", async (e) => {
+    e.preventDefault(); const whatsapp = $("gu-phone").value.trim(), email = $("gu-email").value.trim(); err("gu-phone", whatsapp ? "" : "Please add your WhatsApp number."); err("gu-email", email ? "" : "Please add your email address."); if (!whatsapp || !email) return $(whatsapp ? "gu-email" : "gu-phone").focus();
+    sending(unlock, true); $("gate-say").textContent = "Checking."; const r = await api("unlock", { whatsapp, email }); sending(unlock, false); $("gate-say").textContent = ""; if (!r.ok) return wrong({ error: r.error });
+    setMember(r); const me = await api("me"); if (me.ok) setMember(me); carryOn();
+  });
+  for (const id of ["gf-name", "gf-phone", "gf-email", "gf-role", "gf-date", "gf-consent", "gu-phone", "gu-email"]) $(id).addEventListener("input", () => err(id, ""));
+  $("gf-nodate").addEventListener("change", (e) => { $("gf-date").disabled = e.target.checked; err("gf-date", ""); });
+  $("gate-known").addEventListener("click", () => { gateStep("unlock"); $("gu-phone").focus(); }); $("gate-new").addEventListener("click", () => { gateStep("form"); $("gf-name").focus(); });
+  $("gate-close").addEventListener("click", closeGate); gate.addEventListener("cancel", () => { pending = null; }); gate.addEventListener("click", (e) => { if (e.target === gate && !$("gate-done").hidden) closeGate(); });
+
+  /* ---------- saving and the short link ---------- */
+  async function savePlan(fresh) {
+    const L = linkOf(), p = onLink(), at = state.type, sig = mark(p), theirs = foreign, r = await api("plan", { ...p, code: fresh || theirs ? undefined : L.code, from: L.from || undefined, ...(theirs ? {} : { budget: cleanBudget(JSON.parse(JSON.stringify(bud()))) }) });
+    if (!r.ok) { if (r.status === 401) setMember(false); return r; }
+    if (theirs) remote = { code: r.code, path: r.path }; else { links[at] = { ...links[at], code: r.code, path: r.path, sig }; keepLinks(); save(); }
+    paintLinks(); api("me").then((m) => { if (m.ok && m.member) { mine = m.plans; paintMine(); } }); return r;
+  }
+  /* go runs at once when the link is ready. Otherwise the plan is saved first, and the same action waits behind one button. */
+  function shareLink(kind, go) { const known = !!member; guard(kind === "save" ? "save" : "share", () => (kind === "save" || !shareUrl() ? prepare(kind) : known ? go() : linkReady(kind))); }
+  async function prepare(kind, fresh) {
+    pending = null; $("gate-title").textContent = "Saving your plan"; waiting("Making your short link."); showGate(); const r = await savePlan(fresh);
+    if (r.ok) return linkReady(kind, r.updated); if (r.status === 401) return openGate("share", () => prepare(kind, fresh));
+    done("That did not save", r.error, [el("button", { type: "button", className: "btn btn-pickup", textContent: "Try again", onclick: () => prepare(kind, fresh) })]);
+  }
+  function linkReady(kind, updated) {
+    const url = shareUrl(), wa = (text, label, log) => { const a = el("a", { href: "https://wa.me/?text=" + encodeURIComponent(text), target: "_blank", rel: "noopener", textContent: label }); a.setAttribute("data-own-wa", ""); a.addEventListener("click", () => { $("gate-say").textContent = "Opening WhatsApp. If it does not open, copy the link."; if (log) { count("sim_share_whatsapp"); record("share_whatsapp"); } }); return a; }, button = (textContent, onclick) => el("button", { type: "button", textContent, onclick });
+    const can = { copy: () => button("Copy link", () => copyLink("gate-say", "gate-link")), whatsapp: () => wa(linkText(), "Send on WhatsApp", true), ...(navigator.share ? { native: () => button("Share from this device", () => sendNative("gate-say", "gate-link")) } : {}) }, extra = { quote: () => wa(quoteText(), "Send quote on WhatsApp"), quotecopy: () => button("Copy quote", () => copyTo(quoteText(), "gate-say", "gate-link", "Quote copied with the plan link.")) };
+    const order = extra[kind] ? [kind] : [kind === "save" ? "copy" : kind, ...Object.keys(can)].filter((k, i, a) => a.indexOf(k) === i);
+    done(kind === "save" ? "Your plan is saved" : "Your link is ready", updated ? "Same link as before, now showing your latest plan." : "Anyone with this link can open the plan. Your budget is not in it.", order.map((k, i) => { const n = (can[k] || extra[k])(); n.className = "btn " + (i ? "btn-ghost" : "btn-pickup"); return n; }), url.replace(/^https?:\/\//, ""));
+    if (kind === "copy") navigator.clipboard && navigator.clipboard.writeText(url).then(() => { count("sim_share_copy"); record("share_copy"); $("gate-say").textContent = "Link copied. It opens this exact plan."; }, () => { $("gate-say").textContent = "Tap Copy link to copy it."; });
+  }
+  $("share-save").addEventListener("click", () => shareLink("save", () => {})); $("share-new").addEventListener("click", () => guard("save", () => prepare("save", true)));
+  $("share-names").addEventListener("change", (e) => { linkOf().names = e.target.checked; keepLinks(); paintLinks(); });
+  function paintShare() {
+    $("sum-share").textContent = links[state.type] && links[state.type].code ? "Your short link is ready" : "Short link, WhatsApp or PDF";
+    const L = linkOf(), url = shareUrl(), has = !!L.code && !foreign; $("share-panel").hidden = !has; $("share-url").textContent = has ? location.host + L.path : ""; $("share-state").textContent = has ? (url ? "Up to date with your plan." : "You changed the plan since this link was made. Sharing or saving updates it, and the link stays the same.") : "";
+    $("share-save").textContent = !has ? "Save and get my link" : url ? "Save again" : "Save my changes"; $("share-new").hidden = !has; $("share-names").checked = L.names; $("share-names-box").hidden = foreign; $("share-save").hidden = foreign;
+    $("account-text").textContent = member ? `Unlocked on this device for the WhatsApp number ending ${member.hint}.${member.kind === "vendor" ? " Vendor Circle member." : ""}` : "Saving, sharing, printing and the full budget unlock with one short form. This device then remembers you for 90 days."; $("account-out").hidden = !member; $("account-in").hidden = !!member;
+  }
+  function paintMine() {
+    $("mine").hidden = !mine.length; $("mine-list").replaceChildren(...mine.map((p) => { const a = el("a", { href: "/event-day-simulator?plan=" + encodeURIComponent(p.code) + "&view=1", textContent: p.title }); a.rel = "nofollow"; return el("li", {}, a, el("span", { textContent: `${EVENTS[p.type] ? EVENTS[p.type].label : "Event"}. Saved ${niceDate(p.updated)}. Link opened ${p.views} ${p.views === 1 ? "time" : "times"}.` })); }));
+  }
+  $("account-in").addEventListener("click", () => guard("member", () => announce("Unlocked on this device.", 50)));
+  $("account-out").addEventListener("click", async () => { const r = await api("logout", {}); if (!r.ok) return said("account-say", r.error); remember(SIGNED_OUT, "1"); setMember(false); said("account-say", "Signed out on this device. Your plan is still here."); });
+  /* the closed budget still tells you where you stand */
+  function paintLock(T) { const D = deviation(bud(), T), on = LINES.filter((l) => l.on).length; $("lock-total").textContent = cedi(T.total); $("lock-gap").textContent = D.text + (bud().target ? "." : ""); $("lock-gap").dataset.state = D.state; $("lock-count").textContent = `${on} items are worked out for this plan, in ${T.groups.filter((g) => g.total).length} groups.`; $("lock-groups").replaceChildren(...T.groups.filter((g) => g.total).map((g) => el("li", { textContent: groupName(state, g.id) }))); }
+  $("lock-open").addEventListener("click", () => guard("budget", () => { $("budget").open = true; $("budget").scrollIntoView({ block: "start" }); announce("Your full budget is open.", 50); }));
+
+  /* ---------- a plan that came by short link ---------- */
+  async function openPlan(code) {
+    $("shared-say").textContent = "Opening the plan."; root.classList.add("is-opening"); const r = await api("plan?code=" + code); root.classList.remove("is-opening"); $("shared-say").textContent = "";
+    if (!r.ok) { foreign = false; setEditing(true); $("plan-missing").hidden = false; $("plan-missing-text").textContent = r.status === 404 ? "This plan link does not work. It may have been removed, or part of the link is missing. You can plan your own event below." : r.error; try { history.replaceState(null, "", location.pathname); } catch (e) {} return; }
+    remote = { ...r.plan, budget: r.owner ? r.budget : null }; foreign = !r.owner; state = { ...decode(r.plan.query), mode: "client" }; past = []; guest = Object.keys(r.plan.details || {}).length ? { preset: state.type, d: cleanDetails(r.plan.details) } : { preset: state.type, d: {} }; listKey = "";
+    try { history.replaceState(null, "", r.plan.path); } catch (e) {} view("aerial"); paintAll(); announce("The plan is open.", 50);
+  }
+  function paintSharedBar() { const on = !editing && (foreign || !!remote); $("shared-bar").hidden = !on; $("edit").hidden = on; $("shared-title").textContent = foreign ? "You are viewing a shared plan" : "This is your saved plan"; $("shared-text").textContent = foreign ? "Look around freely. The budget stays private to the person who made it." : "This is what people see when they open your link. Your budget is not on it."; $("shared-edit").textContent = foreign ? "Edit this plan" : "Change this plan"; $("shared-own").hidden = !foreign; }
+  /* your own copy: a new plan with its own link later. The one you were sent, and any plan of yours, stay as they are */
+  function clone(names) {
+    const from = remote ? remote.code : ""; foreign = false; remote = null; links[state.type] = { names: true, from }; keepLinks(); if (!names) { guest = null; linkHash = ""; } if (from) record("clone", from);
+    touched = true; try { history.replaceState(null, "", "/event-day-simulator"); } catch (e) {} setEditing(true); paintAll(); scrollTo({ top: 0, behavior: "instant" }); announce("This is your own copy. Change anything you like.", 50);
+  }
+  /* your own saved plan, opened to change. A budget already on this device for another event of this kind is kept for the Put my numbers back button */
+  function takeOwn() {
+    const at = state.type, was = links[at] || {}, same = was.code === remote.code; links[at] = { names: was.names !== false || !same, from: "", code: remote.code, path: remote.path, sig: mark(publicPlan(state, guest && guest.d, true)) };
+    if (same && Object.keys(cleanDetails(store.details[at])).length) guest = null; if (remote.budget && !(same && store.plans[at])) { if (store.plans[at]) backup = { preset: at, budget: store.plans[at] }; store.plans[at] = cleanBudget(remote.budget); }
+    remote = null; listKey = ""; keepLinks(); touched = true; try { history.replaceState(null, "", "/event-day-simulator"); } catch (e) {} save(); setEditing(true); paintAll(); announce("Editing is on. Saving updates the same link.", 50);
+  }
+  function editShared() { if (!foreign) return takeOwn(); guard("edit", () => clone(true)); }
+  $("shared-edit").addEventListener("click", editShared); $("shared-own").addEventListener("click", () => guard("edit", () => clone(false)));
 
   /* ---------- modes and the vendor panel ---------- */
   /* The vendor panel is a member benefit, not a secret. Its code is in this public file, so nothing private may ever go in it.
@@ -2020,7 +2202,7 @@
   function paintAccess(a) {
     access = a; const open = a === "open"; paintMode();
     if (!open) { $("vendor-title").textContent = SAY[a][0]; $("vendor-text").textContent = SAY[a][1]; $("vendor-retry").hidden = a === "checking"; $("vendor-register").hidden = a !== "locked"; $("vendor-unlock").hidden = a === "checking"; $("vendor-unlock").className = "btn " + (a === "ended" ? "btn-wa" : "btn-ghost"); $("vendor-retry").className = "btn " + (a === "offline" ? "btn-wa" : "btn-ghost"); }
-    else paintQuote();
+    else { paintQuote(); if (!member) memberByVendor(); }
   }
   let checking = false;
   async function checkAccess() {
@@ -2042,11 +2224,11 @@
   function paintMode() {
     const vendor = state.mode === "vendor", open = access === "open"; root.dataset.editing = editing; root.dataset.mode = state.mode;
     $$("[data-mode-to]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.modeTo === state.mode)); $("edit").setAttribute("aria-pressed", editing); $("edit").textContent = editing ? "See the clean view" : "Change this plan";
-    $("vendor-locked").hidden = !vendor || open; $("vendor-ready").hidden = $("vendor-open").hidden = !(vendor && open); $("bar-budget").hidden = !editing; $("bar-package").hidden = editing;
+    $("vendor-locked").hidden = !vendor || open; $("vendor-ready").hidden = $("vendor-open").hidden = !(vendor && open); $("bar-budget").hidden = !editing; $("bar-package").hidden = editing; paintSharedBar();
   }
-  $$("[data-mode-to]").forEach((b) => b.addEventListener("click", () => { const mode = b.dataset.modeTo; if (state.mode === mode) return; state = { ...state, mode }; paintMode(); if (mode === "vendor") { setEditing(true); checkAccess(); } announce(mode === "vendor" ? "Vendor mode." : "Client mode.", 100); }));
+  $$("[data-mode-to]").forEach((b) => b.addEventListener("click", () => { const mode = b.dataset.modeTo; if (state.mode === mode) return; if (foreign && mode === "vendor") return guard("edit", () => { clone(true); b.click(); }); if (remote && !foreign && mode === "vendor") takeOwn(); state = { ...state, mode }; paintMode(); if (mode === "vendor") { setEditing(true); checkAccess(); } announce(mode === "vendor" ? "Vendor mode." : "Client mode.", 100); }));
   function setEditing(on) { editing = on; if (!on) picked = ""; foldSteps(); stale(); paintMode(); drawPlan(); paintPicked(); draw(); }
-  $("edit").addEventListener("click", () => { setEditing(!editing); announce(editing ? "Editing is on." : "Clean view. Editing tools are hidden.", 50); });
+  $("edit").addEventListener("click", () => { if (!editing && (foreign || remote)) return editShared(); setEditing(!editing); announce(editing ? "Editing is on." : "Clean view. Editing tools are hidden.", 50); });
 
   /* Quote lines stay in this page. They never go into the link, the address bar or any request. */
   const lines = $("q-lines"); let autoLine = null;
@@ -2064,7 +2246,7 @@
     return { from: $("q-business").value.trim(), rows, total, pct, deposit: round(total * pct) / 100 };
   }
   const packageLine = (p) => `ShowMe ${p.name} lighting package`;
-  function quoteText() { const q = quote(), s = summary(state, M); return [q.from ? "Quote from " + q.from : "Event quote", headline() + planLine(s), `Seating: ${s.seats}. Decor: ${s.decor}.`, "", ...q.rows.map((r) => `${r.name || "Item"}${r.qty !== 1 ? ` x ${r.qty}` : ""}: ${cedi(r.qty * r.price)}`), "Total: " + cedi(q.total), ...(q.pct ? [`Deposit (${q.pct}%): ${cedi(q.deposit)}`] : []), "", "See the plan: " + shareUrl()].join("\n"); }
+  function quoteText() { const q = quote(), s = summary(state, M); return [q.from ? "Quote from " + q.from : "Event quote", headline() + planLine(s), `Seating: ${s.seats}. Decor: ${s.decor}.`, "", ...q.rows.map((r) => `${r.name || "Item"}${r.qty !== 1 ? ` x ${r.qty}` : ""}: ${cedi(r.qty * r.price)}`), "Total: " + cedi(q.total), ...(q.pct ? [`Deposit (${q.pct}%): ${cedi(q.deposit)}`] : []), ...(shareUrl() ? ["", "See the plan: " + shareUrl()] : [])].join("\n"); }
   function paintQuote() {
     const p = packageFor(state, bud()); $("q-listed").textContent = `${p.name} is listed at ${cedi(p.price)} on the packages page.`;
     if (autoLine) { autoLine.querySelector(".q-name").value = packageLine(p); autoLine.querySelector(".q-price").value = p.price; } /* follows the plan until you edit it */
@@ -2076,7 +2258,7 @@
     for (const l of use) addLine({ name: l.name || "Item", qty: l.qty, price: l.listed ? l.unit : add(l.unit) }); if (TOTAL.service) addLine({ name: "Service charge", qty: 1, price: add(TOTAL.service) }); paintQuote(); said("q-fill-say", `${lines.childElementCount} lines added${m ? `, with ${m}% worked into each price except the ShowMe package` : ""}. Contingency is left out.`);
   });
   const allowed = () => state.mode === "vendor" && access === "open";
-  $("q-copy").addEventListener("click", () => { if (allowed()) copyTo(quoteText(), "q-say", "q-text", "Quote copied with the plan link."); });
+  $("q-copy").addEventListener("click", () => { if (allowed()) shareLink("quotecopy", () => copyTo(quoteText(), "q-say", "q-text", "Quote copied with the plan link.")); });
   $("q-present").addEventListener("click", () => { if (allowed()) { sheet(quote()); showPreview(); } });
   $("q-print").addEventListener("click", () => { if (allowed()) { sheet(quote()); printSheet("q-say"); } });
 
@@ -2084,4 +2266,5 @@
   /* The single redraw. State goes in once, both views come out. */
   function paintAll() { M = metrics(state); fillForm(); paintBudget(); paintText(); paintDetails(); drawPlan(); paintPicked(); refit(); refresh(); paintMode(); paintLinks(); syncUrl(); }
   autoLine = addLine({ name: "", price: 0 }); foldSteps(); view("aerial"); paintAll(); if (location.hash.length > 1 && !location.hash.includes("=")) { const n = $(location.hash.slice(1)); if (n && root.contains(n) && n.closest("details")) { reveal(n); n.scrollIntoView(); } } paintPlay(); paintSaved(); $("b-own-qty").value = 1; count("sim_view");
+  if (shared) { const r = document.querySelector('meta[name="robots"]'); if (r) r.content = "noindex,nofollow"; } if (wanted) openPlan(wanted);
 })();

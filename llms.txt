@@ -90,7 +90,7 @@
 
 ## Planning tools and guides
 - Event planning hub: https://rentals.showmeworld.app/event-planning-ghana
-- ShowMe's AI Event Simulator (free, no account: 23 event types from weddings, traditional marriages, naming ceremonies and funerals to concerts, conferences and school events, a target budget the plan fits itself to, a drag floor plan with a matching 360 view, seating styles, canopies, decor colours, planning risks and a suggested ShowMe package; vendor mode with quote, client presentation and PDF is for registered Vendor Circle members): https://rentals.showmeworld.app/event-day-simulator
+- ShowMe's AI Event Simulator (free to plan with no sign up; one short free form unlocks saving, a short share link, print or PDF and the full budget; 23 event types from weddings, traditional marriages, naming ceremonies and funerals to concerts, conferences and school events, a target budget the plan fits itself to, a drag floor plan with a matching 360 view, seating styles, canopies, decor colours, planning risks and a suggested ShowMe package; vendor mode with quote, client presentation and PDF is for registered Vendor Circle members): https://rentals.showmeworld.app/event-day-simulator
 - Wedding budget calculator Ghana: https://rentals.showmeworld.app/wedding-budget-calculator-ghana
 - Event lighting cost calculator Accra: https://rentals.showmeworld.app/event-lighting-cost-calculator-accra
 - Ghana wedding checklist: https://rentals.showmeworld.app/wedding-planning-checklist-ghana

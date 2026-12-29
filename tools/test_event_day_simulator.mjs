@@ -213,7 +213,7 @@ for(const p of presets)for(const[w,l]of[[6,6],[60,80],[12,40]]){const s=S.change
  const js=read('event-day-simulator.js'),build=js.slice(js.indexOf('function sheet(q)'),js.indexOf('const printSheet')),page=read('event-day-simulator.html'),print=read('event-day-simulator.css').split('@media print')[1],at=x=>{const i=build.indexOf(x);assert(i>0,x);return i};
  const order=['textContent: cover.title','[cover.date, cover.place]','cover.facts.filter','totalsBlock("Budget summary")','pairs("present-notes", cover.notes)','className: "present-views"','table("Layout details"','cover.moments','checks("Vendors"','checks("Setup checklist"','budgetSheet()'].map(at);same(order,[...order].sort((a,b)=>a-b),'cover first, then details, then budget');
  assert.equal((build.match(/innerHTML/g)||[]).length,1,'only the floor plan is markup');assert(/\.present-more \{[^}]*break-before: page/.test(print));
- assert(js.includes('"&view=1" + (encodeDetails(state, det())'));for(const k of Object.keys(all))assert(page.includes(`data-detail="${k}"`),k+' has a field');assert(/id="master"[^>]*data-clarity-mask="True"/.test(page)&&/id="map-head" data-clarity-mask="True"/.test(page));
+ assert(!/shareUrl = [^\n]*encode\(/.test(js),'no plan state in a shared address');for(const k of Object.keys(all))assert(page.includes(`data-detail="${k}"`),k+' has a field');assert(/id="master"[^>]*data-clarity-mask="True"/.test(page)&&/id="map-head" data-clarity-mask="True"/.test(page));
  for(const id in S.THEMES)assert(page.includes(`<option value="${id}">${S.THEMES[id]}</option>`),id);
 }
 // 360 motion: autoplay, pause, momentum, eased zoom, and the same numbers as the rig builder.
@@ -318,6 +318,21 @@ for(const p of presets)for(const[w,l]of[[6,6],[60,80],[12,40]]){const s=S.change
  assert(meta('og:image')===img&&meta('twitter:image')===img&&meta('twitter:card')==='summary_large_image');for(const k of ['title','description','image:alt'])assert(meta('og:'+k)&&meta('og:'+k)===meta('twitter:'+k)&&!/\u2014/.test(meta('og:'+k)),k);
  const b=fs.readFileSync(new URL('../assets/og-event-simulator.jpg',import.meta.url));let i=2;while(!(b[i+1]>=0xC0&&b[i+1]<=0xC2))i+=2+b.readUInt16BE(i+2);assert.deepEqual([b.readUInt16BE(i+7),b.readUInt16BE(i+5)],[1200,630]);assert(b.length<300000,'small enough for WhatsApp');
 }
+// Short links and the unlock step: what a link may show, one word for the source, and what waits behind the form.
+{
+ const page=read('event-day-simulator.html'),js=read('event-day-simulator.js'),priv=read('privacy.html'),D={bride:'Ama',groom:'Kofi',date:'2027-02-20',place:'Test Hall',phone:'0240000000',notes:'secret note',requests:'secret request',special:'secret special',decor:'secret decor',theme:'Gold'};
+ for(const t of types){const s=S.create(t),p=S.publicPlan(s,D);assert(!/secret|0240000000/.test(J(p)),t+' keeps private words');same(bare(S.decode(p.query)),bare(s),t+' reopens');same(Object.keys(p).sort(),['details','query','title','type'])}
+ const w=S.publicPlan(S.create('wedding'),D),off=S.publicPlan(S.create('wedding'),D,false);assert.equal(w.title,'Ama & Kofi');same(w.details,{date:'2027-02-20',place:'Test Hall',theme:'Gold',bride:'Ama',groom:'Kofi'});same([off.title,off.details],['',{}]);assert.equal(S.publicPlan(S.create('wedding'),{}).title,'');
+ same([['','whatsapp'],['https://l.instagram.com/x?private=1',''],['https://www.google.com/',''],['https://web.whatsapp.com/',''],['https://rentals.showmeworld.app/vendors',''],['https://shop.example/',''],['',''],['','constructor']].map(([r,u])=>S.arrivedFrom(r,u,'rentals.showmeworld.app')),['whatsapp','social','search','whatsapp','site','other','direct','direct']);
+ assert(/^\/simulator \/event-day-simulator 301$/m.test(read('_redirects')),'short address');assert(!/\/plan\/|\/p\//.test(read('sitemap.xml')),'saved plans are not listed');
+ /* every way out goes through the unlock step */
+ for(const id of ['b-print','map-print','print','shared-print','map-present','shared-own'])assert(new RegExp(`\\$\\("${id}"\\)\\.addEventListener\\("click", \\(\\) => guard\\(`).test(js),id+' is guarded');
+ for(const k of ['copy','native','save','quotecopy'])assert(js.includes(`shareLink("${k}"`),k);assert(js.includes('if (!member && !q) return lockedSheet();'),'the browser menu cannot print the full budget first');
+ const full=page.slice(page.indexOf('class="member-only"'),page.indexOf('id="master-title"'));for(const id of ['b-groups','b-own','b-csv','b-copy','b-wa','b-print','v-save'])assert(full.includes(`id="${id}"`),id+' is inside the full budget');
+ for(const id of ['gf-name','gf-phone','gf-email','gf-role','gf-date','gf-consent','gu-phone','gu-email'])assert(new RegExp(`<label[^>]*>(?:(?!</label>)[\\s\\S])*id="${id}"`).test(page)&&page.includes(`id="${id}-err"`),id+' has a label and an error');
+ assert(!/(?:^|[^_])checked/.test(page.match(/<input id="gf-consent"[^>]*>/)[0]),'consent is never ticked for you');assert(page.includes('id="gf-website"')&&page.includes('href="/privacy#simulator"')&&priv.includes('id="simulator"'));
+ assert(!/not sent to ShowMe|never sent anywhere|needs no account/.test(page),'old privacy claims are gone');assert(!/api\("action"[^\n]*(?:budget|target)/.test(js));
+}
 // Print and share: print starts inside the tap, a print never changes the page, and every button answers.
 {
  const page=read('event-day-simulator.html'),js=read('event-day-simulator.js'),css=read('event-day-simulator.css'),between=(a,b)=>{const i=js.indexOf(a),j=js.indexOf(b,i);assert(i>0&&j>i,a);return js.slice(i,j)};
@@ -326,10 +341,10 @@ for(const p of presets)for(const[w,l]of[[6,6],[60,80],[12,40]]){const s=S.change
   assert(new RegExp(`id="${id}" data-pdf`).test(page)&&new RegExp(`id="${say}" role="status"`).test(page),id);}
  assert(!/\bawait\b|\basync\b/.test(between('function shoot()','let before = null')),'the sheet is built without waiting');
  const go=between('const printSheet','addEventListener("beforeprint"');assert(go.indexOf('print();')>0&&!/await|requestAnimationFrame/.test(go.slice(0,go.indexOf('print();')))&&go.indexOf('print();')<go.indexOf('setTimeout'),'print comes first, the check comes later');
- assert(!js.includes('delete document.body.dataset.print')&&!js.includes('showModal'),'nothing on the page changes for a print');assert(/@media screen \{ html:has\(\.present\[open\]\)/.test(css),'the scroll lock never reaches paper');
+ assert(!js.includes('delete document.body.dataset.print')&&js.split('showModal').length===2&&js.includes('gate.showModal()'),'nothing on the page changes for a print, and only the unlock window is modal');assert(/@media screen \{ html:has\(\.present\[open\]\)/.test(css),'the scroll lock never reaches paper');
  assert(!/\$\("[a-z-]*wa"\)\.addEventListener\("click"|currentTarget\.href/.test(js),'no WhatsApp address is changed during a tap');
  for(const id of ['b-wa','share-wa','ask-wa','q-wa'])assert(js.includes(`$("${id}").href = "https://wa.me/`)&&new RegExp(`id="${id}" data-own-wa`).test(page),id);
  for(const id of ['share-link','b-text','q-text','present-link'])assert(new RegExp(`<textarea class="share-link" id="${id}" rows="\\d" readonly aria-label="[^"]+" hidden>`).test(page),id+' is a readable fallback');
- assert(!/opacity:0/.test(js),'no invisible copy box');assert(/event-day-simulator\.css\?v=9/.test(page)&&/event-day-simulator\.js\?v=7/.test(page),'new asset versions');
+ assert(!/opacity:0/.test(js),'no invisible copy box');assert(/event-day-simulator\.css\?v=10/.test(page)&&/event-day-simulator\.js\?v=8/.test(page),'new asset versions');
 }
-console.log('PASS: package parity, preset scenes, seating maths and layouts, venues, canopies, decor and own colours, risks, element controls, one scene in two views, guest number, budget maths and privacy, target fit, suggestions and priorities, 23 event types, event master map, 360 motion, link round trip and bad input, page contract, print and share.');
+console.log('PASS: package parity, preset scenes, seating maths and layouts, venues, canopies, decor and own colours, risks, element controls, one scene in two views, guest number, budget maths and privacy, target fit, suggestions and priorities, 23 event types, event master map, 360 motion, link round trip and bad input, page contract, print and share, short links and the unlock step.');
