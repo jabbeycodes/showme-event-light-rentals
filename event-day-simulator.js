@@ -2118,7 +2118,7 @@
     for (const [id, ok, text] of checks) err(id, ok ? "" : text); const bad = checks.find((c) => !c[1]); if (bad) return $(bad[0]).focus();
     sending(form, true); $("gate-say").textContent = "Unlocking."; const quiet = navigator.globalPrivacyControl || navigator.doNotTrack === "1";
     const r = await api("register", { name: v("gf-name"), whatsapp: v("gf-phone"), email: v("gf-email"), role: v("gf-role"), event_date: date, date_not_set: $("gf-nodate").checked, consent: $("gf-consent").checked, website: $("gf-website").value, event_type: state.type, source: quiet ? "other" : shared ? "shared" : arrivedFrom(document.referrer, asked.get("utm_source"), location.hostname) });
-    sending(form, false); $("gate-say").textContent = ""; if (!r.ok) return wrong(r); setMember(r); carryOn();
+    sending(form, false); $("gate-say").textContent = ""; if (!r.ok) return wrong(r); if (window.showmeMetaLead) window.showmeMetaLead("AI Event Simulator Registration"); setMember(r); carryOn();
   });
   unlock.addEventListener("submit", async (e) => {
     e.preventDefault(); const whatsapp = $("gu-phone").value.trim(), email = $("gu-email").value.trim(); err("gu-phone", whatsapp ? "" : "Please add your WhatsApp number."); err("gu-email", email ? "" : "Please add your email address."); if (!whatsapp || !email) return $(whatsapp ? "gu-email" : "gu-phone").focus();

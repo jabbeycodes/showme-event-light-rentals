@@ -93,7 +93,7 @@
 @media(max-width:640px){.who{grid-template-columns:repeat(2,minmax(0,1fr))}.who h3{font-size:1.125rem}.part,.two{grid-template-columns:minmax(0,1fr)}.vform .btn,.done .btn{width:100%}}
 </style>
 <link rel="stylesheet" href="/form-theme.css?v=4">
-</head>
+<script src="/meta-pixel.js?v=1" defer></script></head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header" id="top">
@@ -280,6 +280,7 @@
     $("v-wa").href = "https://wa.me/13364572361?text=" + encodeURIComponent("Hello ShowMe, I registered " + d.business_name + " for the Accra Event Vendors Circle.");
     form.hidden = true; $("v-done").hidden = false; $("v-done").focus({ preventScroll: true }); $("v-done").scrollIntoView({ block: "start" });
     if (window.showmeTrack) window.showmeTrack(again ? "vendor_register_repeat" : "vendor_register", { method: "vendor_form" });
+    if (!again && window.showmeMetaLead) window.showmeMetaLead("Vendor Circle Application");
   }
 })();
 </script>
