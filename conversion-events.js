@@ -18,7 +18,7 @@
     : /^\/(?:blog|event-planning|event-decoration-planning|wedding-budget-calculator|wedding-planning-checklist|traditional-marriage-planning|how-|best-|power-backup|par-lights-vs|outdoor-event|detty-december|wedding-venues|.*(?:cost|ideas|calculator|guide|checklist))/.test(path) ? 'planning'
     : /^\/(?:event|wedding|church|stage|concert|birthday|corporate|party|funeral|naming|engagement|dance-floor|product-launch|worship|balloon|backdrop)-[a-z0-9-]+$/.test(path) ? 'events' : '';
   if (!surface) return;
-  const allowed = new Set(['booking_cta','quote_start','whatsapp_click','call_click','vendor_cta','vendor_join_start','vendor_group_click','vendor_contact','planning_tool_use','page_view',
+  const allowed = new Set(['booking_cta','quote_start','whatsapp_click','call_click','vendor_cta','vendor_join_start','vendor_contact','planning_tool_use','page_view',
     'src_search','src_social','src_whatsapp','src_direct','src_other',
     'utm_search','utm_social','utm_whatsapp','utm_email','utm_print','utm_other',
     'sim_view','sim_start','sim_share_whatsapp','sim_share_copy','sim_share_native','sim_print','sim_pdf','sim_booking_click']);
@@ -65,14 +65,12 @@
   document.addEventListener('click', (e) => {
     if (!e.isTrusted) return;
     const a = e.target.closest?.('a[href]'); if (!a) return;
-    if (a.id === 'v-group') return send('vendor_group_click');
     if (a.hasAttribute('data-own-wa')) {
       if (path === '/vendor-directory') send('vendor_contact');
       return; // Never instrument member quote/invoice details or contact targets.
     }
     let url;
     try { url = new URL(a.getAttribute('href'),location.origin); } catch (_) { return; }
-    if (a.hasAttribute('data-community-join') && url.protocol === 'https:' && url.hostname === 'chat.whatsapp.com') return send('vendor_group_click');
     if (url.protocol === 'tel:') return send('call_click');
     if (url.protocol === 'https:' && url.hostname === 'wa.me') return send('whatsapp_click');
     if (url.origin !== location.origin) return;

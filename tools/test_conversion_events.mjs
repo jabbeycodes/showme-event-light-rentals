@@ -19,16 +19,7 @@ const names=list=>Array.from(list,x=>x.body.event);const all=[];
 const h=loaded('/');h.click(h.link('/full-service-booking?package=secret'));h.click(h.link('https://wa.me/233999999999?text=private%20phone'));h.click(h.link('tel:233999999999'));h.click(h.link('/vendors#register'));h.input('form[data-wa-form]');h.input('form[data-wa-form]');h.click(h.link('https://wa.me/233999999999?text=untrusted'),false);h.fire('submit',{isTrusted:true,target:{matches:()=>true}});
 assert.deepEqual(h.requests.map(x=>x.body.event),['booking_cta','whatsapp_click','call_click','vendor_cta','quote_start','whatsapp_click']);
 const b=loaded('/full-service-booking');b.input('#bookForm');b.input('#bookForm');assert.deepEqual(b.requests.map(x=>x.body.event),['quote_start']);
-const v=loaded('/vendors');v.input('#vendorForm');v.click(v.link('https://chat.whatsapp.com/mock-secret',{id:'v-group'}));assert.deepEqual(v.requests.map(x=>x.body.event),['vendor_join_start','vendor_group_click']);
-// Public WhatsApp invitation clicks need no form submission and emit only the coarse event.
-for (const [path,surface] of [['/','home'],['/vendors','vendor'],['/vendor-resources','vendor']]) {
- const x=loaded(path), attrs={'data-community-join':true};
- x.click(x.link('https://chat.whatsapp.com/mock-secret',attrs));
- x.click(x.link('https://chat.whatsapp.com/mock-secret',attrs),false);
- x.click(x.link('https://chat.whatsapp.com/mock-secret'));
- x.click(x.link('https://chat.whatsapp.com.evil.test/mock-secret',attrs));
- assert.deepEqual(x.requests.map(r=>r.body),[{event:'vendor_group_click',surface}]);all.push(...x.requests);
-}
+const v=loaded('/vendors');v.input('#vendorForm');assert.deepEqual(v.requests.map(x=>x.body.event),['vendor_join_start']);
 const d=loaded('/vendor-directory');d.window.showmeTrack('vendor_contact',{phone:'private'});assert.equal(d.requests[0].body.event,'vendor_contact');
 const p=loaded('/wedding-budget-calculator-ghana');p.window.showmeTrack('wedding_budget_preset',{name:'private',value:900});p.window.showmeTrack('wedding_budget_preset');assert.equal(p.requests.length,1);
 for(const path of ['/pickup','/pickup-form','/pickup/t/secret','/pickup-admin','/pickup-admin/metrics','/privacy','/terms','/unknown-123']){const x=loaded(path);x.click(x.link('https://wa.me/233999999999'));x.input('#bookForm');assert.equal(x.requests.length,0,path);}
@@ -64,6 +55,6 @@ for(const r of all){assert.deepEqual(Object.keys(r.body).sort(),['event','surfac
 {const read=n=>fs.readFileSync(new URL('../'+n,import.meta.url),'utf8'),js=read('event-day-simulator.js');
  assert.equal((js.match(/showme:sim/g)||[]).length,1);const calls=[...js.matchAll(/(?<![\w.$"-])count\(([^)]*)\)/g)].map(m=>m[1]);
  assert(calls.length>=6&&calls.every(c=>c==='what'||/^"sim_[a-z_]+"$/.test(c)),calls.join());
- for(const f of fs.readdirSync(new URL('..',import.meta.url)).filter(f=>f.endsWith('.html'))){const v=read(f).match(/conversion-events\.js[^"]*/g);if(v)assert.deepEqual(v,['conversion-events.js?v='+(['index.html','vendors.html','vendor-resources.html'].includes(f)?'3':'2')],f);}
+ for(const f of fs.readdirSync(new URL('..',import.meta.url)).filter(f=>f.endsWith('.html'))){const v=read(f).match(/conversion-events\.js[^"]*/g);if(v)assert.deepEqual(v,['conversion-events.js?v='+(['index.html','vendors.html','vendor-resources.html'].includes(f)?'4':'2')],f);}
 }
 console.log('PASS: page views, broad sources, simulator events, event allowlist, one start per page, no form values/queries/IDs, protected routes, GPC/DNT, registered and public group links.');
