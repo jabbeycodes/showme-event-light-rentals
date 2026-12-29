@@ -1290,6 +1290,10 @@
   let state = decode(location.search), M = metrics(state), picked = "", editing = !shared, touched = false, past = [];
 
   let spoken = 0;
+  /* Tells the site counter which fixed thing happened, one plain word and never anything from the plan. It cannot stop an action. */
+  const count = (what) => { try { dispatchEvent(new CustomEvent("showme:sim", { detail: what })); } catch (e) {} };
+  let begun = false; const begin = () => { if (!begun) { begun = true; count("sim_start"); } };
+  for (const t of ["input", "change"]) root.addEventListener(t, (e) => { if (e.isTrusted) begin(); });
   const announce = (text, wait = 400) => { clearTimeout(spoken); spoken = setTimeout(() => { live.textContent = text; }, wait); };
   const chosen = () => state.elements.find((e) => e.id === picked);
 
@@ -1298,7 +1302,7 @@
   function commit(next, say, key = "") {
     if (next === state) return false;
     const now = Date.now(); if (!key || key !== lastKey || now - lastAt > 900) { past.push(state); if (past.length > 40) past.shift(); } lastKey = key; lastAt = now;
-    state = next; touched = true; paintAll(); if (say) announce(say); return true;
+    state = next; touched = true; begin(); paintAll(); if (say) announce(say); return true;
   }
   function undo() { if (!past.length) return; state = { ...past.pop(), mode: state.mode }; lastKey = ""; touched = true; paintAll(); announce("Undone.", 50); }
 
@@ -1347,16 +1351,14 @@
   function addKind(kind) { const n = add(state, kind); if (n === state) return announce("The plan is full.", 50); picked = n.elements[n.elements.length - 1].id; commit(n, KINDS[kind].label + " added."); }
 
   /* ---------- sections ---------- */
-  /* Sections share one name, so the browser itself closes the last one when you open the next. Open all takes the name
-     away. In the clean view there is nothing to fold. */
-  const steps = $$(".step"), narrow = matchMedia("(max-width: 1080px)"), START = "match"; let everything = false;
-  function group() { steps.forEach((d) => { if (everything || !editing || (d.id === "s-plan" && !narrow.matches)) d.removeAttribute("name"); else d.name = "step"; }); }
-  function paintSteps() { $("steps-all").textContent = everything ? "Close all" : "Open all"; $("steps-all").setAttribute("aria-expanded", everything); }
-  function openSteps(all) { everything = all; group(); steps.forEach((d) => (d.open = all || !editing || d.id === START || (d.id === "s-plan" && !narrow.matches))); paintSteps(); }
-  $("steps-all").addEventListener("click", () => openSteps(!everything));
-  narrow.addEventListener("change", () => { if (!everything) { const plan = $("s-plan"); if (!narrow.matches) { group(); plan.open = true; } else { if (steps.some((d) => d !== plan && d.open)) plan.open = false; group(); } } });
-  /* closing a long section above must not throw the one you just opened off the screen */
-  steps.forEach((d) => { const bar = d.querySelector("summary"); bar.addEventListener("click", () => { const y = bar.getBoundingClientRect().top; requestAnimationFrame(() => { const by = bar.getBoundingClientRect().top - y, box = d.closest(".controls"); if (abs(by) < 2) return; if (box && box.scrollHeight > box.clientHeight + 2) box.scrollBy({ top: by, behavior: "instant" }); else scrollBy({ top: by, behavior: "instant" }); }); }); });
+  /* Every section opens and closes on its own. The floor plan and the budget summary start open, and what you open or close
+     stays that way. The clean view has nothing to fold, so it opens them all and puts your own choice back afterwards. */
+  const steps = $$(".step"), START = ["s-plan", "match"]; let folds = null;
+  const allOpen = () => steps.every((d) => d.open);
+  function paintSteps() { const all = allOpen(); $("steps-all").textContent = all ? "Close all" : "Open all"; $("steps-all").setAttribute("aria-expanded", all); }
+  function foldSteps() { if (!editing) { folds = folds || steps.map((d) => d.open); steps.forEach((d) => (d.open = true)); } else if (folds) { steps.forEach((d, i) => (d.open = folds[i])); folds = null; } paintSteps(); }
+  $("steps-all").addEventListener("click", () => { const on = !allOpen(); steps.forEach((d) => (d.open = on)); paintSteps(); });
+  steps.forEach((d) => { d.open = START.includes(d.id); d.addEventListener("toggle", paintSteps); });
   function reveal(n) { for (let d = n && n.closest("details"); d; d = d.parentElement.closest("details")) d.open = true; }
   /* a link to a section opens it first, then the browser scrolls to it */
   document.addEventListener("click", (e) => { const a = e.target.closest && e.target.closest('a[href^="#"]'), n = a && a.hash.length > 1 && $(a.hash.slice(1)); if (n && root.contains(n)) reveal(n); });
@@ -1706,7 +1708,7 @@
   function showPlan(n, say) { lastIdea = null; if (n === state) changed(); else commit(n); if (say) announce(say, 50); }
   function fitNow() { bud().auto = true; showPlan(refitted(state), `${fitWords()} ${deviation(bud(), TOTAL).text}.`); announce(`${fitWords()} ${deviation(bud(), TOTAL).text}.`, 80); }
   let lastIdea = null, allIdeas = false;
-  function changed() { save(); paintBudget(); paintText(); paintLinks(); sayTotal(); }
+  function changed() { begin(); save(); paintBudget(); paintText(); paintLinks(); sayTotal(); }
   /* the generator is one thing in two places: the plan and the budget */
   function switchLine(id, on) { if (id === "generator") { commit(change(state, { power: on })); sayTotal(); } else editLine(id, { on }); }
 
@@ -1799,7 +1801,7 @@
   function paintMatch(B, T) {
     const D = deviation(B, T), R = fitReport(state, B), items = LINES.filter((l) => l.on).length;
     for (const id of ["g-gap", "b-left"]) { $(id).textContent = B.target ? D.text + "." : D.text; $(id).dataset.state = D.state; } $("bar-gap").textContent = B.target ? D.short : `${state.guests.toLocaleString("en-US")} people`; $("bar-budget").dataset.state = D.state;
-    $("sum-match").textContent = D.short; $("sum-match").dataset.state = D.state; $("sum-budget").textContent = `${cedi(T.total)}, ${items} items`; $("m-target").textContent = B.target ? cedi(B.target) : "Not set"; $("m-total").textContent = cedi(T.total); $("m-gap-box").hidden = !B.target; $("m-gap-label").textContent = D.state === "over" ? "Over target" : "Under target"; $("m-gap").textContent = cedi(abs(T.left)); $("m-gap-box").dataset.state = D.state;
+    $("sum-match").textContent = D.short; $("sum-match").dataset.state = D.state; $("sum-budget").textContent = `${cedi(T.total)}, ${items} items`; $("m-target").textContent = B.target ? cedi(B.target) : "Not set"; $("m-total").textContent = cedi(T.total); $("m-per").textContent = cedi(round(T.perGuest)); $("m-gap-box").hidden = !B.target; $("m-gap-label").textContent = D.state === "over" ? "Over target" : "Under target"; $("m-gap").textContent = cedi(abs(T.left)); $("m-gap-box").dataset.state = D.state;
     $("m-note").textContent = fitWords(); $("m-do").hidden = !B.target; $("m-full").hidden = !R.any; $("m-auto").checked = B.auto; $("m-what").hidden = !R.any; $("m-changes").replaceChildren(...[["Left out", R.off], ["Simpler version", R.simpler], ["Lighting", R.pkg ? [R.pkg + " package"] : []]].filter((q) => q[1].length).map(([a, b]) => el("div", {}, el("dt", { textContent: a }), el("dd", { textContent: b.join(", ") }))));
     const P = prioritySummary(state, B, LINES); $("b-pris").replaceChildren(...P.rows.map((q) => { const n = el("div", {}, el("dt", {}, el("span", { className: "pri", textContent: q.label })), el("dd", { textContent: cedi(q.total) })); n.querySelector(".pri").dataset.pri = q.id; return n; }));
     const all = ideas(state, B, LINES, T), show = allIdeas ? all : all.slice(0, 4), over = D.state === "over"; $("m-ideas").hidden = !B.target;
@@ -1832,11 +1834,9 @@
   $("b-reset").addEventListener("click", () => { const B = bud(), [n] = fitPlan(state, { ...B, target: 0 }); backup = { preset: state.type, budget: B }; store.plans[state.type] = resetEstimates(B); listKey = ""; showPlan(n); announce("Prices and quantities are back to the starting estimates. Your own items, notes and payments stay. You can put your numbers back.", 50); $("b-undo").focus(); });
   $("b-undo").addEventListener("click", () => { if (!backup) return; store.plans[backup.preset] = backup.budget; backup = null; listKey = ""; changed(); announce("Your numbers are back.", 50); $("b-reset").focus(); });
   $("b-open").addEventListener("click", () => { const all = $$(".b-group"), on = all.some((d) => !d.open); all.forEach((d) => (d.open = on)); });
-  /* amounts go into a message only here, when somebody asks for it */
-  $("b-wa").addEventListener("click", (e) => { e.currentTarget.href = "https://wa.me/?text=" + encodeURIComponent(budgetText(state, bud(), eventName(state, det()))); setTimeout(() => { $("b-wa").href = "https://wa.me/"; }, 1000); });
-  $("b-copy").addEventListener("click", async () => said("b-say", await copy(budgetText(state, bud(), eventName(state, det()))) ? "Budget copied." : "Copying is blocked here. Use WhatsApp or download it instead."));
+  $("b-copy").addEventListener("click", () => copyTo(budgetText(state, bud(), eventName(state, det())), "b-say", "b-text", "Budget copied.", "sim_share_copy"));
   $("b-csv").addEventListener("click", () => { const a = el("a", { href: URL.createObjectURL(new Blob(["\ufeff" + budgetCsv(state, bud())], { type: "text/csv;charset=utf-8" })), download: `${state.type}-budget.csv` }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); said("b-say", "Spreadsheet downloaded."); });
-  $("b-print").addEventListener("click", async () => { await sheet(); printSheet(); });
+  $("b-print").addEventListener("click", () => { sheet(); printSheet("b-say"); });
 
   function paintStyles() { $("b-styles").replaceChildren(...styleCosts(state, bud()).map((c) => { const on = c.id === state.seating, b = el("button", { type: "button" }, el("b", { textContent: c.label }), el("span", { textContent: `${cedi(c.seats)} for seats, tables and centrepieces` }), el("span", { textContent: on ? "Your choice now" : c.change ? `Total goes ${c.change > 0 ? "up" : "down"} ${cedi(abs(c.change))}` : "Same total" }), el("small", { textContent: c.fits ? "Fits your space" : "Needs a bigger space" })); b.setAttribute("aria-pressed", on); b.dataset.style = c.id; return b; })); }
   $("b-styles-box").addEventListener("toggle", () => { if ($("b-styles-box").open) paintStyles(); });
@@ -1891,8 +1891,8 @@
     const D = det(), back = cleared && cleared.preset === state.type ? cleared.d : null; if (!back) cleared = { preset: state.type, d: { ...D } }; else cleared = null;
     for (const k in D) delete D[k]; Object.assign(D, back || {}); keepDetails(); announce(back ? "Your details are back." : "Details cleared. You can put them back.", 50);
   });
-  $("map-present").addEventListener("click", async () => { await sheet(); $("present").showModal(); $("present").scrollTop = 0; });
-  $("map-print").addEventListener("click", async () => { await sheet(); printSheet(); });
+  $("map-present").addEventListener("click", () => { sheet(); showPreview(); });
+  $("map-print").addEventListener("click", () => { sheet(); printSheet("map-say"); });
 
   /* ---------- share ---------- */
   /* Every shared link opens in client mode. view=1 opens it as a clean presentation. */
@@ -1901,23 +1901,53 @@
   /* who, when and where, for the top of a message */
   function headline() { const m = masterMap(state, det()), when = [m.date, m.place].filter(Boolean).join(", "); return (m.named ? m.title + "\n" : "") + (when ? when + "\n" : ""); }
   function shareText() { const s = summary(state, M), p = packageFor(state, bud()); return `${headline()}${planLine(s)}\nSeating: ${s.seats}.\nDecor: ${s.decor}.\nLighting: ShowMe ${p.name} package, ${cedi(p.price)}.`; }
+  /* Every WhatsApp link is ready before it is tapped. The budget message sits only in this page until somebody sends it. */
   function paintLinks() {
+    stale(); $("b-wa").href = "https://wa.me/?text=" + encodeURIComponent(budgetText(state, bud(), eventName(state, det())));
     const text = shareText() + "\nSee the plan: " + shareUrl(); $("share-wa").href = "https://wa.me/?text=" + encodeURIComponent(text);
     $("ask-wa").href = "https://wa.me/233542087876?text=" + encodeURIComponent("Hello ShowMe Event Light Rentals, I made this plan and I want to check my date.\n" + text); paintQuote();
   }
-  async function copy(text) {
-    try { await navigator.clipboard.writeText(text); return true; } catch (e) { const t = el("textarea", { value: text }); t.style.cssText = "position:fixed;opacity:0"; document.body.append(t); t.select(); let ok = false; try { ok = document.execCommand("copy"); } catch (_) {} t.remove(); return ok; }
+  /* a note beside the button that was tapped, moved clear of the bottom bar if it would be hidden there */
+  const said = (id, text) => { const n = $(id); n.textContent = text; if (text) n.scrollIntoView({ block: "nearest", behavior: "instant" }); };
+  function showText(text, box) { const f = $(box); f.hidden = false; f.value = text; f.focus({ preventScroll: true }); f.select(); f.setSelectionRange(0, text.length); }
+  /* The clipboard first, then the older copy command, then the text itself, selected and in plain sight */
+  async function copyTo(text, say, box, done, what) {
+    const from = document.activeElement; $(box).hidden = true; said(say, "Copying.");
+    try { await Promise.race([navigator.clipboard.writeText(text), new Promise((_, no) => setTimeout(no, 1200))]); if (what) count(what); return said(say, done); } catch (e) {}
+    showText(text, box); let ok = false; try { ok = document.execCommand("copy"); } catch (e) {}
+    if (!ok) { said(say, "Copying is blocked in this browser. The text is selected below. Press and hold it, then choose Copy."); $(box).scrollIntoView({ block: "nearest", behavior: "instant" }); return; }
+    $(box).hidden = true; if (from && from.focus) from.focus({ preventScroll: true }); if (what) count(what); said(say, done);
   }
-  const said = (id, text) => { $(id).textContent = text; };
-  $("share-copy").addEventListener("click", async (e) => { const url = shareUrl(), b = e.currentTarget; if (await copy(url)) { said("share-say", "Link copied. It opens this exact plan."); b.focus(); } else { $("share-link").hidden = false; $("share-link").value = url; $("share-link").select(); said("share-say", "Copy the link below."); } });
-  if (navigator.share) { $("share-native").hidden = false; $("share-native").addEventListener("click", async () => { try { await navigator.share({ title: "Our event plan", text: shareText(), url: shareUrl() }); } catch (e) { if (!e || e.name !== "AbortError") said("share-say", "Sharing did not open. Use Copy link instead."); } }); }
+  $("share-copy").addEventListener("click", () => copyTo(shareUrl(), "share-say", "share-link", "Link copied. It opens this exact plan.", "sim_share_copy"));
+  /* a member's own quote is never counted */
+  for (const [id, say, or, what] of [["share-wa", "share-say", "Copy link", "sim_share_whatsapp"], ["ask-wa", "share-say", "Copy link", "whatsapp_click"], ["b-wa", "b-say", "Copy as text, under More budget actions", "sim_share_whatsapp"], ["q-wa", "q-say", "Copy quote"]]) $(id).addEventListener("click", () => { said(say, `Opening WhatsApp with your message. If it does not open, use ${or}.`); if (what) count(what); });
+  if (navigator.share) {
+    $("share-native").hidden = false;
+    $("share-native").addEventListener("click", async () => {
+      said("share-say", "Opening the share menu.");
+      try { await navigator.share({ title: "Our event plan", text: shareText(), url: shareUrl() }); count("sim_share_native"); said("share-say", "Sent to the app you picked."); }
+      catch (e) { if (e && e.name === "AbortError") return said("share-say", "Share menu closed. You can also copy the link or use WhatsApp."); showText(shareUrl(), "share-link"); said("share-say", "The share menu is blocked here. Use Copy link or WhatsApp, or press and hold the link below to copy it."); }
+    });
+  }
 
   /* ---------- the sheet: full screen for a client, and on paper ---------- */
-  async function sheet(q) {
-    const s = summary(state, M), p = packageFor(state, bud()), [x, y, w, h] = planBox(state), map = document.createElementNS("http://www.w3.org/2000/svg", "svg"), pic = el("img", { alt: "360 view of the plan" });
+  /* Printing must start inside the tap itself. Phones may ignore it once the tap is over, so nothing here waits: the 360
+     picture is made shortly after each change, and again as a finger lands on a print button, before the tap counts. */
+  let quoted = false, shot = null, shotOf = null, sheetTimer = 0, printing = false;
+  const wide = () => cam.dist > max(state.w, state.l) * 0.8;
+  function shoot() {
+    if (shot && shotOf === state && wide()) return;
+    /* paper gets the whole room from the usual angle in its finished light, whatever way the view is turned right now */
+    const was = picked, held = { ...cam }, lit = mood, on = power; picked = ""; mood = null; power = 1; memo.clear(); if (wide()) Object.assign(cam, camera("aerial")); paint3d();
+    const copy = el("canvas", { width: canvas.width, height: canvas.height }), img = el("img", { alt: "360 view of the plan" }), pen = copy.getContext("2d"); if (pen) pen.drawImage(canvas, 0, 0); copy.setAttribute("role", "img"); copy.setAttribute("aria-label", "360 view of the plan"); try { img.src = copy.toDataURL("image/jpeg", 0.88); } catch (e) {}
+    Object.assign(cam, held); picked = was; mood = lit; power = on; memo.clear(); paint3d(); draw(); shot = { img, copy }; shotOf = wide() ? state : null;
+  }
+  /* After any change the sheet is made again, so the browser's own Print gives the same master map as the buttons */
+  function stale() { printing = false; clearTimeout(sheetTimer); sheetTimer = setTimeout(() => { if (grab || pinch || drag) return stale(); if (!$("present").open && !printing) sheet(); }, 800); }
+  function sheet(q) {
+    quoted = !!q; clearTimeout(sheetTimer); shoot(); const pic = shot.img.complete && shot.img.naturalWidth ? shot.img : shot.copy;
+    const s = summary(state, M), p = packageFor(state, bud()), [x, y, w, h] = planBox(state), map = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     map.setAttribute("viewBox", `${x} ${y} ${w} ${h}`); map.setAttribute("role", "img"); map.setAttribute("aria-label", "Floor plan"); map.innerHTML = planSvg(state, { paper: true });
-    /* paper gets the whole room from the usual angle, whatever way the view is turned right now */
-    const was = picked, held = { ...cam }; picked = ""; if (cam.dist > max(state.w, state.l) * 0.8) Object.assign(cam, camera("aerial")); paint3d(); try { pic.src = canvas.toDataURL("image/jpeg", 0.88); } catch (e) {} Object.assign(cam, held); picked = was; draw(); try { await pic.decode(); } catch (e) {}
     const cover = masterMap(state, det()), facts = [["Venue type", s.venue], ["Cover", s.cover], ["Seating", s.seats], ["Seats provided", M.provided.toLocaleString("en-US")], ["Focal area", s.focal], ["Decor", s.decor], ["Exits", `${M.exits} on the plan, ${M.exitsNeeded} needed as a guide`], ["Step-free way in", state.stepfree ? "Yes" : "Not yet"], ["Backup power", state.power ? "Generator planned" : "Not planned"], ...(state.loadin === "unknown" ? [] : [["Load-in access", LOADIN[state.loadin]]])];
     const table = (caption, rows) => el("table", {}, el("caption", { textContent: caption }), el("tbody", {}, ...rows.map(([a, b]) => el("tr", {}, el("th", { scope: "row", textContent: a }), el("td", { textContent: b })))));
     const pairs = (className, rows) => el("dl", { className }, ...rows.map(([a, b]) => el("div", {}, el("dt", { textContent: a }), el("dd", { textContent: b }))));
@@ -1932,6 +1962,7 @@
         checks("Vendors", vendorList(state), "Booked", "Still to book"), checks("Setup checklist", setupRows(state), "Done", "To do")),
       q && q.rows.length ? table("Quote", [...q.rows.map((r) => [`${r.name || "Item"}${r.qty !== 1 ? ` x ${r.qty}` : ""}`, cedi(r.qty * r.price)]), ["Total", cedi(q.total)], ...(q.pct ? [[`Deposit (${q.pct}%)`, cedi(q.deposit)]] : [])]) : table("Suggested lighting package", [[`${p.name}, ${p.family}`, cedi(p.price) + " per event day"], ["Includes", gearList(p.kit).join(", ")]]), ...(!q && editing ? budgetSheet() : []),
       el("p", { className: "present-fine", textContent: "A planning guide. Measure the venue and confirm numbers, power and exits before you pay for anything." }));
+    document.body.dataset.print = "present";
   }
   const totalRow = (r) => el("div", { className: r.cls || "" }, el("dt", { textContent: r.label }), el("dd", { textContent: r.value }));
   const quoteBlock = (q) => el("section", { className: "present-total" }, el("h3", { textContent: "Quote summary" }), el("dl", {}, totalRow({ label: "Quote total", value: cedi(q.total), cls: "is-total" }), ...(q.pct ? [totalRow({ label: `Deposit (${q.pct}%)`, value: cedi(q.deposit) }), totalRow({ label: "Balance after deposit", value: cedi(round((q.total - q.deposit) * 100) / 100) })] : [])));
@@ -1944,13 +1975,37 @@
     const B = bud(), T = budgetTotals(state, B), left = prioritySummary(state, B).out, cell = (t, tag = "td") => el(tag, { textContent: t }), body = (...rows) => el("tbody", {}, ...rows), head = el("tr", {}, ...["Item", "Priority", "Quantity", "Price each", "Total"].map((t) => el("th", { scope: "col", textContent: t })));
     return [el("table", { className: "present-budget" }, el("caption", { textContent: "Budget" }), el("thead", {}, head), ...T.groups.map((g) => body(el("tr", { className: "is-group" }, el("th", { scope: "rowgroup", colSpan: 4, textContent: g.name }), cell(cedi(g.total))), ...LINES.filter((l) => l.group === g.id && l.on).map((l) => el("tr", {}, el("th", { scope: "row" }, (l.name || "Item") + (l.listed || l.own || l.edited.unit ? "" : " (estimate)"), ...(l.note ? [el("small", { textContent: l.note })] : [])), cell(PRI[l.pri]), cell(l.qty.toLocaleString("en-US")), cell(cedi(l.unit)), cell(cedi(l.total))))))), ...(left.length ? [el("p", { className: "present-left" }, el("b", { textContent: "Left out of this plan: " }), list(left) + ".")] : []), totalsBlock("Total budget"), el("p", { className: "present-fine", textContent: "Lines marked estimate are round starting figures, not quotes. The ShowMe lighting line is the listed package price." })];
   }
-  /* An open dialog prints as one tall box that phones can cut short, so it closes for the print and opens again after.
+  /* The preview is an ordinary layer, not a modal one. A modal prints as one tall box that phones cut short, and closing it for
+     the print means changing the page while a phone is still making the pages. The rest of the page is switched off instead. */
+  let before = null, watcher = null;
+  function showPreview() {
+    const d = $("present"); if (d.open) return; before = document.activeElement; for (const n of document.body.children) if (n !== d) n.inert = true;
+    $("present-help").hidden = $("present-link").hidden = true; said("present-say", ""); d.show(); d.scrollTop = 0; if (window.CloseWatcher) { watcher = new CloseWatcher(); watcher.onclose = hidePreview; }
+  }
+  function hidePreview() { const d = $("present"); if (!d.open) return; d.close(); for (const n of document.body.children) n.inert = false; if (watcher) { watcher.onclose = null; watcher.destroy(); watcher = null; } if (before && before.focus) before.focus({ preventScroll: true }); stale(); }
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && !watcher && $("present").open) { e.preventDefault(); hidePreview(); } });
+
+  /* Nothing on the page changes for a print or after it, because a phone can say it is done before it has made the pages.
      The page title becomes the name of the saved PDF. */
-  let reopen = false; const pageTitle = document.title;
-  const printSheet = () => { const d = $("present"), cover = masterMap(state, det()); reopen = d.open; if (d.open) d.close(); document.title = `${cover.title}${cover.named ? ", " + cover.label.toLowerCase() : ""} master map`; document.body.dataset.print = "present"; print(); };
-  addEventListener("afterprint", () => { delete document.body.dataset.print; document.title = pageTitle; if (reopen) { reopen = false; $("present").showModal(); } });
-  $("print").addEventListener("click", async () => { await sheet(); printSheet(); });
-  $("present-close").addEventListener("click", () => $("present").close()); $("present-print").addEventListener("click", printSheet);
+  let opened = false, turn = 0; const pageTitle = document.title;
+  const titled = () => { const cover = masterMap(state, det()); document.title = `${cover.title}${cover.named ? ", " + cover.label.toLowerCase() : ""} master map`; };
+  const printSheet = (say) => {
+    const mine = ++turn; printing = true; opened = false; titled(); said(say, "Opening the print window. Choose Save as PDF there. On iPhone, tap the share icon, then Save to Files.");
+    if (!quoted) count("sim_pdf");
+    try { print(); } catch (e) {}
+    /* some browsers inside other apps ignore print without a word */
+    setTimeout(() => { if (mine !== turn || opened) return; document.title = pageTitle; showPreview(); $("present-help").hidden = false; said(say, "If the print window did not open, follow the steps in the preview."); said("present-say", "Here is the whole document. The box below shows other ways to print it."); }, 2000);
+  };
+  /* printed from the browser menu: the sheet is brought up to date first */
+  let countedAt = -1e9;
+  addEventListener("beforeprint", () => { if (!quoted && performance.now() - countedAt > 3000) { countedAt = performance.now(); count("sim_print"); } opened = true; if (!printing && !$("present").open) sheet(); titled(); });
+  matchMedia("print").addEventListener("change", (e) => { if (e.matches) opened = true; });
+  addEventListener("afterprint", () => { document.title = pageTitle; });
+  document.addEventListener("pointerdown", (e) => { printing = false; if (e.target.closest && e.target.closest("[data-pdf]") && !$("present").open) shoot(); }, true);
+  document.addEventListener("keydown", () => { printing = false; }, true);
+  $("print").addEventListener("click", () => { sheet(); printSheet("share-say"); });
+  $("present-close").addEventListener("click", hidePreview); $("present-print").addEventListener("click", () => printSheet("present-say"));
+  $("present-copy").addEventListener("click", () => copyTo(shareUrl(), "present-say", "present-link", "Link copied. Paste it into Safari or Chrome.", "sim_share_copy"));
 
   /* ---------- modes and the vendor panel ---------- */
   /* The vendor panel is a member benefit, not a secret. Its code is in this public file, so nothing private may ever go in it.
@@ -1990,7 +2045,7 @@
     $("vendor-locked").hidden = !vendor || open; $("vendor-ready").hidden = $("vendor-open").hidden = !(vendor && open); $("bar-budget").hidden = !editing; $("bar-package").hidden = editing;
   }
   $$("[data-mode-to]").forEach((b) => b.addEventListener("click", () => { const mode = b.dataset.modeTo; if (state.mode === mode) return; state = { ...state, mode }; paintMode(); if (mode === "vendor") { setEditing(true); checkAccess(); } announce(mode === "vendor" ? "Vendor mode." : "Client mode.", 100); }));
-  function setEditing(on) { editing = on; if (!on) picked = ""; openSteps(false); paintMode(); drawPlan(); paintPicked(); draw(); }
+  function setEditing(on) { editing = on; if (!on) picked = ""; foldSteps(); stale(); paintMode(); drawPlan(); paintPicked(); draw(); }
   $("edit").addEventListener("click", () => { setEditing(!editing); announce(editing ? "Editing is on." : "Clean view. Editing tools are hidden.", 50); });
 
   /* Quote lines stay in this page. They never go into the link, the address bar or any request. */
@@ -2021,12 +2076,12 @@
     for (const l of use) addLine({ name: l.name || "Item", qty: l.qty, price: l.listed ? l.unit : add(l.unit) }); if (TOTAL.service) addLine({ name: "Service charge", qty: 1, price: add(TOTAL.service) }); paintQuote(); said("q-fill-say", `${lines.childElementCount} lines added${m ? `, with ${m}% worked into each price except the ShowMe package` : ""}. Contingency is left out.`);
   });
   const allowed = () => state.mode === "vendor" && access === "open";
-  $("q-copy").addEventListener("click", async () => { if (allowed()) said("q-say", await copy(quoteText()) ? "Quote copied with the plan link." : "Copying is blocked here. Use WhatsApp instead."); });
-  $("q-present").addEventListener("click", async () => { if (allowed()) { await sheet(quote()); $("present").showModal(); } });
-  $("q-print").addEventListener("click", async () => { if (allowed()) { await sheet(quote()); printSheet(); } });
+  $("q-copy").addEventListener("click", () => { if (allowed()) copyTo(quoteText(), "q-say", "q-text", "Quote copied with the plan link."); });
+  $("q-present").addEventListener("click", () => { if (allowed()) { sheet(quote()); showPreview(); } });
+  $("q-print").addEventListener("click", () => { if (allowed()) { sheet(quote()); printSheet("q-say"); } });
 
   /* ---------- start ---------- */
   /* The single redraw. State goes in once, both views come out. */
   function paintAll() { M = metrics(state); fillForm(); paintBudget(); paintText(); paintDetails(); drawPlan(); paintPicked(); refit(); refresh(); paintMode(); paintLinks(); syncUrl(); }
-  autoLine = addLine({ name: "", price: 0 }); openSteps(false); view("aerial"); paintAll(); if (location.hash.length > 1 && !location.hash.includes("=")) { const n = $(location.hash.slice(1)); if (n && root.contains(n) && n.closest("details")) { reveal(n); n.scrollIntoView(); } } paintPlay(); paintSaved(); $("b-own-qty").value = 1;
+  autoLine = addLine({ name: "", price: 0 }); foldSteps(); view("aerial"); paintAll(); if (location.hash.length > 1 && !location.hash.includes("=")) { const n = $(location.hash.slice(1)); if (n && root.contains(n) && n.closest("details")) { reveal(n); n.scrollIntoView(); } } paintPlay(); paintSaved(); $("b-own-qty").value = 1; count("sim_view");
 })();

@@ -173,7 +173,7 @@ for(const p of presets)for(const[w,l]of[[6,6],[60,80],[12,40]]){const s=S.change
  same(rows.filter(r=>r.cls==='is-total').map(r=>r.label),['Total overall cost']);
  for(const[target,label]of[[T.total+500,'Under target by'],[T.total-500,'Over target by']]){const rows=S.budgetSummary(w,{...B,target}).slice(-2);same([rows[0].label,rows[0].value,rows[1].label],['Target budget',S.cedi(target),label]);assert(/^GH₵500 \((under 1|1)%\)$/.test(rows[1].value),rows[1].value)};
  assert(S.budgetSummary(w,{...B,svc:0}).some(r=>r.label==='Service charge (0%)'&&r.value===S.cedi(0)));
- const js=read('event-day-simulator.js'),css=read('event-day-simulator.css'),build=js.slice(js.indexOf('async function sheet(q)'),js.indexOf('const printSheet')),print=css.slice(css.indexOf('@media print'));
+ const js=read('event-day-simulator.js'),css=read('event-day-simulator.css'),build=js.slice(js.indexOf('function sheet(q)'),js.indexOf('const printSheet')),print=css.slice(css.indexOf('@media print'));
  const top=build.indexOf('...(!q && editing ? [totalsBlock("Budget summary")] : [])');assert(top>build.indexOf('className: "lead"')&&top<build.indexOf('className: "present-views"'),'summary sits between the lead and the floor plan');
  assert(build.includes('...(!q && editing ? budgetSheet() : [])'),'no budget on a quote or a shared view');assert.equal(build.split('totalsBlock("').length-1,2,'summary at the top and at the end only');
  assert(build.indexOf('totalsBlock("Total budget")')>build.indexOf('className: "present-budget"'),'and again after the lines');
@@ -210,7 +210,7 @@ for(const p of presets)for(const[w,l]of[[6,6],[60,80],[12,40]]){const s=S.change
  same(S.swatches(S.create('funeral')).map(c=>c.name),['Black','Off white','Red']);
  /* names never reach the query, which servers log */
  assert(!S.encode({...S.create('wedding'),...all,...names.wedding}).includes('Ama'));
- const js=read('event-day-simulator.js'),build=js.slice(js.indexOf('async function sheet(q)'),js.indexOf('const printSheet')),page=read('event-day-simulator.html'),print=read('event-day-simulator.css').split('@media print')[1],at=x=>{const i=build.indexOf(x);assert(i>0,x);return i};
+ const js=read('event-day-simulator.js'),build=js.slice(js.indexOf('function sheet(q)'),js.indexOf('const printSheet')),page=read('event-day-simulator.html'),print=read('event-day-simulator.css').split('@media print')[1],at=x=>{const i=build.indexOf(x);assert(i>0,x);return i};
  const order=['textContent: cover.title','[cover.date, cover.place]','cover.facts.filter','totalsBlock("Budget summary")','pairs("present-notes", cover.notes)','className: "present-views"','table("Layout details"','cover.moments','checks("Vendors"','checks("Setup checklist"','budgetSheet()'].map(at);same(order,[...order].sort((a,b)=>a-b),'cover first, then details, then budget');
  assert.equal((build.match(/innerHTML/g)||[]).length,1,'only the floor plan is markup');assert(/\.present-more \{[^}]*break-before: page/.test(print));
  assert(js.includes('"&view=1" + (encodeDetails(state, det())'));for(const k of Object.keys(all))assert(page.includes(`data-detail="${k}"`),k+' has a field');assert(/id="master"[^>]*data-clarity-mask="True"/.test(page)&&/id="map-head" data-clarity-mask="True"/.test(page));
@@ -298,10 +298,10 @@ for(const p of presets)for(const[w,l]of[[6,6],[60,80],[12,40]]){const s=S.change
  const order=['id="f-target"','id="f-type"','id="f-guests"','id="g-total"','id="sim-canvas"','id="match"','id="budget"'].map(x=>{const i=page.indexOf(x);assert(i>0,x);return i});same(order,[...order].sort((a,b)=>a-b),'set up order');
  assert.equal((page.match(/data-guests min="10" max="5000"/g)||[]).length,3,'guests editable in three places');assert(!/data-guest-set|data-preset=|role="tab"/.test(page),'chips and tabs became one row and dropdowns');
  for(const id of ['f-type','f-moment','f-cam','f-venue','f-canopy','f-seating','add-kind'])assert(new RegExp(`<select id="${id}"`).test(page),id+' is a dropdown');
- /* one accordion: every step has a plain name and a summary, one is open, and headings stay outside the summary */
- const steps=[...page.matchAll(/<details class="step[^"]*" id="([^"]+)" name="step"([^>]*)><summary><span class="step-name">([^<]+)<\/span><span class="step-sum" id="([^"]+)"><\/span><\/summary>/g)];
+ /* every step has a plain name and a live summary, opens on its own, and keeps its heading outside the summary */
+ const steps=[...page.matchAll(/<details class="step[^"]*" id="([^"]+)"([^>]*)><summary><span class="step-name">([^<]+)<\/span><span class="step-sum" id="([^"]+)"><\/span><\/summary>/g)];
  same(steps.map(m=>m[1]),['s-plan','match','s-space','s-seating','s-decor','s-items','s-checks','budget','master','package','share']);assert.equal((page.match(/class="step[ "]/g)||[]).length,steps.length,'every step has the same markup');
- same(steps.filter(m=>/\bopen\b/.test(m[2])).map(m=>m[1]),['match'],'only the active step is open');for(const m of steps){assert(m[3].length>8&&m[4].startsWith('sum-'),m[1]);assert(page.includes(`>${m[3]}</h2><details class="step`),m[1]+' heading')}
+ same(steps.filter(m=>/\bopen\b/.test(m[2])).map(m=>m[1]),['s-plan','match'],'floor plan and budget summary start open, details start closed');assert(!/<details[^>]*\sname=/.test(page)&&js.includes('START = ["s-plan", "match"]'),'sections never close each other');for(const m of steps){assert(m[3].length>8&&m[4].startsWith('sum-'),m[1]);assert(page.includes(`>${m[3]}</h2><details class="step`),m[1]+' heading')}
  assert(!/<summary>(?:(?!<\/summary>)[\s\S])*<h[1-6]/.test(main),'no heading inside a summary');
  for(const id of ['guests','match','budget','master'])assert(new RegExp(`id="${id}"[^>]*data-clarity-mask="True"`).test(page),id+' is masked');
  assert(!/pink/i.test(sheet+main)&&/id="b-wa"[^>]*href="https:\/\/wa\.me\/"/.test(page),'budget message is empty until it is asked for');
@@ -312,4 +312,24 @@ for(const p of presets)for(const[w,l]of[[6,6],[60,80],[12,40]]){const s=S.change
  assert(read('sitemap.xml').includes('/event-day-simulator<'));assert(read('llms.txt').includes('/event-day-simulator'));
  for(const f of ['index.html','vendors.html','vendor-resources.html'])assert(read(f).includes('href="/event-day-simulator"'),f);
 }
-console.log('PASS: package parity, preset scenes, seating maths and layouts, venues, canopies, decor and own colours, risks, element controls, one scene in two views, guest number, budget maths and privacy, target fit, suggestions and priorities, 23 event types, event master map, 360 motion, link round trip and bad input, page contract.');
+// Link preview: its own picture, right size, same words everywhere.
+{
+ const page=read('event-day-simulator.html'),meta=k=>page.match(new RegExp(`<meta (?:property|name)="${k}" content="([^"]*)">`))?.[1],img='https://rentals.showmeworld.app/assets/og-event-simulator.jpg?v=1';
+ assert(meta('og:image')===img&&meta('twitter:image')===img&&meta('twitter:card')==='summary_large_image');for(const k of ['title','description','image:alt'])assert(meta('og:'+k)&&meta('og:'+k)===meta('twitter:'+k)&&!/\u2014/.test(meta('og:'+k)),k);
+ const b=fs.readFileSync(new URL('../assets/og-event-simulator.jpg',import.meta.url));let i=2;while(!(b[i+1]>=0xC0&&b[i+1]<=0xC2))i+=2+b.readUInt16BE(i+2);assert.deepEqual([b.readUInt16BE(i+7),b.readUInt16BE(i+5)],[1200,630]);assert(b.length<300000,'small enough for WhatsApp');
+}
+// Print and share: print starts inside the tap, a print never changes the page, and every button answers.
+{
+ const page=read('event-day-simulator.html'),js=read('event-day-simulator.js'),css=read('event-day-simulator.css'),between=(a,b)=>{const i=js.indexOf(a),j=js.indexOf(b,i);assert(i>0&&j>i,a);return js.slice(i,j)};
+ for(const[id,say]of[['b-print','b-say'],['map-print','map-say'],['print','share-say'],['q-print','q-say'],['present-print','present-say']]){
+  const h=js.match(new RegExp(`\\$\\("${id}"\\)\\.addEventListener\\("click", (.*?)\\);\\n`))?.[1];assert(h&&h.includes(`printSheet("${say}")`),id+' prints and answers beside itself');assert(!/async|await|then\(|setTimeout/.test(h),id+' never waits before print');
+  assert(new RegExp(`id="${id}" data-pdf`).test(page)&&new RegExp(`id="${say}" role="status"`).test(page),id);}
+ assert(!/\bawait\b|\basync\b/.test(between('function shoot()','let before = null')),'the sheet is built without waiting');
+ const go=between('const printSheet','addEventListener("beforeprint"');assert(go.indexOf('print();')>0&&!/await|requestAnimationFrame/.test(go.slice(0,go.indexOf('print();')))&&go.indexOf('print();')<go.indexOf('setTimeout'),'print comes first, the check comes later');
+ assert(!js.includes('delete document.body.dataset.print')&&!js.includes('showModal'),'nothing on the page changes for a print');assert(/@media screen \{ html:has\(\.present\[open\]\)/.test(css),'the scroll lock never reaches paper');
+ assert(!/\$\("[a-z-]*wa"\)\.addEventListener\("click"|currentTarget\.href/.test(js),'no WhatsApp address is changed during a tap');
+ for(const id of ['b-wa','share-wa','ask-wa','q-wa'])assert(js.includes(`$("${id}").href = "https://wa.me/`)&&new RegExp(`id="${id}" data-own-wa`).test(page),id);
+ for(const id of ['share-link','b-text','q-text','present-link'])assert(new RegExp(`<textarea class="share-link" id="${id}" rows="\\d" readonly aria-label="[^"]+" hidden>`).test(page),id+' is a readable fallback');
+ assert(!/opacity:0/.test(js),'no invisible copy box');assert(/event-day-simulator\.css\?v=9/.test(page)&&/event-day-simulator\.js\?v=6/.test(page),'new asset versions');
+}
+console.log('PASS: package parity, preset scenes, seating maths and layouts, venues, canopies, decor and own colours, risks, element controls, one scene in two views, guest number, budget maths and privacy, target fit, suggestions and priorities, 23 event types, event master map, 360 motion, link round trip and bad input, page contract, print and share.');

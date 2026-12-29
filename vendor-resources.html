@@ -29,10 +29,10 @@
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="preload" href="assets/fonts/anton-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=52">
-<link rel="stylesheet" href="circle.css?v=1">
+<link rel="stylesheet" href="style.css?v=53">
+<link rel="stylesheet" href="circle.css?v=2">
 <script>document.documentElement.classList.add("js");if(navigator.connection&&navigator.connection.saveData)document.documentElement.classList.add("calm")</script>
-<script src="/conversion-events.js?v=1" defer></script><script src="app.js?v=39" defer></script>
+<script src="/conversion-events.js?v=2" defer></script><script src="app.js?v=39" defer></script>
 <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"/assets/*"}}]},"eagerness":"moderate"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":["LocalBusiness","ProfessionalService"],"@id":"https://rentals.showmeworld.app/#business","name":"ShowMe Event Light Rentals","url":"https://rentals.showmeworld.app/","telephone":"+233246004964","image":"https://rentals.showmeworld.app/assets/og-card.jpg","logo":"https://rentals.showmeworld.app/assets/logo-dark-512.png","description":"Stage lighting and event light rental in Accra, Ghana, with delivery, professional setup and an onsite technician for weddings, parties, concerts, church programs and corporate events.","address":{"@type":"PostalAddress","addressLocality":"La","addressRegion":"Greater Accra","addressCountry":"GH"},"currenciesAccepted":"GHS","areaServed":[{"@type":"Place","name":"Accra"},{"@type":"Place","name":"La"},{"@type":"Place","name":"Labadi"},{"@type":"Place","name":"Osu"},{"@type":"Place","name":"East Legon"},{"@type":"Place","name":"Cantonments"},{"@type":"Place","name":"Airport Residential Area"},{"@type":"Place","name":"Spintex"},{"@type":"Place","name":"Tema"},{"@type":"Place","name":"Adenta"},{"@type":"Place","name":"Madina"},{"@type":"Place","name":"Dansoman"},{"@type":"Place","name":"Kasoa"}],"contactPoint":[{"@type":"ContactPoint","telephone":"+233246004964","contactType":"bookings","areaServed":"GH","availableLanguage":"English"},{"@type":"ContactPoint","telephone":"+233542087876","contactType":"WhatsApp bookings","areaServed":"GH","availableLanguage":"English"}],"priceRange":"GH₵50 to GH₵8,000","sameAs":["https://www.instagram.com/showmerentals/","https://www.facebook.com/profile.php?id=61595593545322"],"openingHoursSpecification":{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"],"opens":"00:00","closes":"23:59"}},{"@type":"WebPage","@id":"https://rentals.showmeworld.app/vendor-resources#webpage","url":"https://rentals.showmeworld.app/vendor-resources","name":"Free AI Tools for Vendors in Ghana | Accra Event Vendors Circle","description":"Free AI prompt tools for event vendors in Ghana, plus quotation and invoice generators, profit calculators and checklists. Register free to unlock.","inLanguage":"en-GH","dateModified":"2026-12-28","publisher":{"@id":"https://rentals.showmeworld.app/#business"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://rentals.showmeworld.app/"},{"@type":"ListItem","position":2,"name":"Accra Event Vendors Circle","item":"https://rentals.showmeworld.app/vendors"},{"@type":"ListItem","position":3,"name":"Free resources","item":"https://rentals.showmeworld.app/vendor-resources"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Are these tools really free?","acceptedAnswer":{"@type":"Answer","text":"Yes. They are free for registered members, and registering is free. Your WhatsApp number and email address unlock them."}},{"@type":"Question","name":"Do I have to wait for approval?","acceptedAnswer":{"@type":"Answer","text":"No. Your free tools unlock and the optional WhatsApp group invitation is sent as soon as you register. Approval is only for the public vendor directory."}},{"@type":"Question","name":"I registered before. How do I unlock on a new phone?","acceptedAnswer":{"@type":"Answer","text":"Enter the WhatsApp number and email address you registered with, and the resources open again. If you no longer remember the email, message us on WhatsApp on 054 208 7876 from the number you registered."}},{"@type":"Question","name":"Where is my quotation saved?","acceptedAnswer":{"@type":"Answer","text":"In this browser, on this device only. It is not sent to ShowMe. If you clear your browser data or change phones, the draft is gone, so save the PDF."}},{"@type":"Question","name":"How do I save the quotation as a PDF?","acceptedAnswer":{"@type":"Answer","text":"Tap Print or save PDF, then choose Save as PDF as the printer. On an iPhone, open the print preview and use Share to save it to Files."}},{"@type":"Question","name":"Can I use the client terms as they are?","acceptedAnswer":{"@type":"Answer","text":"They are a plain starting point, not legal advice. Change them to match how you work, and speak to a lawyer for large contracts."}}]}]}</script>
 <style>
@@ -46,11 +46,12 @@
 .unlocked{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s3) var(--s5);margin-top:var(--s5);padding:var(--s4) var(--s5);border:1px solid var(--line-2);border-radius:var(--radius);background:var(--surface)}
 .unlocked:focus{outline:none}
 .unlocked p{color:var(--ivory-2);font-size:.9375rem;overflow-wrap:anywhere}
-.paths{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s5);margin-top:var(--s6)}
-.path{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:var(--s4);padding:clamp(var(--s5),3vw,36px);border:1px solid var(--line-2);border-radius:var(--radius);background:var(--surface)}
-.path.member{border-color:var(--magenta-hi);background:var(--surface)}
+.paths{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:var(--s6)}
+.path{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:var(--s4);padding:clamp(var(--s5),3vw,36px);border:1px solid var(--line-2)}
+.paths>.path{border-width:0 1px 1px 0}
+.section-head::before{content:none}
+.path.member{background:var(--surface);box-shadow:inset 0 1px var(--magenta-hi)}
 #member-access,#unlock-title,#unlocked,#tools{scroll-margin-top:calc(var(--header-h,80px) + 20px)}
-.path.new{border-color:var(--line-2);background:var(--surface)}
 .path h2{font-size:clamp(1.75rem,1.4rem + 1.4vw,2.5rem);line-height:1.05}
 .path p{color:var(--ivory-2)}
 .path ul{display:grid;gap:var(--s2);padding-left:1.2em;list-style:disc;color:var(--ivory-2)}
@@ -62,8 +63,10 @@
 .path .say{margin-top:0;color:var(--ivory)}
 .path .err{color:#FF9DBB}
 .path .field label{color:#D9C39A;font-size:.9375rem;font-weight:600}
-.inside{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 clamp(var(--s4),3vw,40px)}
-.inside li{min-width:0;padding-block:var(--s4);border-top:1px solid var(--line)}
+.inside{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.inside li{min-width:0;padding:var(--s5)}
+@media(min-width:901px){.inside>:last-child:nth-child(3n+1){grid-column:span 3}}
+@media(min-width:761px) and (max-width:900px){.inside>:last-child:nth-child(odd){grid-column:span 2}}
 .inside p{margin-top:6px;color:var(--ivory-2);font-size:.9375rem;line-height:1.5}
 .faq-wrap{padding-top:var(--section)}
 .has-access #locked,html:not(.has-access) .members{display:none}
@@ -71,11 +74,11 @@
 @media(max-width:900px){.inside{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.paths,.inside{grid-template-columns:minmax(0,1fr)}.path .btn{white-space:normal}}
 .has-access #final,.has-access .book-bar,.has-access .locked-only{display:none}
-  .vendor-ai{margin:0 0 22px;border-color:var(--gold,#d9c39a);padding:clamp(16px,3vw,28px)}.vendor-ai h2{margin-top:12px}.ai-chip{display:inline-block;color:#d9c39a;font-size:.75rem;font-weight:800;letter-spacing:.08em}.ai-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.vendor-ai select,.vendor-ai textarea{display:block;width:100%;max-width:100%;box-sizing:border-box;background:#101017;color:#f4ede1;border:1px solid #726861;border-radius:8px;padding:12px;font:inherit}.vendor-ai textarea{resize:vertical}.vendor-ai .field{margin:12px 0}.vendor-ai button:disabled{opacity:.5;cursor:not-allowed}@media(max-width:680px){.ai-fields{grid-template-columns:minmax(0,1fr);gap:0}.vendor-ai .cta-row>*{flex:1 1 100%}}
+  .vendor-ai{margin:0 0 22px;padding:clamp(16px,3vw,28px)}.vendor-ai h2{margin-top:12px}.ai-chip{display:inline-block;color:#d9c39a;font-size:.75rem;font-weight:800;letter-spacing:.08em}.ai-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.vendor-ai select,.vendor-ai textarea{display:block;width:100%;max-width:100%;box-sizing:border-box;background:#101017;color:#f4ede1;border:1px solid #726861;border-radius:var(--radius-ctl);padding:12px;font:inherit}.vendor-ai textarea{resize:vertical}.vendor-ai .field{margin:12px 0}.vendor-ai button:disabled{opacity:.5;cursor:not-allowed}@media(max-width:680px){.ai-fields{grid-template-columns:minmax(0,1fr);gap:0}.vendor-ai .cta-row>*{flex:1 1 100%}}
 </style>
 <script>/* Saved access: skip the locked panel while the server checks the token */
 try{if(localStorage.getItem("showme-vendor-access"))document.documentElement.classList.add("has-access")}catch(e){}</script>
-<link rel="stylesheet" href="/form-theme.css?v=1">
+<link rel="stylesheet" href="/form-theme.css?v=2">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
