@@ -797,7 +797,7 @@
   }
   /* Where a visitor came from, as one broad word. The address itself is never sent. */
   function arrivedFrom(referrer, utm, here) {
-    const u = { whatsapp: "whatsapp", wa: "whatsapp", facebook: "social", fb: "social", instagram: "social", ig: "social", tiktok: "social", x: "social", google: "search", bing: "search", email: "email", newsletter: "email", qr: "print", flyer: "print", poster: "print" }, k = String(utm || "").trim().toLowerCase();
+    const u = { whatsapp: "whatsapp", wa: "whatsapp", facebook: "social", fb: "social", meta: "social", instagram: "social", ig: "social", tiktok: "social", x: "social", google: "search", bing: "search", email: "email", newsletter: "email", qr: "print", flyer: "print", poster: "print" }, k = String(utm || "").trim().toLowerCase();
     if (Object.prototype.hasOwnProperty.call(u, k)) return u[k]; const h = (/^[a-z-]+:\/\/([^/:?#]+)/i.exec(referrer || "") || [])[1]; if (!h) return "direct"; if (h === here) return "site";
     return /(^|\.)(whatsapp\.com|wa\.me)$|^com\.whatsapp/.test(h) ? "whatsapp" : /(^|\.)(facebook\.com|instagram\.com|tiktok\.com|x\.com|t\.co|linkedin\.com|youtube\.com)$/.test(h) ? "social" : /(^|\.)(google\.[a-z.]+|bing\.com|duckduckgo\.com)$/.test(h) ? "search" : "other";
   }
@@ -2153,7 +2153,7 @@
     const checks = [["gf-name", v("gf-name").length > 1, "Please add your name."], ["gf-phone", v("gf-phone").replace(/\D/g, "").length > 7, "Please add your WhatsApp number."], ["gf-email", /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v("gf-email")), "Please check your email address."], ["gf-role", v("gf-role"), "Please choose what describes you."], ["gf-date", date || $("gf-nodate").checked, "Add the date, or tick that it is not set yet."], ["gf-consent", $("gf-consent").checked, "Please tick the box so we can contact you about your plan."]];
     for (const [id, ok, text] of checks) err(id, ok ? "" : text); const bad = checks.find((c) => !c[1]); if (bad) return $(bad[0]).focus();
     sending(form, true); $("gate-say").textContent = "Unlocking."; const quiet = navigator.globalPrivacyControl || navigator.doNotTrack === "1";
-    const r = await api("register", { name: v("gf-name"), whatsapp: v("gf-phone"), email: v("gf-email"), role: v("gf-role"), event_date: date, date_not_set: $("gf-nodate").checked, consent: $("gf-consent").checked, website: $("gf-website").value, event_type: state.type, source: quiet ? "other" : shared ? "shared" : arrivedFrom(document.referrer, asked.get("utm_source"), location.hostname) });
+    const r = await api("register", { name: v("gf-name"), whatsapp: v("gf-phone"), email: v("gf-email"), role: v("gf-role"), event_date: date, date_not_set: $("gf-nodate").checked, consent: $("gf-consent").checked, website: $("gf-website").value, event_type: state.type, source: quiet ? "other" : shared ? "shared" : arrivedFrom(document.referrer, asked.get("utm_source"), location.hostname), ...(quiet ? {} : { utm_source: asked.get("utm_source") || "", utm_medium: asked.get("utm_medium") || "", utm_campaign: asked.get("utm_campaign") || "", utm_content: asked.get("utm_content") || "", ref: asked.get("ref") || "" }) });
     sending(form, false); $("gate-say").textContent = ""; if (!r.ok) return wrong(r); if (window.showmeMetaLead) window.showmeMetaLead("AI Event Simulator Registration"); setMember(r); carryOn();
   });
   unlock.addEventListener("submit", async (e) => {
