@@ -89,7 +89,18 @@
 .vendor-landing .page-intro{margin-top:var(--s3);font-size:clamp(1rem,1.1vw,1.15rem);line-height:1.5}
 .vendor-landing .cta-row{margin-top:var(--s4)}
 .sim-demo{min-width:0;display:grid;gap:var(--s3);margin:0}
-.sim-demo-media{min-width:0;margin:0;overflow:hidden;background:#101015;border-radius:8px}
+.sim-demo-media{position:relative;min-width:0;margin:0;overflow:hidden;background:#101015;border-radius:8px}
+.sim-demo-media canvas{display:block;width:100%;height:auto;aspect-ratio:816/534;background:#101015;cursor:grab;touch-action:pan-y;user-select:none}
+.sim-demo-media canvas.is-dragging{cursor:grabbing}
+.sim-demo-media canvas:focus-visible{outline:2px solid var(--magenta-hi);outline-offset:-3px}
+.showcase-overlay{position:absolute;inset:0;pointer-events:none;display:none;flex-direction:column;justify-content:space-between;padding:10px}
+.has-showcase .showcase-overlay{display:flex}
+.showcase-top,.showcase-bottom{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.showcase-top span,.showcase-bottom span,.showcase-bottom button{color:#f4ede1;background:#101015e8;border:1px solid #3c343d;border-radius:5px;padding:6px 8px;font-size:clamp(.67rem,1.2vw,.8rem);line-height:1.2}
+.showcase-bottom{align-items:end}.showcase-bottom div{display:grid;gap:4px;min-width:0}.showcase-bottom div span{width:fit-content;max-width:100%}.showcase-bottom [data-showcase-title]{font-weight:750;text-transform:uppercase;letter-spacing:.04em}.showcase-bottom [data-showcase-meta]{color:#e0d1ba}
+.showcase-bottom button{pointer-events:auto;min-width:48px;min-height:44px;cursor:pointer;flex:none}
+.showcase-top [data-showcase-index]{flex:none}
+@media(max-width:440px){.showcase-overlay{padding:6px}.showcase-bottom span{padding:4px 6px}.showcase-bottom [data-showcase-meta]{font-size:.62rem}}
 .sim-demo-media video{display:block;width:100%;height:auto;aspect-ratio:816/534;background:#101015;border:0;object-fit:contain}
 .sim-demo-copy{min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 14px;align-items:center}
 .sim-demo-copy .hub-kicker{grid-column:1/-1;margin:0}
@@ -142,7 +153,9 @@
     <div class="cta-row"><a class="btn btn-wa" href="#register">Apply to join free</a><a class="btn btn-ghost" href="/vendor-resources#member-access">Open member tools</a></div><p class="hint" style="margin-top:10px">Free tools unlock on registration. WhatsApp Community access follows review and approval.</p>
       </div>
     <section class="sim-demo" aria-labelledby="sim-demo-title">
-      <figure class="sim-demo-media">
+      <figure class="sim-demo-media" id="sim-showcase">
+        <canvas width="816" height="534" hidden tabindex="0" role="slider" aria-roledescription="360 degree event view" aria-label="Drag or swipe to rotate the event preview. Use arrow keys to change the angle." aria-valuemin="0" aria-valuemax="359" aria-valuenow="21"></canvas>
+        <div class="showcase-overlay"><div class="showcase-top"><span>360° live preview · drag to spin</span><span data-showcase-index>1 / 8</span></div><div class="showcase-bottom"><div><span data-showcase-title>Wedding</span><span data-showcase-meta>Event hall · white and gold · 150 guests</span></div><button type="button" data-showcase-toggle hidden aria-label="Pause automatic venue changes">Pause</button></div></div>
         <video id="simulator-demo-video" width="816" height="534" muted playsinline loop controls preload="none" poster="/assets/simulator-venue-preview-v1.webp" aria-label="Actual 360-degree simulator demonstration: wedding hall, traditional marriage, garden celebration, conference, pool party, rooftop gala, church programme and corporate event">
           <source src="/assets/simulator-venue-preview-v1.mp4" type="video/mp4">
           Your browser does not support embedded video. <a href="/simulator">Try the interactive event simulator.</a>
@@ -151,28 +164,12 @@
       <div class="sim-demo-copy">
         <p class="hub-kicker">Free 360° event simulator</p>
         <h2 id="sim-demo-title">See the event before it happens.</h2>
-        <p>Explore eight event layouts, then change the venue, lighting, seating and décor in your own plan.</p>
+        <p>Drag the preview to explore eight event layouts, then open the simulator to create your own.</p>
         <a class="btn btn-wa" href="/simulator">Try the simulator free <span aria-hidden="true">→</span></a>
       </div>
     </section>
     </div>
-    <script>
-    (() => {
-      const video = document.getElementById('simulator-demo-video');
-      if (!video) return;
-      video.muted = true;
-      const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
-      if ((reduced && reduced.matches) || navigator.connection?.saveData || !('IntersectionObserver' in window)) return;
-      // Play only after the demo enters the viewport. Native controls remain available.
-      let entered = false, resume = false;
-      new IntersectionObserver(([entry]) => {
-        if (entry.isIntersecting) {
-          if (!entered || resume) { entered = true; resume = false; video.play().catch(() => {}); }
-        } else if (!video.paused) { resume = true; video.pause(); }
-      }, {threshold: .2}).observe(video);
-      if (reduced && reduced.addEventListener) reduced.addEventListener('change', e => { if (e.matches) { entered = true; resume = false; video.pause(); } });
-    })();
-    </script>
+    <script src="/simulator-showcase.js?v=1" defer></script>
 
 <div class="hub-grid two"><a class="hub-card join" href="/simulator"><p class="hub-kicker">Flagship free AI resource</p><h3>ShowMe's AI Event Simulator</h3><p>Start here. Show clients the lighting, room layout, theme and budget for their day. Client mode is open to everyone. Members unlock vendor mode to add a quote and present it.</p><span>Open the simulator →</span></a><a class="hub-card" href="/vendor-resources"><p class="hub-kicker">Free business tools</p><h3>Quote faster. Price confidently.</h3><p>Preview the AI prompt studio, quotation and invoice generator, profit calculator and checklists before registering.</p><span>See the tools →</span></a><a class="hub-card" href="#register"><p class="hub-kicker">Founding member registration</p><h3>Register once. Choose your benefits.</h3><p>Free tools unlock immediately. We review every application. Approved vendors privately receive the WhatsApp Community invite and may request a reviewed public directory listing.</p><span>Join the Circle →</span></a></div>
 
