@@ -79,7 +79,38 @@
 .done:focus{outline:none}
 #register:has(.done:not([hidden])) .section-head{display:none}
 .done{scroll-margin-top:calc(var(--header-h) + 16px)}
-.page-hero img{object-position:50% 100%}
+/* Real simulator demonstration, not an advertising creative. */
+/* Put the real simulator in the opening view, beside the invitation. */
+.vendor-landing{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.14fr);gap:clamp(22px,3vw,46px);align-items:center;padding:var(--s4) 0 var(--s5);margin-bottom:var(--s5);border-bottom:1px solid var(--line-2)}
+.vendor-landing .vc-hero{gap:clamp(12px,1.8vw,28px);margin-top:0;flex-direction:row;align-items:center}
+.vendor-landing .vc-hero .vc-mark{width:clamp(74px,8vw,126px)}
+.vendor-landing .vc-hero h1{font-size:clamp(2.5rem,4.1vw,4.4rem);line-height:.98}
+.vendor-landing .tagline{margin-top:var(--s4);font-size:clamp(1.25rem,1.65vw,1.65rem)}
+.vendor-landing .page-intro{margin-top:var(--s3);font-size:clamp(1rem,1.1vw,1.15rem);line-height:1.5}
+.vendor-landing .cta-row{margin-top:var(--s4)}
+.sim-demo{min-width:0;display:grid;gap:var(--s3);margin:0}
+.sim-demo-media{position:relative;min-width:0;margin:0;overflow:hidden;background:#101015;border-radius:8px}
+.sim-demo-media canvas{display:block;width:100%;height:auto;aspect-ratio:816/534;background:#101015;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.sim-demo-media.has-showcase,.sim-demo-media.has-showcase canvas{touch-action:none!important;overscroll-behavior:contain;-webkit-touch-callout:none}
+.sim-demo-media canvas.is-dragging{cursor:grabbing}
+.sim-demo-media canvas:focus-visible{outline:2px solid var(--magenta-hi);outline-offset:-3px}
+.showcase-overlay{position:absolute;inset:0;pointer-events:none;display:none;flex-direction:column;justify-content:space-between;padding:10px}
+.has-showcase .showcase-overlay{display:flex}
+.showcase-top,.showcase-bottom{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.showcase-top span,.showcase-bottom span,.showcase-bottom button{color:#f4ede1;background:#101015e8;border:1px solid #3c343d;border-radius:5px;padding:6px 8px;font-size:clamp(.67rem,1.2vw,.8rem);line-height:1.2}
+.showcase-bottom{align-items:end}.showcase-bottom div{display:grid;gap:4px;min-width:0}.showcase-bottom div span{width:fit-content;max-width:100%}.showcase-bottom [data-showcase-title]{font-weight:750;text-transform:uppercase;letter-spacing:.04em}.showcase-bottom [data-showcase-meta]{color:#e0d1ba}
+.showcase-bottom button{pointer-events:auto;min-width:48px;min-height:44px;cursor:pointer;flex:none}
+.showcase-bottom .showcase-controls{display:flex;gap:4px;align-items:flex-end}.showcase-controls button{min-width:44px;padding:6px;font-size:.9rem}.showcase-controls button:focus-visible{outline:2px solid var(--magenta-hi)}
+.showcase-top [data-showcase-index]{flex:none}
+@media(max-width:440px){.showcase-overlay{padding:6px}.showcase-bottom span{padding:4px 6px}.showcase-bottom [data-showcase-meta]{font-size:.62rem}}
+.sim-demo-media video{display:block;width:100%;height:auto;aspect-ratio:816/534;background:#101015;border:0;object-fit:contain}
+.sim-demo-copy{min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 14px;align-items:center}
+.sim-demo-copy .hub-kicker{grid-column:1/-1;margin:0}
+.sim-demo-copy h2{font-size:clamp(1.5rem,2.4vw,2.2rem);line-height:1.05;margin:0}
+.sim-demo-copy p:not(.hub-kicker){grid-column:1/-1;color:var(--ivory-2);line-height:1.5;font-size:.96rem;margin:0}
+.sim-demo-copy .btn{grid-column:2;grid-row:2;min-height:44px;padding-inline:14px;font-size:.9rem;white-space:normal}
+@media(max-width:920px){.vendor-landing{grid-template-columns:minmax(0,1fr);gap:var(--s4)}.vendor-landing .vc-hero .vc-mark{width:76px}.vendor-landing .vc-hero h1{font-size:clamp(2.25rem,7vw,3.5rem)}.sim-demo{gap:10px}.sim-demo-copy{grid-template-columns:minmax(0,1fr) auto}.sim-demo-copy .btn{font-size:.85rem}.vendor-landing .cta-row{gap:8px}.vendor-landing .cta-row .btn{min-height:44px;padding-inline:12px}}
+@media(max-width:420px){.sim-demo-copy .btn{grid-column:1/-1;grid-row:auto;justify-self:start}.sim-demo-copy h2{grid-column:1/-1}.sim-demo-copy p:not(.hub-kicker){grid-row:3}.vendor-landing .vc-hero .vc-mark{width:62px}.vendor-landing .vc-hero{gap:12px}}
 .done .vc-mark{width:72px;height:72px;margin-bottom:var(--s4)}
 .done h3{font-size:clamp(1.75rem,1.4rem + 1.4vw,2.5rem)}
 .done h4{margin-top:var(--s5);color:#D9C39A;font:600 1rem/1.4 var(--body)}
@@ -116,12 +147,34 @@
 <main id="main" class="page">
   <div class="wrap">
     <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">Accra Event Vendors Circle</span></nav>
+    <div class="vendor-landing">
+      <div class="vendor-landing-intro">
     <div class="vc-hero"><svg class="vc-mark" viewBox="0 0 48 48" aria-hidden="true"><use href="#vc"/></svg><div><h1><span>Accra Event</span> Vendors Circle</h1><p class="vc-by">Powered by ShowMe</p></div></div>
     <p class="tagline">Get Connected. Get Booked. Grow Together.</p>
-    <p class="page-intro">Free AI Tools for Vendors, business calculators and a growing community for event professionals. We are starting in Accra, and vendors across Ghana can join. Apply free to join. Free tools unlock on registration. Approved vendors privately receive the WhatsApp Community invite.</p>
+    <p class="page-intro">Free AI Tools for Vendors, business calculators and a growing community for event professionals in Accra and across Ghana.</p>
     <div class="cta-row"><a class="btn btn-wa" href="#register">Apply to join free</a><a class="btn btn-ghost" href="/vendor-resources#member-access">Open member tools</a></div><p class="hint" style="margin-top:10px">Free tools unlock on registration. WhatsApp Community access follows review and approval.</p>
+      </div>
+    <section class="sim-demo" aria-labelledby="sim-demo-title">
+      <figure class="sim-demo-media" id="sim-showcase">
+        <canvas width="816" height="534" hidden tabindex="0" role="slider" aria-roledescription="360 degree event view" aria-label="Drag in any direction to orbit. Pinch or scroll to zoom. Use arrow keys, plus or minus, or Home to reset." aria-valuemin="0" aria-valuemax="359" aria-valuenow="21"></canvas>
+        <div class="showcase-overlay"><div class="showcase-top"><span>360° · drag to orbit · pinch to zoom</span><span data-showcase-index>1 / 8</span></div><div class="showcase-bottom"><div><span data-showcase-title>Wedding</span><span data-showcase-meta>Event hall · white and gold · 150 guests</span></div><div class="showcase-controls"><button type="button" data-showcase-zoom-out aria-label="Zoom out">−</button><button type="button" data-showcase-zoom-in aria-label="Zoom in">+</button><button type="button" data-showcase-toggle hidden aria-label="Pause automatic venue changes">Pause</button></div></div></div>
+        <video id="simulator-demo-video" width="816" height="534" muted playsinline loop controls preload="none" poster="/assets/simulator-venue-preview-v1.webp" aria-label="Actual 360-degree simulator demonstration: wedding hall, traditional marriage, garden celebration, conference, pool party, rooftop gala, church programme and corporate event">
+          <source src="/assets/simulator-venue-preview-v1.mp4" type="video/mp4">
+          Your browser does not support embedded video. <a href="/simulator">Try the interactive event simulator.</a>
+        </video>
+      </figure>
+      <div class="sim-demo-copy">
+        <p class="hub-kicker">Free 360° event simulator</p>
+        <h2 id="sim-demo-title">See the event before it happens.</h2>
+        <p>Drag the preview to explore eight event layouts, then open the simulator to create your own.</p>
+        <a class="btn btn-wa" href="/simulator">Try the simulator free <span aria-hidden="true">→</span></a>
+      </div>
+    </section>
+    </div>
+    <script src="/simulator-showcase.js?v=4" defer></script>
+
 <div class="hub-grid two"><a class="hub-card join" href="/simulator"><p class="hub-kicker">Flagship free AI resource</p><h3>ShowMe's AI Event Simulator</h3><p>Start here. Show clients the lighting, room layout, theme and budget for their day. Client mode is open to everyone. Members unlock vendor mode to add a quote and present it.</p><span>Open the simulator →</span></a><a class="hub-card" href="/vendor-resources"><p class="hub-kicker">Free business tools</p><h3>Quote faster. Price confidently.</h3><p>Preview the AI prompt studio, quotation and invoice generator, profit calculator and checklists before registering.</p><span>See the tools →</span></a><a class="hub-card" href="#register"><p class="hub-kicker">Founding member registration</p><h3>Register once. Choose your benefits.</h3><p>Free tools unlock immediately. We review every application. Approved vendors privately receive the WhatsApp Community invite and may request a reviewed public directory listing.</p><span>Join the Circle →</span></a></div>
-    <figure class="page-hero"><img src="assets/img/hero-hall-lights-1600.webp" srcset="assets/img/hero-hall-lights-640.webp 640w, assets/img/hero-hall-lights-1024.webp 1024w, assets/img/hero-hall-lights-1600.webp 1600w" sizes="(max-width: 760px) 94vw, 1200px" width="1600" height="1067" fetchpriority="high" decoding="async" alt="Event hall set for guests, with magenta and amber light on the walls."></figure>
+
 
     <section class="section" aria-labelledby="who-title"><div class="section-head"><h2 id="who-title">Who it is for</h2><p class="lead">If a client pays you to make an event happen, you belong here.</p></div>
     <ul class="who"><li><h3>Planners</h3><p>Full planning or day-of coordination</p></li><li><h3>Decorators</h3><p>Drapes, florals, balloons, backdrops</p></li><li><h3>DJs and sound</h3><p>Sets, PA systems and live bands</p></li><li><h3>Venues</h3><p>Halls, gardens, rooftops, hotels</p></li><li><h3>Photo and video</h3><p>Photographers, videographers, live stream</p></li><li><h3>MCs</h3><p>Hosts for weddings, church and corporate</p></li><li><h3>Caterers</h3><p>Food, drinks, cocktails and small chops</p></li><li><h3>Rental companies</h3><p>Chairs, tents, tables, generators</p></li><li><h3>Makeup and styling</h3><p>Bridal, gele, hair and wardrobe</p></li><li><h3>Cake and desserts</h3><p>Wedding, birthday and dessert tables</p></li><li><h3>Ushers and protocol</h3><p>Guest reception and crowd flow</p></li><li><h3>Church and funeral organisers</h3><p>Programmes, one-week, burial and thanksgiving</p></li></ul></section>
