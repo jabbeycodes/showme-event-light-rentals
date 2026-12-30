@@ -79,7 +79,15 @@
 .done:focus{outline:none}
 #register:has(.done:not([hidden])) .section-head{display:none}
 .done{scroll-margin-top:calc(var(--header-h) + 16px)}
-.page-hero img{object-position:50% 100%}
+/* Real simulator demonstration, not an advertising creative. */
+.sim-demo{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:center;margin:var(--s6) 0; padding:var(--s4) 0;border-top:1px solid var(--line-2);border-bottom:1px solid var(--line-2)}
+.sim-demo-media{min-width:0;margin:0;overflow:hidden;background:#101015;border-radius:8px}
+.sim-demo-media video{display:block;width:100%;height:auto;aspect-ratio:816/534;background:#101015;border:0;object-fit:contain}
+.sim-demo-copy{min-width:0}.sim-demo-copy h2{font-size:clamp(1.7rem,2.9vw,2.7rem);line-height:1.05;margin:.35em 0}
+.sim-demo-copy p:not(.hub-kicker){color:var(--ivory-2);line-height:1.5;margin:0 0 var(--s4)}
+.sim-demo-copy .btn{min-height:48px;white-space:normal}.sim-demo-copy .hub-kicker{margin:0}
+@media(max-width:760px){.sim-demo{grid-template-columns:minmax(0,1fr);gap:14px;margin:var(--s5) 0;padding:var(--s3) 0}.sim-demo-copy h2{margin:.22em 0}.sim-demo-copy p:not(.hub-kicker){margin-bottom:var(--s3)}}
+
 .done .vc-mark{width:72px;height:72px;margin-bottom:var(--s4)}
 .done h3{font-size:clamp(1.75rem,1.4rem + 1.4vw,2.5rem)}
 .done h4{margin-top:var(--s5);color:#D9C39A;font:600 1rem/1.4 var(--body)}
@@ -120,8 +128,40 @@
     <p class="tagline">Get Connected. Get Booked. Grow Together.</p>
     <p class="page-intro">Free AI Tools for Vendors, business calculators and a growing community for event professionals. We are starting in Accra, and vendors across Ghana can join. Apply free to join. Free tools unlock on registration. Approved vendors privately receive the WhatsApp Community invite.</p>
     <div class="cta-row"><a class="btn btn-wa" href="#register">Apply to join free</a><a class="btn btn-ghost" href="/vendor-resources#member-access">Open member tools</a></div><p class="hint" style="margin-top:10px">Free tools unlock on registration. WhatsApp Community access follows review and approval.</p>
+    <section class="sim-demo" aria-labelledby="sim-demo-title">
+      <figure class="sim-demo-media">
+        <video id="simulator-demo-video" width="816" height="534" muted playsinline loop controls preload="none" poster="/assets/simulator-venue-preview-v1.webp" aria-label="Actual 360-degree simulator demonstration: wedding hall, traditional marriage, garden celebration, conference, pool party, rooftop gala, church programme and corporate event">
+          <source src="/assets/simulator-venue-preview-v1.mp4" type="video/mp4">
+          Your browser does not support embedded video. <a href="/simulator">Try the interactive event simulator.</a>
+        </video>
+      </figure>
+      <div class="sim-demo-copy">
+        <p class="hub-kicker">Free 360° event simulator</p>
+        <h2 id="sim-demo-title">See the event before it happens.</h2>
+        <p>Walk through eight example events, from wedding halls and garden parties to rooftop galas. Change the venue, seating, lighting and décor to build your own plan.</p>
+        <a class="btn btn-wa" href="/simulator">Try the simulator free <span aria-hidden="true">→</span></a>
+      </div>
+    </section>
+    <script>
+    (() => {
+      const video = document.getElementById('simulator-demo-video');
+      if (!video) return;
+      video.muted = true;
+      const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+      if ((reduced && reduced.matches) || navigator.connection?.saveData || !('IntersectionObserver' in window)) return;
+      // Play only after the demo enters the viewport. Native controls remain available.
+      let entered = false, resume = false;
+      new IntersectionObserver(([entry]) => {
+        if (entry.isIntersecting) {
+          if (!entered || resume) { entered = true; resume = false; video.play().catch(() => {}); }
+        } else if (!video.paused) { resume = true; video.pause(); }
+      }, {threshold: .2}).observe(video);
+      if (reduced && reduced.addEventListener) reduced.addEventListener('change', e => { if (e.matches) { entered = true; resume = false; video.pause(); } });
+    })();
+    </script>
+
 <div class="hub-grid two"><a class="hub-card join" href="/simulator"><p class="hub-kicker">Flagship free AI resource</p><h3>ShowMe's AI Event Simulator</h3><p>Start here. Show clients the lighting, room layout, theme and budget for their day. Client mode is open to everyone. Members unlock vendor mode to add a quote and present it.</p><span>Open the simulator →</span></a><a class="hub-card" href="/vendor-resources"><p class="hub-kicker">Free business tools</p><h3>Quote faster. Price confidently.</h3><p>Preview the AI prompt studio, quotation and invoice generator, profit calculator and checklists before registering.</p><span>See the tools →</span></a><a class="hub-card" href="#register"><p class="hub-kicker">Founding member registration</p><h3>Register once. Choose your benefits.</h3><p>Free tools unlock immediately. We review every application. Approved vendors privately receive the WhatsApp Community invite and may request a reviewed public directory listing.</p><span>Join the Circle →</span></a></div>
-    <figure class="page-hero"><img src="assets/img/hero-hall-lights-1600.webp" srcset="assets/img/hero-hall-lights-640.webp 640w, assets/img/hero-hall-lights-1024.webp 1024w, assets/img/hero-hall-lights-1600.webp 1600w" sizes="(max-width: 760px) 94vw, 1200px" width="1600" height="1067" fetchpriority="high" decoding="async" alt="Event hall set for guests, with magenta and amber light on the walls."></figure>
+
 
     <section class="section" aria-labelledby="who-title"><div class="section-head"><h2 id="who-title">Who it is for</h2><p class="lead">If a client pays you to make an event happen, you belong here.</p></div>
     <ul class="who"><li><h3>Planners</h3><p>Full planning or day-of coordination</p></li><li><h3>Decorators</h3><p>Drapes, florals, balloons, backdrops</p></li><li><h3>DJs and sound</h3><p>Sets, PA systems and live bands</p></li><li><h3>Venues</h3><p>Halls, gardens, rooftops, hotels</p></li><li><h3>Photo and video</h3><p>Photographers, videographers, live stream</p></li><li><h3>MCs</h3><p>Hosts for weddings, church and corporate</p></li><li><h3>Caterers</h3><p>Food, drinks, cocktails and small chops</p></li><li><h3>Rental companies</h3><p>Chairs, tents, tables, generators</p></li><li><h3>Makeup and styling</h3><p>Bridal, gele, hair and wardrobe</p></li><li><h3>Cake and desserts</h3><p>Wedding, birthday and dessert tables</p></li><li><h3>Ushers and protocol</h3><p>Guest reception and crowd flow</p></li><li><h3>Church and funeral organisers</h3><p>Programmes, one-week, burial and thanksgiving</p></li></ul></section>
