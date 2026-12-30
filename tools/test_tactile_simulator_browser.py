@@ -14,7 +14,7 @@ class H(SimpleHTTPRequestHandler):
   u=urllib.parse.urlsplit(self.path)
   if u.path.startswith('/pickup/api/'):
    self.send_response(401);self.send_header('Content-Type','application/json');self.end_headers();self.wfile.write(b'{"ok":false}');return
-  if u.path=='/event-day-simulator':self.path='/event-day-simulator.html'
+  if u.path=='/simulator':self.path='/simulator.html'
   super().do_GET()
  def do_POST(self):self.send_response(403);self.end_headers()
 s=ThreadingHTTPServer(('127.0.0.1',0),H);threading.Thread(target=s.serve_forever,daemon=True).start();base='http://127.0.0.1:'+str(s.server_port)
@@ -26,7 +26,7 @@ with sync_playwright() as p:
   ctx=b.new_context(viewport={'width':width,'height':900},is_mobile=width<500,has_touch=width<500,reduced_motion='reduce');ctx.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base) and r.request.method=='GET' else r.abort())
   ctx.add_init_script('''window.__feedback={vibration:0,ticks:0,opened:0};Object.defineProperty(navigator,'vibrate',{configurable:true,value:n=>{if(n>0)window.__feedback.vibration++;return true;}});window.AudioContext=class {constructor(){this.currentTime=0;this.state='running';this.destination={};window.__feedback.opened++;}resume(){return Promise.resolve();}createOscillator(){return{frequency:{setValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){},start(){window.__feedback.ticks++;},stop(){}};}createGain(){return{gain:{setValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){}};}};''')
   page=ctx.new_page();err=[];page.on('pageerror',lambda e:err.append(str(e)))
-  resp=page.goto(base+'/event-day-simulator',wait_until='domcontentloaded');assert resp.status==200
+  resp=page.goto(base+'/simulator',wait_until='domcontentloaded');assert resp.status==200
   page.locator('#f-guests-range').wait_for();assert page.locator('.tactile-scale').count()==10
   assert page.evaluate('document.documentElement.scrollWidth===innerWidth'),(width,'overflow')
   assert page.evaluate('window.__feedback.opened')==0,'no audio before gesture'

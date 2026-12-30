@@ -222,7 +222,7 @@ for(const p of presets)for(const[w,l]of[[6,6],[60,80],[12,40]]){const s=S.change
  same(S.swatches(S.create('funeral')).map(c=>c.name),['Black','Off white','Red']);
  /* names never reach the query, which servers log */
  assert(!S.encode({...S.create('wedding'),...all,...names.wedding}).includes('Ama'));
- const js=read('event-day-simulator.js'),build=js.slice(js.indexOf('function sheet(q)'),js.indexOf('const printSheet')),page=read('event-day-simulator.html'),print=read('event-day-simulator.css').split('@media print')[1],at=x=>{const i=build.indexOf(x);assert(i>0,x);return i};
+ const js=read('event-day-simulator.js'),build=js.slice(js.indexOf('function sheet(q)'),js.indexOf('const printSheet')),page=read('simulator.html'),print=read('event-day-simulator.css').split('@media print')[1],at=x=>{const i=build.indexOf(x);assert(i>0,x);return i};
  const order=['textContent: cover.title','[cover.date, cover.place]','cover.facts.filter','totalsBlock("Budget summary")','pairs("present-notes", cover.notes)','className: "present-views"','table("Layout details"','cover.moments','checks("Vendors"','checks("Setup checklist"','budgetSheet()'].map(at);same(order,[...order].sort((a,b)=>a-b),'cover first, then details, then budget');
  assert.equal((build.match(/innerHTML/g)||[]).length,1,'only the floor plan is markup');assert(/\.present-more \{[^}]*break-before: page/.test(print));
  assert(!/shareUrl = [^\n]*encode\(/.test(js),'no plan state in a shared address');for(const k of Object.keys(all))assert(page.includes(`data-detail="${k}"`),k+' has a field');assert(/id="master"[^>]*data-clarity-mask="True"/.test(page)&&/id="map-head" data-clarity-mask="True"/.test(page));
@@ -300,7 +300,7 @@ for(const p of presets)for(const[w,l]of[[6,6],[60,80],[12,40]]){const s=S.change
 }
 // Page contract.
 {
- const page=read('event-day-simulator.html'),js=read('event-day-simulator.js'),sheet=read('event-day-simulator.css'),main=page.match(/<main[\s\S]*<\/main>/)[0];
+ const page=read('simulator.html'),js=read('event-day-simulator.js'),sheet=read('event-day-simulator.css'),main=page.match(/<main[\s\S]*<\/main>/)[0];
  for(const[,id]of js.matchAll(/\$\("([a-z0-9-]+)"\)/g))assert(page.includes(`id="${id}"`),'missing #'+id);
  const all=[...page.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]);assert.equal(new Set(all).size,all.length,'duplicate ids');
  for(const[n,t]of[['html',page],['js',js],['css',sheet]])assert(!/[—–]|&[mn]dash;|\\u201[34]/.test(t),'no em or en dashes in '+n);
@@ -319,24 +319,24 @@ for(const p of presets)for(const[w,l]of[[6,6],[60,80],[12,40]]){const s=S.change
  assert(!/pink/i.test(sheet+main)&&/id="b-wa"[^>]*href="https:\/\/wa\.me\/"/.test(page),'budget message is empty until it is asked for');
  assert(!/rig\.js/.test(page),'the old sample stage is gone');assert(js.includes('fetch("/pickup/api/vendor-resources"')&&js.includes('showme-vendor-access'),'vendor gate');
  for(const m of page.matchAll(/https:\/\/wa\.me\/(\d+)/g))assert.equal(m[1],'13364572361');assert(js.includes('wa.me/13364572361'));
- assert(page.includes('<link rel="canonical" href="https://rentals.showmeworld.app/event-day-simulator">'));
+ assert(page.includes('<link rel="canonical" href="https://rentals.showmeworld.app/simulator">'));
  const faq=JSON.parse(page.match(/ld\+json">(.*?)<\/script>/)[1])['@graph'].find(g=>g['@type']==='FAQPage').mainEntity;for(const q of faq)assert(main.includes(`<summary>${q.name}</summary><p>${q.acceptedAnswer.text}</p>`),q.name);
- assert(read('sitemap.xml').includes('/event-day-simulator<'));assert(read('llms.txt').includes('/event-day-simulator'));
- for(const f of ['index.html','vendors.html','vendor-resources.html'])assert(read(f).includes('href="/event-day-simulator"'),f);
+ assert(read('sitemap.xml').includes('/simulator<'));assert(read('llms.txt').includes('/simulator'));
+ for(const f of ['index.html','vendors.html','vendor-resources.html'])assert(read(f).includes('href="/simulator"'),f);
 }
 // Link preview: its own picture, right size, same words everywhere.
 {
- const page=read('event-day-simulator.html'),meta=k=>page.match(new RegExp(`<meta (?:property|name)="${k}" content="([^"]*)">`))?.[1],img='https://rentals.showmeworld.app/assets/og-event-simulator.jpg?v=2';
+ const page=read('simulator.html'),meta=k=>page.match(new RegExp(`<meta (?:property|name)="${k}" content="([^"]*)">`))?.[1],img='https://rentals.showmeworld.app/assets/og-event-simulator.jpg?v=2';
  assert(meta('og:image')===img&&meta('twitter:image')===img&&meta('twitter:card')==='summary_large_image');for(const k of ['title','description','image:alt'])assert(meta('og:'+k)&&meta('og:'+k)===meta('twitter:'+k)&&!/\u2014/.test(meta('og:'+k)),k);
  const b=fs.readFileSync(new URL('../assets/og-event-simulator.jpg',import.meta.url));let i=2;while(!(b[i+1]>=0xC0&&b[i+1]<=0xC2))i+=2+b.readUInt16BE(i+2);assert.deepEqual([b.readUInt16BE(i+7),b.readUInt16BE(i+5)],[1200,630]);assert(b.length<300000,'small enough for WhatsApp');
 }
 // Short links and the unlock step: what a link may show, one word for the source, and what waits behind the form.
 {
- const page=read('event-day-simulator.html'),js=read('event-day-simulator.js'),priv=read('privacy.html'),D={bride:'Ama',groom:'Kofi',date:'2027-02-20',place:'Test Hall',phone:'0240000000',notes:'secret note',requests:'secret request',special:'secret special',decor:'secret decor',theme:'Gold'};
+ const page=read('simulator.html'),js=read('event-day-simulator.js'),priv=read('privacy.html'),D={bride:'Ama',groom:'Kofi',date:'2027-02-20',place:'Test Hall',phone:'0240000000',notes:'secret note',requests:'secret request',special:'secret special',decor:'secret decor',theme:'Gold'};
  for(const t of types){const s=S.create(t),p=S.publicPlan(s,D);assert(!/secret|0240000000/.test(J(p)),t+' keeps private words');same(bare(S.decode(p.query)),bare(s),t+' reopens');same(Object.keys(p).sort(),['details','query','title','type'])}
  const w=S.publicPlan(S.create('wedding'),D,true),off=S.publicPlan(S.create('wedding'),D);assert.equal(w.title,'Ama & Kofi');same(w.details,{date:'2027-02-20',place:'Test Hall',theme:'Gold',bride:'Ama',groom:'Kofi'});same([off.title,off.details],['',{}]);assert.equal(S.publicPlan(S.create('wedding'),{}).title,'');assert(!/checked/.test(page.match(/<input type="checkbox" id="share-names"[^>]*>/)[0]));
  same([['','whatsapp'],['https://l.instagram.com/x?private=1',''],['https://www.google.com/',''],['https://web.whatsapp.com/',''],['https://rentals.showmeworld.app/vendors',''],['https://shop.example/',''],['',''],['','constructor']].map(([r,u])=>S.arrivedFrom(r,u,'rentals.showmeworld.app')),['whatsapp','social','search','whatsapp','site','other','direct','direct']);
- assert(/^\/simulator \/event-day-simulator 301$/m.test(read('_redirects')),'short address');assert(!/\/plan\/|\/p\//.test(read('sitemap.xml')),'saved plans are not listed');
+ assert(/^\/event-day-simulator \/simulator 301$/m.test(read('_redirects')),'short address');assert(!/\/plan\/|\/p\//.test(read('sitemap.xml')),'saved plans are not listed');
  /* every way out goes through the unlock step */
  for(const id of ['b-print','map-print','print','shared-print','map-present','shared-own'])assert(new RegExp(`\\$\\("${id}"\\)\\.addEventListener\\("click", \\(\\) => guard\\(`).test(js),id+' is guarded');
  for(const k of ['copy','native','save','quotecopy'])assert(js.includes(`shareLink("${k}"`),k);assert(js.includes('if (!member && !q) return lockedSheet();'),'the browser menu cannot print the full budget first');
@@ -347,7 +347,7 @@ for(const p of presets)for(const[w,l]of[[6,6],[60,80],[12,40]]){const s=S.change
 }
 // Print and share: print starts inside the tap, a print never changes the page, and every button answers.
 {
- const page=read('event-day-simulator.html'),js=read('event-day-simulator.js'),css=read('event-day-simulator.css'),between=(a,b)=>{const i=js.indexOf(a),j=js.indexOf(b,i);assert(i>0&&j>i,a);return js.slice(i,j)};
+ const page=read('simulator.html'),js=read('event-day-simulator.js'),css=read('event-day-simulator.css'),between=(a,b)=>{const i=js.indexOf(a),j=js.indexOf(b,i);assert(i>0&&j>i,a);return js.slice(i,j)};
  for(const[id,say]of[['b-print','b-say'],['map-print','map-say'],['print','share-say'],['q-print','q-say'],['present-print','present-say']]){
   const h=js.match(new RegExp(`\\$\\("${id}"\\)\\.addEventListener\\("click", (.*?)\\);\\n`))?.[1];assert(h&&h.includes(`printSheet("${say}")`),id+' prints and answers beside itself');assert(!/async|await|then\(|setTimeout/.test(h),id+' never waits before print');
   assert(new RegExp(`id="${id}" data-pdf`).test(page)&&new RegExp(`id="${say}" role="status"`).test(page),id);}

@@ -1,10 +1,13 @@
-/simulator /event-day-simulator 301
+/event-day-simulator /simulator 301
 /event-planning /event-planning-ghana 301
 /wedding-budget-calculator /wedding-budget-calculator-ghana 301
 /lighting-calculator /event-lighting-cost-calculator-accra 301
 /lighting-packages /packages 301
-/fireworks-fountain-rental-accra /cold-spark-machine-rental-accra 301
-/pyro-fountain-rental-accra /cold-spark-machine-rental-accra 301
+/cold-spark-machine-rental-accra /fireworks-fountain-rental-accra 301
+/pyro-fountain-rental-accra /fireworks-fountain-rental-accra 301
+/led-video-wall-rental-accra /led-screen-rental-accra 301
+/party-equipment-rental /event-rentals-accra 301
+/lighting-rental-accra /event-lighting-rental-accra 301
 /book /full-service-booking 301
 /event-rental-accra /event-rentals-accra 301
 /event-equipment-rental /event-rentals-accra 301

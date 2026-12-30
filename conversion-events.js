@@ -8,7 +8,7 @@
   if (navigator.globalPrivacyControl || navigator.doNotTrack === '1' || window.doNotTrack === '1') return;
   const path = location.pathname.replace(/\.html$/,'').replace(/\/$/,'') || '/';
   // Fixed coarse categories only. Exclude pickup, admin, legal, and unknown routes.
-  const surface = path === '/event-day-simulator' ? 'simulator'
+  const surface = (path === '/simulator' || path === '/event-day-simulator') ? 'simulator'
     : path === '/' || path === '/index' ? 'home'
     : path === '/packages' || path === '/rates' ? 'pricing'
     : path === '/full-service-booking' || path === '/book' ? 'booking'

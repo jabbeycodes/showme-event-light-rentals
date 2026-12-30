@@ -20,7 +20,7 @@
     '/packages': 'Lighting Packages',
     '/vendors': 'Accra Event Vendors Circle',
     '/simulator': "ShowMe's AI Event Simulator",
-    '/event-day-simulator': "ShowMe's AI Event Simulator"
+    '/simulator': "ShowMe's AI Event Simulator"
   }[path] || (path.startsWith('/share/') ? 'Lighting Package' : '');
   if (viewContent) fbq('track', 'ViewContent', { content_name: viewContent, content_category: 'ShowMe' });
 

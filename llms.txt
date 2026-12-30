@@ -44,7 +44,7 @@
 - LED screen rental in Accra: https://rentals.showmeworld.app/led-screen-rental-accra
 - PAR light rental in Accra: https://rentals.showmeworld.app/par-light-rental-accra
 - Fog machine rental in Accra: https://rentals.showmeworld.app/fog-machine-rental-accra
-- Fireworks fountain rental in Accra: https://rentals.showmeworld.app/cold-spark-machine-rental-accra
+- Fireworks fountain rental in Accra: https://rentals.showmeworld.app/fireworks-fountain-rental-accra
 - Strobe light rental in Accra: https://rentals.showmeworld.app/strobe-light-rental-accra
 - Truss rental in Accra: https://rentals.showmeworld.app/truss-rental-accra
 - Rates: https://rentals.showmeworld.app/rates
@@ -55,6 +55,21 @@
 
 ## Event rentals and new intent pages
 - Event rentals in Accra (hub: packages GH₵1,800 to 8,000, single-item prices, occasions and areas): https://rentals.showmeworld.app/event-rentals-accra
+- Chairs Rental Accra (lighting-led, partner items separate quote lines where noted): https://rentals.showmeworld.app/chairs-rental-accra
+- Canopy Tent Rental Accra (lighting-led, partner items separate quote lines where noted): https://rentals.showmeworld.app/canopy-tent-rental-accra
+- Tables Rental Accra (lighting-led, partner items separate quote lines where noted): https://rentals.showmeworld.app/tables-rental-accra
+- Sound System Rental Accra (lighting-led, partner items separate quote lines where noted): https://rentals.showmeworld.app/sound-system-rental-accra
+- Dj Services Accra (lighting-led, partner items separate quote lines where noted): https://rentals.showmeworld.app/dj-services-accra
+- Stage Platform Rental Accra (lighting-led, partner items separate quote lines where noted): https://rentals.showmeworld.app/stage-platform-rental-accra
+- Generator Rental Accra (lighting-led, partner items separate quote lines where noted): https://rentals.showmeworld.app/generator-rental-accra
+- 360 Photo Booth Rental Accra (lighting-led, partner items separate quote lines where noted): https://rentals.showmeworld.app/360-photo-booth-rental-accra
+- Event Production Company Accra (lighting-led, partner items separate quote lines where noted): https://rentals.showmeworld.app/event-production-company-accra
+- Av Rental Accra (lighting-led, partner items separate quote lines where noted): https://rentals.showmeworld.app/av-rental-accra
+- Event Rentals Price List Accra (lighting-led, partner items separate quote lines where noted): https://rentals.showmeworld.app/event-rentals-price-list-accra
+- Beam 295 Rental Accra (lighting-led, partner items separate quote lines where noted): https://rentals.showmeworld.app/beam-295-rental-accra
+- Strobe Wall Rental Accra (lighting-led, partner items separate quote lines where noted): https://rentals.showmeworld.app/strobe-wall-rental-accra
+- Lighting Technician Hire Accra (lighting-led, partner items separate quote lines where noted): https://rentals.showmeworld.app/lighting-technician-hire-accra
+- Fireworks Fountain Rental Accra (lighting-led, partner items separate quote lines where noted): https://rentals.showmeworld.app/fireworks-fountain-rental-accra
 - Naming ceremony and outdooring lighting in Accra (Essential GH₵2,000 or Classic GH₵3,000): https://rentals.showmeworld.app/naming-ceremony-lighting-accra
 - Engagement and traditional marriage lighting in Accra (Classic GH₵3,000 or Signature GH₵4,200): https://rentals.showmeworld.app/engagement-lighting-accra
 - Product launch and awards night lighting in Accra (Executive GH₵2,800, Prestige GH₵4,500, Gala GH₵6,800): https://rentals.showmeworld.app/product-launch-lighting-accra
@@ -90,7 +105,7 @@
 
 ## Planning tools and guides
 - Event planning hub: https://rentals.showmeworld.app/event-planning-ghana
-- ShowMe's AI Event Simulator (free to plan with no sign up; one short free form unlocks saving, a short share link, print or PDF and the full budget; 23 event types from weddings, traditional marriages, naming ceremonies and funerals to concerts, conferences and school events, a target budget the plan fits itself to, a drag floor plan with a matching 360 view, seating styles, canopies, decor colours, planning risks and a suggested ShowMe package; vendor mode with quote, client presentation and PDF is for registered Vendor Circle members): https://rentals.showmeworld.app/event-day-simulator
+- ShowMe's AI Event Simulator (free to plan with no sign up; one short free form unlocks saving, a short share link, print or PDF and the full budget; 23 event types from weddings, traditional marriages, naming ceremonies and funerals to concerts, conferences and school events, a target budget the plan fits itself to, a drag floor plan with a matching 360 view, seating styles, canopies, decor colours, planning risks and a suggested ShowMe package; vendor mode with quote, client presentation and PDF is for registered Vendor Circle members): https://rentals.showmeworld.app/simulator
 - Wedding budget calculator Ghana: https://rentals.showmeworld.app/wedding-budget-calculator-ghana
 - Event lighting cost calculator Accra: https://rentals.showmeworld.app/event-lighting-cost-calculator-accra
 - Ghana wedding checklist: https://rentals.showmeworld.app/wedding-planning-checklist-ghana

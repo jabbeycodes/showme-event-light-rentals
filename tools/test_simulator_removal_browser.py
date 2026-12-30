@@ -18,7 +18,7 @@ class H(SimpleHTTPRequestHandler):
    self.send_response(200);self.send_header('Content-Type','text/html');self.end_headers();self.wfile.write(b'<section id="quote"></section><section id="q-print"></section><section id="profit"></section><section id="checklists"></section><section id="templates"></section>');return
   if u.path.startswith('/pickup/api/'):
    self.send_response(401);self.end_headers();return
-  if u.path=='/event-day-simulator':self.path='/event-day-simulator.html'
+  if u.path=='/simulator':self.path='/simulator.html'
   super().do_GET()
  def do_POST(self):self.send_response(403);self.end_headers()
 s=ThreadingHTTPServer(('127.0.0.1',0),H);threading.Thread(target=s.serve_forever,daemon=True).start();base='http://127.0.0.1:'+str(s.server_port)
@@ -37,7 +37,7 @@ with sync_playwright() as p:
   c.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base) and r.request.method=='GET' else r.abort())
   c.add_init_script("localStorage.setItem('showme-vendor-access',JSON.stringify({token:'local-fake-vendor-token'}));")
   page=c.new_page();page.set_default_timeout(10000);errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
-  assert page.goto(base+'/event-day-simulator',wait_until='domcontentloaded').status==200
+  assert page.goto(base+'/simulator',wait_until='domcontentloaded').status==200
   page.locator('#sim-plan .pl').first.wait_for()
   assert_fit(page,w);open_section(page,'#s-items');page.locator('#add-kind').select_option('stage')
   initial=items(page,'stage')
