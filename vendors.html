@@ -197,7 +197,10 @@
         <div class="field"><label for="v-business_name">Business name *</label><input id="v-business_name" name="business_name" maxlength="100" autocomplete="organization" required><p class="err" id="e-business_name" hidden></p></div>
         <div class="field"><label for="v-category">Category *</label><select id="v-category" name="category" required><option value="">Choose what you do</option><option>Event planner</option><option>Decorator</option><option>DJ and sound</option><option>Venue</option><option>Photo and video</option><option>MC or host</option><option>Caterer</option><option>Rental company</option><option>Makeup and styling</option><option>Cake and desserts</option><option>Ushers and protocol</option><option>Church or funeral organiser</option><option>Other event service</option></select><p class="err" id="e-category" hidden></p></div>
         <div class="field"><label for="v-area">Area or base *</label><input id="v-area" name="area" maxlength="80" autocomplete="address-level2" placeholder="Example: East Legon, Accra" required><p class="err" id="e-area" hidden></p></div>
-        <div class="field"><label for="v-instagram">Business link (optional)</label><p class="hint" id="h-instagram">Instagram, website, portfolio or Google Business Profile. No link yet? You can still register; we will review your application manually.</p><input id="v-instagram" name="instagram" maxlength="300" type="text" inputmode="url" autocorrect="off" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="@yourbusiness or https://..." aria-describedby="h-instagram"><p class="err" id="e-instagram" hidden></p></div>
+        <div class="field"><label for="v-instagram">Instagram or portfolio link *</label><input id="v-instagram" name="instagram" maxlength="300" type="text" inputmode="text" autocorrect="off" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="@yourbusiness or portfolio link" required><p class="err" id="e-instagram" hidden></p></div>
+        <div class="field wide"><p class="hint" style="margin:0">Providing your website or Google Business Profile can help us verify your business faster and may speed up approval.</p></div>
+        <div class="field"><label for="v-business_website">Website (optional)</label><input id="v-business_website" name="business_website" maxlength="300" type="text" inputmode="url" autocorrect="off" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="https://yourbusiness.com"><p class="err" id="e-business_website" hidden></p></div>
+        <div class="field"><label for="v-google_business_profile">Google Business Profile (optional)</label><input id="v-google_business_profile" name="google_business_profile" maxlength="300" type="text" inputmode="url" autocorrect="off" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="Google Maps or profile link"><p class="err" id="e-google_business_profile" hidden></p></div>
         <div class="field"><label for="v-years">Years in business (optional)</label><input id="v-years" name="years" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="Example: 3"><p class="err" id="e-years" hidden></p></div>
         <div class="field wide"><label for="v-services">Services you offer *</label><textarea id="v-services" name="services" maxlength="600" placeholder="What do you offer, and for which events?" required></textarea><p class="err" id="e-services" hidden></p></div>
       </fieldset>
@@ -278,7 +281,9 @@
     area: () => val("area") ? "" : "Please add your area.",
     whatsapp: () => !val("whatsapp") ? "Please add your WhatsApp number." : phoneOk(val("whatsapp")) ? "" : "Please check this number. Use 10 digits starting with 0, or +233.",
     email: () => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val("email")) ? "" : "Please check your email address.",
-    instagram: () => !val("instagram") ? "" : /^(@[A-Za-z0-9._]{1,30}|(https?:\/\/)?(www\.)?(instagram\.com\/[A-Za-z0-9._]{1,30}|[A-Za-z0-9.-]+\.[A-Za-z]{2,})([/?#].*)?)$/i.test(val("instagram")) ? "" : "Please check your business link or Instagram handle.",
+    instagram: () => !val("instagram") ? "Please add your Instagram or portfolio link so we can verify your business." : /^(@[A-Za-z0-9._]{1,30}|(https?:\/\/)?(www\.)?(instagram\.com\/[A-Za-z0-9._]{1,30}|[A-Za-z0-9.-]+\.[A-Za-z]{2,})([/?#].*)?)$/i.test(val("instagram")) ? "" : "Please check your business link or Instagram handle.",
+    business_website: () => !val("business_website") || /^(?:https:\/\/)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?:[/?#].*)?$/i.test(val("business_website")) ? "" : "Please check your website link.",
+    google_business_profile: () => !val("google_business_profile") || /^(?:https:\/\/)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?:[/?#].*)?$/i.test(val("google_business_profile")) ? "" : "Please check your Google Business Profile link.",
     services: () => val("services") ? "" : "Please tell us the services you offer.",
     years: () => /^\d{0,2}$/.test(val("years")) ? "" : "Please type a number.",
     consent: () => form.elements.consent.checked ? "" : "Please tick this box so we can contact you about the Vendor Circle."
@@ -302,7 +307,7 @@
     const bad = [...form.elements].filter((el) => { if (!rules[el.name]) return false; const text = rules[el.name](); mark(el.name, text); return text; });
     if (bad.length) { msg.textContent = bad.length === 1 ? "One box still needs your attention." : bad.length + " boxes still need your attention."; return go(bad[0]); }
     const f = form.elements, data = { website: f.website.value };
-    ["business_name", "contact_name", "category", "area", "whatsapp", "email", "instagram", "years", "services"].forEach((k) => (data[k] = val(k)));
+    ["business_name", "contact_name", "category", "area", "whatsapp", "email", "instagram", "business_website", "google_business_profile", "years", "services"].forEach((k) => (data[k] = val(k)));
     ["directory_optin", "community_optin", "consent"].forEach((k) => (data[k] = f[k].checked));
     const params = new URLSearchParams(location.search);
     const source = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "ref"].map((k) => { const v = (params.get(k) || "").trim().slice(0, 80); return v ? k + "=" + v : ""; }).filter(Boolean).join("; ");
