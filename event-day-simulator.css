@@ -696,3 +696,24 @@ html:has(.gate[open]) { overflow: hidden; }
 #sim .setup-now { margin-top:0; }
 @media(max-width:760px){#sim .setup-grid .setup-type { display:grid; grid-template-columns:max-content minmax(0,1fr); gap:10px; align-items:center; }#sim .setup-grid .setup-type select{min-height:44px;}}
 @media(max-width:350px){#sim :is(.tactile-row,.tactile-field){grid-template-columns:minmax(0,1fr) minmax(68px,.34fr);}}
+
+
+/* Inventory edits stay together: one count, one add and one remove, without extra cards. */
+#sim .inventory-controls{display:grid;gap:8px;min-width:0;padding:0}
+#sim .inventory-stepper{display:grid;grid-template-columns:minmax(0,1fr) minmax(58px,.62fr) minmax(0,1fr);gap:6px;align-items:stretch}
+#sim .inventory-stepper .btn{min-width:0;min-height:48px;padding:5px 6px;font-size:.875rem;line-height:1.2}
+#sim .inventory-count{display:grid;place-content:center;text-align:center;border-block:1px solid var(--line-2);min-width:0;padding:4px 2px}
+#sim .inventory-count output{font:700 1.2rem/1 var(--body);color:var(--gel);font-variant-numeric:tabular-nums}
+#sim .inventory-count span{font-size:.6875rem;color:var(--ivory-2);white-space:nowrap}
+#sim .inventory-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#sim .inventory-actions .btn,#sim .inventory-undo{min-height:44px;padding:6px 10px;font-size:.875rem}
+#sim .inventory-actions .sim-say:empty{display:none}
+#sim .inventory-controls .hint{margin:0;font-size:.875rem}
+#sim .item-actions{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(2,minmax(0,1fr));gap:6px;align-items:stretch;margin-bottom:10px}
+#sim .item-actions .btn{min-width:0;min-height:48px;font-size:.875rem;padding:6px;white-space:normal}
+#sim .item-remove:not(:disabled){border-color:#f283a7;color:#ffd0df}
+#sim .item-remove:not(:disabled):hover{background:#482034}
+#sim :is(#item-panel,#sim-plan){scroll-margin-top:calc(var(--header-h) + 12px)}
+#sim .q-drop{color:#ffd0df;font-weight:600}
+@media(max-width:380px){#sim .item-actions{grid-template-columns:minmax(0,1.45fr) repeat(2,minmax(0,1fr));gap:4px}#sim .item-actions .btn,#sim .inventory-stepper .btn{font-size:.8rem;padding:4px}}
+@media print{#sim .inventory-controls,#sim .inventory-actions,#sim .item-actions{display:none!important}}

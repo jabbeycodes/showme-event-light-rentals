@@ -66,7 +66,7 @@ const bare=s=>({...s,elements:s.elements.map(({id,...e})=>e)});
  const m={...w,custom:['#123456','','#c41351']};same(S.colours(m),['#123456','#FFFFFF','#c41351']);
  for(const c of ['#123456','#c41351'])assert(S.planSvg(m).includes(c)&&S.solids(m).some(q=>q.c===c),c+' in both views');assert.notEqual(J(S.tint({...m,moment:'party'})),J(S.tint({...w,moment:'party'})),'accent colours the light');
  same(S.change(m,{decor:'emerald'}).custom,['','','']);
- const g=S.change(S.create('birthday'),{canopy:'none'});assert(ids(g).includes('canopy'));const off=S.change(g,{power:false});assert(ids(off).includes('power')&&!find(off,'generator'),'generator tick follows the plan');assert(find(S.change(off,{power:true}),'generator'));assert(!S.remove(g,find(g,'generator').id).power);assert(ids(S.change(w,{venue:'beach'})).includes('wind'));
+ const g=S.change(S.create('birthday'),{canopy:'none'});assert(ids(g).includes('canopy'));const off=S.change(g,{power:false});assert(ids(off).includes('power')&&!find(off,'generator'),'generator tick follows the plan');assert(find(S.change(off,{power:true}),'generator'));assert(!S.remove(g,find(g,'generator').id).power);const genLock=S.lock(g,find(g,'generator').id);const genOff=S.change(genLock,{power:false});assert(genOff.power&&find(genOff,'generator').locked,'locked generator is protected from bulk power removal');assert(ids(S.change(w,{venue:'beach'})).includes('wind'));
  assert(ids({...S.create('funeral'),decor:'purple'}).includes('tone'));assert(ids({...S.create('funeral'),custom:['#c41ad1','','']}).includes('tone'));assert(ids({...S.create('church'),decor:'funeral'}).includes('tone'));
  assert(ids({...w,stepfree:false}).includes('stepfree'));let one=w;for(const e of w.elements.filter(e=>e.kind==='exit'))one=S.remove(one,e.id);assert(ids(one).includes('exits'));
 }
@@ -84,6 +84,18 @@ const bare=s=>({...s,elements:s.elements.map(({id,...e})=>e)});
  const table=seats(s)[3],clash=S.move(s,table.id,find(s,'dance').x,find(s,'dance').y);assert(ids(clash).includes('clash'));assert(!ids(S.arrange(clash)).includes('clash'),'rearrange fixes it');
  const kept=S.arrange(S.lock(S.move(s,table.id,4,17),table.id));assert(kept.elements.some(e=>e.locked&&e.x===4&&e.y===17),'locked table stays');
  const reset=S.create('wedding');same(bare(reset),bare(S.create('wedding')));
+}
+// Adding two of the same kind then removing one leaves every other exact ID and position intact.
+{
+ for (const kind of [...S.PALETTE,...Object.keys(S.SEATING)]) {
+  let s=S.create('wedding'); s=S.add(S.add(s,kind),kind);
+  const group=s.elements.filter(e=>e.kind===kind), victim=group.at(-1), keep=group.at(-2);
+  assert(victim&&keep&&victim.id!==keep.id);
+  const after=S.remove(s,victim.id); assert.equal(after.elements.length,s.elements.length-1);
+  assert(!after.elements.some(e=>e.id===victim.id));
+  for(const e of s.elements.filter(e=>e.id!==victim.id)){const q=after.elements.find(x=>x.id===e.id);assert(q&&q.x===e.x&&q.y===e.y&&q.w===e.w&&q.h===e.h&&q.rot===e.rot);}
+  const locked=S.lock(s,victim.id);assert.equal(S.remove(locked,victim.id).elements.length,locked.elements.length);
+ }
 }
 // One scene, two views: after any edit the plan and the 360 solids give the same place, turn and size.
 {
@@ -345,6 +357,6 @@ for(const p of presets)for(const[w,l]of[[6,6],[60,80],[12,40]]){const s=S.change
  assert(!/\$\("[a-z-]*wa"\)\.addEventListener\("click"|currentTarget\.href/.test(js),'no WhatsApp address is changed during a tap');
  for(const id of ['b-wa','share-wa','ask-wa','q-wa'])assert(js.includes(`$("${id}").href = "https://wa.me/`)&&new RegExp(`id="${id}" data-own-wa`).test(page),id);
  for(const id of ['share-link','b-text','q-text','present-link'])assert(new RegExp(`<textarea class="share-link" id="${id}" rows="\\d" readonly aria-label="[^"]+" hidden>`).test(page),id+' is a readable fallback');
- assert(!/opacity:0/.test(js),'no invisible copy box');assert(/event-day-simulator\.css\?v=15/.test(page)&&/event-day-simulator\.js\?v=12/.test(page),'new asset versions');
+ assert(!/opacity:0/.test(js),'no invisible copy box');assert(/event-day-simulator\.css\?v=16/.test(page)&&/event-day-simulator\.js\?v=14/.test(page),'new asset versions');
 }
 console.log('PASS: package parity, preset scenes, seating maths and layouts, venues, canopies, decor and own colours, risks, element controls, one scene in two views, guest number, budget maths and privacy, target fit, suggestions and priorities, 23 event types, event master map, 360 motion, link round trip and bad input, page contract, print and share, short links and the unlock step.');
