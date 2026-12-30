@@ -765,8 +765,8 @@ body .links a { padding-inline:0; }
 }
 
 /* Social buttons (footer + mobile menu) */
-.social-row { display: flex; gap: var(--s3); flex-wrap: wrap; }
-.social-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px;
+.social-row { display: flex; align-items: stretch; gap: var(--s3); flex-wrap: nowrap; }
+.social-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; white-space: nowrap; justify-content: center;
   border: 1px solid var(--line-2, var(--line)); color: var(--ivory); text-decoration: none;
   font: 600 .8125rem/1 var(--label, inherit); letter-spacing: .04em; text-transform: uppercase; }
 .social-btn svg { width: 18px; height: 18px; flex: none; color: var(--magenta-hi); }
@@ -775,3 +775,18 @@ body .links a { padding-inline:0; }
 .footer-base .social-row { margin-inline: auto; }
 .menu-foot .social-row { margin-top: var(--s3); }
 .menu-foot .social-btn { flex: 1; justify-content: center; }
+
+/* Keep the three social links on one row even on narrow phones. */
+@media (max-width: 560px) {
+  .footer-base { row-gap: var(--s3); }
+  .footer-base .social-row { flex: 1 0 100%; width: 100%; margin-inline: 0; }
+  .footer-base .social-row, .menu-foot .social-row {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;
+  }
+  .social-btn { min-width: 0; padding-inline: 4px; gap: 5px; font-size: .6875rem; letter-spacing: 0; }
+  .social-btn svg { width: 15px; height: 15px; }
+}
+@media (max-width: 340px) {
+  .social-btn { font-size: .625rem; padding-inline: 3px; gap: 4px; }
+  .social-btn svg { width: 13px; height: 13px; }
+}

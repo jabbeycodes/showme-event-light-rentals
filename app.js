@@ -5,6 +5,16 @@
   const calm = reduce || !!(navigator.connection && navigator.connection.saveData);
   const $ = (s, p = document) => p.querySelector(s), $$ = (s, p = document) => [...p.querySelectorAll(s)];
 
+  /* A sticky header stays in view; explicit page-top scrolling keeps this link
+     reliable on mobile, while the body anchor works without JavaScript. */
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest("a[href='#top']");
+    if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    if (location.hash !== "#top") history.replaceState(history.state, "", location.pathname + location.search + "#top");
+    window.scrollTo({ top: 0, left: 0, behavior: reduce ? "auto" : "smooth" });
+  });
+
   /* Hero video: full truss of lights on display, looping. Poster image stays for
      reduced-motion, data-saver and no-JS visitors; the file only loads when it will play. */
   const heroVideo = $("[data-hero-video]");
