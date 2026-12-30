@@ -80,14 +80,24 @@
 #register:has(.done:not([hidden])) .section-head{display:none}
 .done{scroll-margin-top:calc(var(--header-h) + 16px)}
 /* Real simulator demonstration, not an advertising creative. */
-.sim-demo{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:center;margin:var(--s6) 0; padding:var(--s4) 0;border-top:1px solid var(--line-2);border-bottom:1px solid var(--line-2)}
+/* Put the real simulator in the opening view, beside the invitation. */
+.vendor-landing{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.14fr);gap:clamp(22px,3vw,46px);align-items:center;padding:var(--s4) 0 var(--s5);margin-bottom:var(--s5);border-bottom:1px solid var(--line-2)}
+.vendor-landing .vc-hero{gap:clamp(12px,1.8vw,28px);margin-top:0;flex-direction:row;align-items:center}
+.vendor-landing .vc-hero .vc-mark{width:clamp(74px,8vw,126px)}
+.vendor-landing .vc-hero h1{font-size:clamp(2.5rem,4.1vw,4.4rem);line-height:.98}
+.vendor-landing .tagline{margin-top:var(--s4);font-size:clamp(1.25rem,1.65vw,1.65rem)}
+.vendor-landing .page-intro{margin-top:var(--s3);font-size:clamp(1rem,1.1vw,1.15rem);line-height:1.5}
+.vendor-landing .cta-row{margin-top:var(--s4)}
+.sim-demo{min-width:0;display:grid;gap:var(--s3);margin:0}
 .sim-demo-media{min-width:0;margin:0;overflow:hidden;background:#101015;border-radius:8px}
 .sim-demo-media video{display:block;width:100%;height:auto;aspect-ratio:816/534;background:#101015;border:0;object-fit:contain}
-.sim-demo-copy{min-width:0}.sim-demo-copy h2{font-size:clamp(1.7rem,2.9vw,2.7rem);line-height:1.05;margin:.35em 0}
-.sim-demo-copy p:not(.hub-kicker){color:var(--ivory-2);line-height:1.5;margin:0 0 var(--s4)}
-.sim-demo-copy .btn{min-height:48px;white-space:normal}.sim-demo-copy .hub-kicker{margin:0}
-@media(max-width:760px){.sim-demo{grid-template-columns:minmax(0,1fr);gap:14px;margin:var(--s5) 0;padding:var(--s3) 0}.sim-demo-copy h2{margin:.22em 0}.sim-demo-copy p:not(.hub-kicker){margin-bottom:var(--s3)}}
-
+.sim-demo-copy{min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 14px;align-items:center}
+.sim-demo-copy .hub-kicker{grid-column:1/-1;margin:0}
+.sim-demo-copy h2{font-size:clamp(1.5rem,2.4vw,2.2rem);line-height:1.05;margin:0}
+.sim-demo-copy p:not(.hub-kicker){grid-column:1/-1;color:var(--ivory-2);line-height:1.5;font-size:.96rem;margin:0}
+.sim-demo-copy .btn{grid-column:2;grid-row:2;min-height:44px;padding-inline:14px;font-size:.9rem;white-space:normal}
+@media(max-width:920px){.vendor-landing{grid-template-columns:minmax(0,1fr);gap:var(--s4)}.vendor-landing .vc-hero .vc-mark{width:76px}.vendor-landing .vc-hero h1{font-size:clamp(2.25rem,7vw,3.5rem)}.sim-demo{gap:10px}.sim-demo-copy{grid-template-columns:minmax(0,1fr) auto}.sim-demo-copy .btn{font-size:.85rem}.vendor-landing .cta-row{gap:8px}.vendor-landing .cta-row .btn{min-height:44px;padding-inline:12px}}
+@media(max-width:420px){.sim-demo-copy .btn{grid-column:1/-1;grid-row:auto;justify-self:start}.sim-demo-copy h2{grid-column:1/-1}.sim-demo-copy p:not(.hub-kicker){grid-row:3}.vendor-landing .vc-hero .vc-mark{width:62px}.vendor-landing .vc-hero{gap:12px}}
 .done .vc-mark{width:72px;height:72px;margin-bottom:var(--s4)}
 .done h3{font-size:clamp(1.75rem,1.4rem + 1.4vw,2.5rem)}
 .done h4{margin-top:var(--s5);color:#D9C39A;font:600 1rem/1.4 var(--body)}
@@ -124,10 +134,13 @@
 <main id="main" class="page">
   <div class="wrap">
     <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">Accra Event Vendors Circle</span></nav>
+    <div class="vendor-landing">
+      <div class="vendor-landing-intro">
     <div class="vc-hero"><svg class="vc-mark" viewBox="0 0 48 48" aria-hidden="true"><use href="#vc"/></svg><div><h1><span>Accra Event</span> Vendors Circle</h1><p class="vc-by">Powered by ShowMe</p></div></div>
     <p class="tagline">Get Connected. Get Booked. Grow Together.</p>
-    <p class="page-intro">Free AI Tools for Vendors, business calculators and a growing community for event professionals. We are starting in Accra, and vendors across Ghana can join. Apply free to join. Free tools unlock on registration. Approved vendors privately receive the WhatsApp Community invite.</p>
+    <p class="page-intro">Free AI Tools for Vendors, business calculators and a growing community for event professionals in Accra and across Ghana.</p>
     <div class="cta-row"><a class="btn btn-wa" href="#register">Apply to join free</a><a class="btn btn-ghost" href="/vendor-resources#member-access">Open member tools</a></div><p class="hint" style="margin-top:10px">Free tools unlock on registration. WhatsApp Community access follows review and approval.</p>
+      </div>
     <section class="sim-demo" aria-labelledby="sim-demo-title">
       <figure class="sim-demo-media">
         <video id="simulator-demo-video" width="816" height="534" muted playsinline loop controls preload="none" poster="/assets/simulator-venue-preview-v1.webp" aria-label="Actual 360-degree simulator demonstration: wedding hall, traditional marriage, garden celebration, conference, pool party, rooftop gala, church programme and corporate event">
@@ -138,10 +151,11 @@
       <div class="sim-demo-copy">
         <p class="hub-kicker">Free 360° event simulator</p>
         <h2 id="sim-demo-title">See the event before it happens.</h2>
-        <p>Walk through eight example events, from wedding halls and garden parties to rooftop galas. Change the venue, seating, lighting and décor to build your own plan.</p>
+        <p>Explore eight event layouts, then change the venue, lighting, seating and décor in your own plan.</p>
         <a class="btn btn-wa" href="/simulator">Try the simulator free <span aria-hidden="true">→</span></a>
       </div>
     </section>
+    </div>
     <script>
     (() => {
       const video = document.getElementById('simulator-demo-video');
