@@ -763,3 +763,15 @@ body .links a { padding-inline:0; }
 @media (forced-colors: active) {
   :is(.pkgs, .hub-grid, .gear, .event-rows, .partners, .who, .inside, .cards, .paths) > * { border-color: CanvasText; }
 }
+
+/* Social buttons (footer + mobile menu) */
+.social-row { display: flex; gap: var(--s3); flex-wrap: wrap; }
+.social-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px;
+  border: 1px solid var(--line-2, var(--line)); color: var(--ivory); text-decoration: none;
+  font: 600 .8125rem/1 var(--label, inherit); letter-spacing: .04em; text-transform: uppercase; }
+.social-btn svg { width: 18px; height: 18px; flex: none; color: var(--magenta-hi); }
+.social-btn:hover { border-color: var(--magenta); text-decoration: none; }
+.social-btn:focus-visible { outline: 2px solid var(--magenta-hi); outline-offset: 3px; }
+.footer-base .social-row { margin-inline: auto; }
+.menu-foot .social-row { margin-top: var(--s3); }
+.menu-foot .social-btn { flex: 1; justify-content: center; }
