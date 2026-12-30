@@ -18,14 +18,14 @@ const run=(reduce=false)=>{
  assert.equal(canvas.hidden,false);assert.equal(video.hidden,true);assert.equal(surface.dataset.scene,'1');assert(painted>0);
  visibility([{isIntersecting:true}]);
  function tick(ms){now+=ms;const f=[...rafs.values()];rafs.clear();for(const x of f)x(now)}
- if(!reduce){for(let i=0;i<8;i++){tick(6600);assert.equal(surface.dataset.scene,String((i+1)%8+1));assert(meta.textContent.includes('guests'));}}
+ if(!reduce){for(let i=0;i<8;i++){const angles=[];for(let j=0;j<44;j++){tick(100);angles.push(Number(canvas['aria-valuenow']));assert.equal(surface.dataset.scene,String(i+1));}assert(angles.some(a=>a>80&&a<110)&&angles.some(a=>a>170&&a<200)&&angles.some(a=>a>260&&a<290),"orbit must pass all quadrants");for(let j=0;j<2&&surface.dataset.scene===String(i+1);j++)tick(100);assert.equal(surface.dataset.scene,String((i+1)%8+1));assert(meta.textContent.includes('guests'));}}
  const angle=canvas['aria-valuenow'];
  call(canvas,'pointerdown',{isPrimary:true,button:0,pointerId:1,pointerType:'mouse',clientX:100,clientY:100});
  now+=80;call(canvas,'pointermove',{pointerId:1,clientX:200,clientY:125});
  assert.notEqual(canvas['aria-valuenow'],angle);
  call(canvas,'pointerup',{pointerId:1});tick(60);
  const before=surface.dataset.scene;
- if(!reduce){call(toggle,'click');tick(10000);assert.equal(surface.dataset.scene,before);call(toggle,'click');tick(6600);assert.notEqual(surface.dataset.scene,before);}
+ if(!reduce){call(toggle,'click');tick(10000);assert.equal(surface.dataset.scene,before);call(toggle,'click');for(let j=0;j<65;j++)tick(100);assert.notEqual(surface.dataset.scene,before);}
  else{tick(10000);assert.equal(surface.dataset.scene,before);}
  visibility([{isIntersecting:false}]);assert.equal(rafs.size,0);
  console.log('PASS',reduce?'reduced motion':'automatic cycle', 'drag, pause, offscreen render stop');
