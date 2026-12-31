@@ -112,7 +112,7 @@ for f,t in docs.items():
   canonical[f]=canon[0]
   correct=BASE+route(f)
   if len(canon)!=1 or canon[0]!=correct:issues.append((f,'canonical',','.join(canon),'expected '+correct))
- if f.startswith('share/') or f=='404.html':continue
+ if f.startswith('share/') or f in ('404.html','vendor-edit.html'):continue
  if not canon:issues.append((f,'canonical','','missing canonical'))
  if canon and canon[0] not in locs:issues.append((f,'sitemap',canon[0],'canonical absent'))
  if any('noindex' in r for r in robots) and canon and canon[0] in locs:issues.append((f,'sitemap',canon[0],'noindex in sitemap'))

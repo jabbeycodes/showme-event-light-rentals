@@ -202,6 +202,7 @@
         <div class="field"><label for="v-business_website">Website (optional)</label><input id="v-business_website" name="business_website" maxlength="300" type="text" inputmode="url" autocorrect="off" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="https://yourbusiness.com"><p class="err" id="e-business_website" hidden></p></div>
         <div class="field"><label for="v-google_business_profile">Google Business Profile (optional)</label><input id="v-google_business_profile" name="google_business_profile" maxlength="300" type="text" inputmode="url" autocorrect="off" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="Google Maps or profile link"><p class="err" id="e-google_business_profile" hidden></p></div>
         <div class="field"><label for="v-years">Years in business (optional)</label><input id="v-years" name="years" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="Example: 3"><p class="err" id="e-years" hidden></p></div>
+        <div class="field wide"><label for="v-images">Work images (optional, up to 3)</label><input id="v-images" name="images" type="file" accept="image/jpeg,image/png,image/webp" multiple><p class="hint">JPG, PNG or WebP, 2 MB each. Shown in the directory only after approval.</p><p class="err" id="e-images" hidden></p></div>
         <div class="field wide"><label for="v-services">Services you offer *</label><textarea id="v-services" name="services" maxlength="600" placeholder="What do you offer, and for which events?" required></textarea><p class="err" id="e-services" hidden></p></div>
       </fieldset>
       <fieldset class="part"><legend><b>3</b><span>What you want <small>Part 3 of 3</small></span></legend>
@@ -320,6 +321,9 @@
     e.preventDefault(); if (send.disabled) return; msg.textContent = "";
     /* Page order, so focus lands on the first box that needs attention */
     const bad = [...form.elements].filter((el) => { if (!rules[el.name]) return false; const text = rules[el.name](); mark(el.name, text); return text; });
+    const imageFiles=[...form.elements.images.files];
+    const imageError=imageFiles.length>3?"Choose up to 3 images.":imageFiles.some(f=>!["image/jpeg","image/png","image/webp"].includes(f.type))?"Use JPG, PNG or WebP images.":imageFiles.some(f=>f.size>2097152)?"Each image must be 2 MB or smaller.":"";
+    if(imageError){const e=$("e-images");e.textContent=imageError;e.hidden=false;msg.textContent=imageError;return go(form.elements.images)}
     if (bad.length) { msg.textContent = bad.length === 1 ? "One box still needs your attention." : bad.length + " boxes still need your attention."; return go(bad[0]); }
     const f = form.elements, data = { website: f.website.value };
     ["business_name", "contact_name", "category", "area", "whatsapp", "email", "instagram", "business_website", "google_business_profile", "years", "services"].forEach((k) => (data[k] = k === "instagram" ? portfolioUrl(val(k)) : val(k)));
@@ -332,12 +336,19 @@
       const r = await fetch("/pickup/api/vendor-register", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(data) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.ok) { if (j.field && rules[j.field]) { mark(j.field, j.error); go(f[j.field]); } throw new Error(j.error || "Something went wrong. Please try again, or call 024 600 4964."); }
-      done(j, data);
+      await uploadImages(j); done(j, data);
     } catch (err) {
       msg.textContent = err instanceof TypeError ? "We could not reach the server. Check your connection and tap Apply to join free again." : err.message;
       send.disabled = false; send.textContent = "Apply to join free";
     }
   });
+  async function uploadImages(j) {
+    const files = [...form.elements.images.files].slice(0, 3);
+    if (!files.length || !j.access) return;
+    for (let i = 0; i < files.length; i++) {
+      try { await fetch("/pickup/api/vendor-image?slot=" + (i + 1), { method: "POST", headers: { authorization: "Bearer " + j.access, "content-type": files[i].type }, body: files[i] }); } catch (_) {}
+    }
+  }
   function done(j, d) {
     const again = !!j.already_registered;
     /* The access token opens the member resources on this device. Without storage, the number and email still open them. */
