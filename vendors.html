@@ -203,6 +203,7 @@
         <div class="field"><label for="v-google_business_profile">Google Business Profile (optional)</label><input id="v-google_business_profile" name="google_business_profile" maxlength="300" type="text" inputmode="url" autocorrect="off" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="Google Maps or profile link"><p class="err" id="e-google_business_profile" hidden></p></div>
         <div class="field"><label for="v-years">Years in business (optional)</label><input id="v-years" name="years" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="Example: 3"><p class="err" id="e-years" hidden></p></div>
         <div class="field wide"><label for="v-images">Work images (optional, up to 3)</label><input id="v-images" name="images" type="file" accept="image/jpeg,image/png,image/webp" multiple><p class="hint">JPG, PNG or WebP, 2 MB each. Shown in the directory only after approval.</p><p class="err" id="e-images" hidden></p></div>
+        <div class="field wide"><label for="v-bio">Bio (optional)</label><textarea id="v-bio" name="bio" maxlength="600" placeholder="Tell clients about your business, experience and style. Shown on your directory profile."></textarea></div>
         <div class="field wide"><label for="v-services">Services you offer *</label><textarea id="v-services" name="services" maxlength="600" placeholder="What do you offer, and for which events?" required></textarea><p class="err" id="e-services" hidden></p></div>
       </fieldset>
       <fieldset class="part"><legend><b>3</b><span>What you want <small>Part 3 of 3</small></span></legend>
@@ -326,7 +327,7 @@
     if(imageError){const e=$("e-images");e.textContent=imageError;e.hidden=false;msg.textContent=imageError;return go(form.elements.images)}
     if (bad.length) { msg.textContent = bad.length === 1 ? "One box still needs your attention." : bad.length + " boxes still need your attention."; return go(bad[0]); }
     const f = form.elements, data = { website: f.website.value };
-    ["business_name", "contact_name", "category", "area", "whatsapp", "email", "instagram", "business_website", "google_business_profile", "years", "services"].forEach((k) => (data[k] = k === "instagram" ? portfolioUrl(val(k)) : val(k)));
+    ["business_name", "contact_name", "category", "area", "whatsapp", "email", "instagram", "business_website", "google_business_profile", "years", "services", "bio"].forEach((k) => (data[k] = k === "instagram" ? portfolioUrl(val(k)) : val(k)));
     ["directory_optin", "community_optin", "consent"].forEach((k) => (data[k] = f[k].checked));
     const params = new URLSearchParams(location.search);
     const source = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "ref"].map((k) => { const v = (params.get(k) || "").trim().slice(0, 80); return v ? k + "=" + v : ""; }).filter(Boolean).join("; ");

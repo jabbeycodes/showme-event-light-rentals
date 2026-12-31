@@ -54,7 +54,7 @@
 .cards p{color:var(--ivory-2);overflow-wrap:anywhere}
 .cards .what{flex:1;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
 .cards .ig{align-self:flex-start;overflow-wrap:anywhere}
-.cards .btn{margin-top:auto}
+.cards .btn{margin-top:auto}.detail-link{display:flex;flex-direction:column;gap:var(--s3);color:inherit;text-decoration:none}.detail-link:focus-visible{outline:2px solid var(--magenta-hi);outline-offset:4px}.view{color:var(--magenta-hi);font-weight:700}
 .empty{padding:clamp(var(--s5),4vw,var(--s7));border:1px solid var(--line-2)}
 .empty h3{font-size:clamp(1.75rem,1.4rem + 1.4vw,2.5rem)}
 .empty p{margin-top:var(--s4);color:var(--ivory-2);max-width:62ch}
@@ -161,10 +161,13 @@ addEventListener("click", (e) => { if (e.target.closest("[data-own-wa]")) { e.st
   let all = [], cat = "";
   function openGallery(v){const d=$("gallery");$("gallery-title").textContent=v.business_name;$("gallery-images").replaceChildren(...(v.images||[]).map(i=>{const img=el("img","work");img.src=i.url;img.alt=v.business_name+" work image "+i.slot;return img}));d.showModal()}
   $("gallery-close").onclick=()=>$("gallery").close();
+  const slug = (s) => String(s || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   function card(v) {
-    const li = el("li"); li.append(el("p", "hub-kicker", v.category), el("h3", "", v.business_name), el("p", "", v.area));
-    if (v.images && v.images.length) { const img = el("img", "work"); img.src = v.images[0].url; img.alt = v.business_name + " work"; img.loading = "lazy"; img.onclick = () => openGallery(v); li.append(img); }
-    if (v.services) li.append(el("p", "what", v.services));
+    const li = el("li"); const link = el("a", "detail-link"); link.href = "/vendor?v=" + slug(v.business_name); link.setAttribute("aria-label", "View details for " + v.business_name);
+    link.append(el("p", "hub-kicker", v.category), el("h3", "", v.business_name), el("p", "", v.area));
+    if (v.images && v.images.length) { const img = el("img", "work"); img.src = v.images[0].url; img.alt = v.business_name + " work"; img.loading = "lazy"; link.append(img); }
+    const excerpt=(v.bio||v.services||"").slice(0,180); if (excerpt) link.append(el("p", "what", excerpt));
+    link.append(el("span", "view", "View details →")); li.append(link);
     const portfolio = portfolioUrl(v.portfolio || v.instagram || "");
     if (portfolio) { const ig = portfolio.match(/^https:\/\/instagram\.com\/([A-Za-z0-9._]{1,30})$/); const a = el("a", "text-link ig", ig ? "@" + ig[1] : "View portfolio"); a.href = portfolio; a.target = "_blank"; a.rel = "noopener nofollow"; a.setAttribute("aria-label", (ig ? "Instagram" : "Portfolio") + " for " + v.business_name); li.append(a); }
     if (/^\d{9,15}$/.test(v.whatsapp || "")) { const a = el("a", "btn btn-wa", "WhatsApp"); a.dataset.ownWa = ""; a.setAttribute("aria-label", "WhatsApp " + v.business_name); a.href = "https://wa.me/" + v.whatsapp + "?text=" + encodeURIComponent("Hello " + v.business_name + ", I found you in the Accra Event Vendors Circle directory. I am planning an event."); a.target = "_blank"; a.rel = "noopener"; li.append(a); }
