@@ -60,7 +60,8 @@
 .empty p{margin-top:var(--s4);color:var(--ivory-2);max-width:62ch}
 .empty>.btn{margin-top:var(--s5)}
 @media(max-width:980px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:640px){.cards{grid-template-columns:minmax(0,1fr)}.cta-row .btn{flex:1 1 auto}}
+@media(max-width:760px){.dir{margin-top:var(--s5)}.finder{gap:var(--s2);margin-bottom:var(--s4)}.finder .field{max-width:none}.finder label{font-size:.875rem}.finder input{min-height:44px;padding-block:10px}.finder .chips{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin-inline:calc(-1 * clamp(20px,4vw,40px));padding-inline:clamp(20px,4vw,40px);max-width:100vw}.finder .chips::-webkit-scrollbar{display:none}.finder .chip{flex:0 0 auto;min-height:38px;padding:0 12px;font-size:.875rem;white-space:nowrap}.count{margin:0;font-size:.875rem}}
+@media(max-width:640px){.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}.cards li{gap:8px;padding:14px 0}.cards h3{font-size:1.05rem;line-height:1.15}.cards p{font-size:.875rem;line-height:1.4}.cards .what{-webkit-line-clamp:3}.cards .ig{font-size:.875rem}.cards .btn{min-height:42px;padding:9px 10px;font-size:.875rem;text-align:center}.cta-row .btn{flex:1 1 auto}}
 </style>
 <link rel="stylesheet" href="/form-theme.css?v=4">
 <script src="/meta-pixel.js?v=1" defer></script></head>
@@ -140,11 +141,27 @@ addEventListener("click", (e) => { if (e.target.closest("[data-own-wa]")) { e.st
 (() => {
   const $ = (id) => document.getElementById(id);
   const el = (tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text) x.textContent = text; return x; };
+  const portfolioUrl = (raw) => {
+    const v = String(raw || "").trim();
+    if (!v || /\s/.test(v)) return "";
+    const handle = v.replace(/^@/, "");
+    if (/^[A-Za-z0-9._]{1,30}$/.test(handle) && !handle.startsWith(".") && !handle.endsWith(".") && !handle.includes("..")) return "https://instagram.com/" + handle;
+    try {
+      const u = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(v) ? v : "https://" + v);
+      if (!["http:", "https:"].includes(u.protocol) || u.username || u.password || !/^(?:[a-z0-9-]+\.)+[a-z]{2,}$/i.test(u.hostname)) return "";
+      if (/(^|\.)instagram\.com$/i.test(u.hostname)) {
+        const h = u.pathname.split("/").filter(Boolean)[0] || "";
+        return /^[A-Za-z0-9._]{1,30}$/.test(h) && !h.startsWith(".") && !h.endsWith(".") && !h.includes("..") ? "https://instagram.com/" + h : "";
+      }
+      return u.href;
+    } catch (_) { return ""; }
+  };
   let all = [], cat = "";
   function card(v) {
     const li = el("li"); li.append(el("p", "hub-kicker", v.category), el("h3", "", v.business_name), el("p", "", v.area));
     if (v.services) li.append(el("p", "what", v.services));
-    if (/^[A-Za-z0-9._]{1,30}$/.test(v.instagram || "")) { const a = el("a", "text-link ig", "@" + v.instagram); a.href = "https://www.instagram.com/" + v.instagram + "/"; a.target = "_blank"; a.rel = "noopener nofollow"; li.append(a); }
+    const portfolio = portfolioUrl(v.instagram || "");
+    if (portfolio) { const ig = portfolio.match(/^https:\/\/instagram\.com\/([A-Za-z0-9._]{1,30})$/); const a = el("a", "text-link ig", ig ? "@" + ig[1] : "View portfolio"); a.href = portfolio; a.target = "_blank"; a.rel = "noopener nofollow"; a.setAttribute("aria-label", (ig ? "Instagram" : "Portfolio") + " for " + v.business_name); li.append(a); }
     if (/^\d{9,15}$/.test(v.whatsapp || "")) { const a = el("a", "btn btn-wa", "WhatsApp"); a.dataset.ownWa = ""; a.setAttribute("aria-label", "WhatsApp " + v.business_name); a.href = "https://wa.me/" + v.whatsapp + "?text=" + encodeURIComponent("Hello " + v.business_name + ", I found you in the Accra Event Vendors Circle directory. I am planning an event."); a.target = "_blank"; a.rel = "noopener"; li.append(a); }
     return li;
   }
