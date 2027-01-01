@@ -55,6 +55,6 @@ for(const r of all){assert.deepEqual(Object.keys(r.body).sort(),['event','surfac
 {const read=n=>fs.readFileSync(new URL('../'+n,import.meta.url),'utf8'),js=read('event-day-simulator.js');
  assert.equal((js.match(/showme:sim/g)||[]).length,1);const calls=[...js.matchAll(/(?<![\w.$"-])count\(([^)]*)\)/g)].map(m=>m[1]);
  assert(calls.length>=6&&calls.every(c=>c==='what'||/^"sim_[a-z_]+"$/.test(c)),calls.join());
- for(const f of fs.readdirSync(new URL('..',import.meta.url)).filter(f=>f.endsWith('.html'))){const v=read(f).match(/conversion-events\.js[^"]*/g);if(v)assert.deepEqual(v,['conversion-events.js?v='+(['index.html','vendors.html','vendor-resources.html'].includes(f)?'4':'2')],f);}
+ for(const f of fs.readdirSync(new URL('..',import.meta.url)).filter(f=>f.endsWith('.html'))){const v=read(f).match(/conversion-events\.js[^"]*/g);if(v)assert.deepEqual(v,['conversion-events.js?v='+(['vendors.html','simulator.html'].includes(f)?'5':['index.html','vendor-resources.html'].includes(f)?'4':'2')],f);}
 }
 console.log('PASS: page views, broad sources, simulator events, event allowlist, one start per page, no form values/queries/IDs, protected routes, GPC/DNT, registered and public group links.');

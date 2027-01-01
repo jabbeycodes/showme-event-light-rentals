@@ -32,7 +32,7 @@
 <link rel="stylesheet" href="style.css?v=57">
 <link rel="stylesheet" href="circle.css?v=3">
 <script>document.documentElement.classList.add("js");if(navigator.connection&&navigator.connection.saveData)document.documentElement.classList.add("calm")</script>
-<script src="/conversion-events.js?v=4" defer></script><script src="app.js?v=40" defer></script>
+<script src="/conversion-events.js?v=5" defer></script><script src="app.js?v=40" defer></script>
 <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"/assets/*"}}]},"eagerness":"moderate"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":["LocalBusiness","ProfessionalService"],"@id":"https://rentals.showmeworld.app/#business","name":"ShowMe Event Light Rentals","url":"https://rentals.showmeworld.app/","telephone":"+233246004964","image":"https://rentals.showmeworld.app/assets/og-card.jpg","logo":"https://rentals.showmeworld.app/assets/logo-dark-512.png","description":"Stage lighting and event light rental in Accra, Ghana, with delivery, professional setup and an onsite technician for weddings, parties, concerts, church programs and corporate events.","address":{"@type":"PostalAddress","addressLocality":"La","addressRegion":"Greater Accra","addressCountry":"GH"},"currenciesAccepted":"GHS","areaServed":[{"@type":"Place","name":"Accra"},{"@type":"Place","name":"La"},{"@type":"Place","name":"Labadi"},{"@type":"Place","name":"Osu"},{"@type":"Place","name":"East Legon"},{"@type":"Place","name":"Cantonments"},{"@type":"Place","name":"Airport Residential Area"},{"@type":"Place","name":"Spintex"},{"@type":"Place","name":"Tema"},{"@type":"Place","name":"Adenta"},{"@type":"Place","name":"Madina"},{"@type":"Place","name":"Dansoman"},{"@type":"Place","name":"Kasoa"}],"contactPoint":[{"@type":"ContactPoint","telephone":"+233246004964","contactType":"bookings","areaServed":"GH","availableLanguage":"English"}],"priceRange":"GH₵50 to GH₵8,000","sameAs":["https://www.instagram.com/showmerentals/","https://www.facebook.com/profile.php?id=61595593545322", "https://www.tiktok.com/@showmerentals"],"openingHoursSpecification":{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"],"opens":"00:00","closes":"23:59"}},{"@type":"WebPage","@id":"https://rentals.showmeworld.app/vendors#webpage","url":"https://rentals.showmeworld.app/vendors","name":"Accra Event Vendors Circle | Free for Event Vendors in Ghana","description":"Join the Accra Event Vendors Circle free. AI prompt tools, quotations, invoices and profit calculators unlock when you register. Apply free to join. Free tools unlock on registration. WhatsApp Community and directory listing follow review and approval.","inLanguage":"en-GH","dateModified":"2026-12-28","publisher":{"@id":"https://rentals.showmeworld.app/#business"}},{"@type":"Service","@id":"https://rentals.showmeworld.app/vendors#service","name":"Accra Event Vendors Circle","alternateName":"Vendor Circle","serviceType":"Membership circle for event vendors","description":"Free circle for event vendors, run by ShowMe. Starting in Accra and open to vendors across Ghana, with business tools, a vendor directory, job referrals and a WhatsApp Community.","url":"https://rentals.showmeworld.app/vendors","provider":{"@id":"https://rentals.showmeworld.app/#business"},"areaServed":[{"@type":"City","name":"Accra"},{"@type":"Country","name":"Ghana"}],"audience":{"@type":"BusinessAudience","audienceType":"Event vendors"},"offers":{"@type":"Offer","price":0,"priceCurrency":"GHS"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://rentals.showmeworld.app/"},{"@type":"ListItem","position":2,"name":"Accra Event Vendors Circle","item":"https://rentals.showmeworld.app/vendors"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is the Accra Event Vendors Circle free?","acceptedAnswer":{"@type":"Answer","text":"Yes. Registration, the free resources and a directory listing cost nothing."}},{"@type":"Question","name":"Who can join?","acceptedAnswer":{"@type":"Answer","text":"Anyone who supplies events in Ghana: planners, decorators, DJs, sound teams, venues, photographers, MCs, caterers, rental companies, makeup artists, bakers, ushers, and church or funeral organisers. We are starting in Accra, and vendors across Ghana can register."}},{"@type":"Question","name":"What happens after I register?","acceptedAnswer":{"@type":"Answer","text":"Your free AI tools unlock immediately. We then review your application. Approved vendors privately receive the WhatsApp Community invite. If you request a public directory listing, our team reviews it before publishing."}},{"@type":"Question","name":"What will the public see in the directory?","acceptedAnswer":{"@type":"Answer","text":"Only your business name, category, area, services, Instagram name and WhatsApp number. Your own name and email address are not shown. You are listed only if you ask for it and we approve it."}},{"@type":"Question","name":"Does joining guarantee me jobs?","acceptedAnswer":{"@type":"Answer","text":"No. We are honest about that. The Circle gives you tools, contacts and a place where jobs are shared. Getting booked still depends on your work, your price and how fast you reply."}},{"@type":"Question","name":"Who runs the Circle, and how do I leave?","acceptedAnswer":{"@type":"Answer","text":"ShowMe Event Light Rentals in La, Accra runs it. To change your details or leave, message us on WhatsApp from the number you registered and we will update or remove your registration."}}]}]}</script>
 <style>
@@ -54,6 +54,14 @@
 .vform{position:relative;display:grid;max-width:980px}
 .vform .part+.part{border-top:0}
 .vform .send{margin-top:var(--s5)}
+.vprogress{max-width:980px;margin:0 0 var(--s4);padding:14px 16px;border:1px solid var(--line-2);background:var(--surface);border-radius:var(--radius-sm)}
+.vprogress p{margin:0 0 8px;color:var(--ivory-2);font-size:.9375rem}.vprogress strong{color:var(--ivory)}
+.vbar{height:8px;background:#2a2430;border-radius:99px;overflow:hidden}.vbar i{display:block;height:100%;width:0;background:var(--magenta-hi);transition:width .25s}
+.vproof{margin-top:10px}.vproof a{color:#FFD084}
+.voptional{max-width:980px;border:1px solid var(--line-2);border-top:0;background:var(--stage)}
+.voptional summary{cursor:pointer;padding:18px clamp(20px,3vw,var(--s6));font-weight:700;color:#D9C39A;min-height:56px}
+.voptional .part{border:0}
+@media(max-width:640px){.vform .send{position:sticky;bottom:0;z-index:5;padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#0B0B10 22%)}.vform .send .btn{width:100%}}
 .part{min-width:0;margin:0;padding:clamp(20px,3vw,var(--s6));border:1px solid var(--line-2);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s5) var(--s4)}
 .part legend{float:left;grid-column:1/-1;display:flex;align-items:center;gap:var(--s3);width:100%;padding:0;font:400 1.625rem/1.1 var(--display);letter-spacing:.02em;text-transform:uppercase}
 .part legend b{flex:none;color:var(--gel);font-weight:400}
@@ -185,28 +193,17 @@
     <section class="section how" aria-labelledby="how-title"><div class="section-head"><h2 id="how-title">How it works</h2><p class="lead">Free tools unlock on registration. WhatsApp Community and directory listing follow review and approval.</p></div>
     <ol class="steps"><li><b aria-hidden="true">1</b><h3>Apply to join free</h3><p>Fill the form below so we can verify your event business. It takes a few minutes and there is no fee.</p></li><li><b aria-hidden="true">2</b><h3>Unlock free AI and business tools</h3><p>The tools and templates unlock on your phone the moment you register.</p></li><li><b aria-hidden="true">3</b><h3>We review your application</h3><p>We check that you run a real event business in Ghana.</p></li><li><b aria-hidden="true">4</b><h3>Approved vendors get the invite</h3><p>Approved vendors privately receive the WhatsApp Community invite.</p></li><li><b aria-hidden="true">5</b><h3>Appear in the directory</h3><p>If you asked to be listed, your business goes live after approval.</p></li></ol></section>
 
-    <section class="section" id="register" aria-labelledby="reg-title" data-has-cta><div class="section-head"><h2 id="reg-title">Apply to join free</h2><p class="lead">Three short parts. Boxes marked * are needed. Free tools unlock on registration. WhatsApp Community and public directory access follow review and approval. Already registered? <a href="/vendor-resources#member-access">Unlock your tools instead.</a></p></div>
+    <section class="section" id="register" aria-labelledby="reg-title" data-has-cta><div class="section-head"><h2 id="reg-title">Apply to join free</h2><p class="lead">Start with 6 boxes. That is enough to apply. The rest is optional and you can add it later. Boxes marked * are needed. Free tools unlock on registration. WhatsApp Community and public directory access follow review and approval. Already registered? <a href="/vendor-resources#member-access">Unlock your tools instead.</a></p></div>
+    <div class="vprogress" aria-live="polite"><p><strong id="v-progress-text">Step 1: 0 of 6 needed boxes done</strong></p><div class="vbar" role="progressbar" aria-label="Application progress" aria-valuemin="0" aria-valuemax="6" aria-valuenow="0" id="v-progress-bar"><i id="v-progress-fill"></i></div><p class="vproof" id="v-proof">Founding vendors are joining now. <a href="/vendor-directory">Preview the vendor directory</a> to see how your listing will look.</p></div>
     <form id="vendorForm" class="vform" method="post" aria-labelledby="reg-title" novalidate data-clarity-mask="True">
       <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-      <fieldset class="part"><legend><b>1</b><span>About you <small>Part 1 of 3</small></span></legend>
-        <div class="field"><label for="v-contact_name">Your name *</label><input id="v-contact_name" name="contact_name" maxlength="80" autocomplete="name" required><p class="err" id="e-contact_name" hidden></p></div>
+      <fieldset class="part"><legend><b>1</b><span>Apply in about a minute <small>Step 1 of 1 needed. Optional details are below and never block you.</small></span></legend>
+        <div class="field"><label for="v-business_name">Business name *</label><input id="v-business_name" name="business_name" maxlength="100" autocomplete="organization" required><p class="err" id="e-business_name" hidden></p></div>
+        <div class="field"><label for="v-category">Category *</label><select id="v-category" name="category" autocomplete="organization-title" required><option value="">Choose what you do</option><option>Event planner</option><option>Decorator</option><option>DJ and sound</option><option>Venue</option><option>Photo and video</option><option>MC or host</option><option>Caterer</option><option>Rental company</option><option>Makeup and styling</option><option>Cake and desserts</option><option>Ushers and protocol</option><option>Church or funeral organiser</option><option>Other event service</option></select><p class="err" id="e-category" hidden></p></div>
+        <div class="field"><label for="v-area">Area or base *</label><input id="v-area" name="area" maxlength="80" autocomplete="address-level2" placeholder="Example: East Legon, Accra" required><p class="err" id="e-area" hidden></p></div>
         <div class="field"><label for="v-whatsapp">WhatsApp number *</label><p class="hint" id="h-whatsapp">The number clients reach you on.</p><input id="v-whatsapp" name="whatsapp" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="024 000 0000" aria-describedby="h-whatsapp" required><p class="err" id="e-whatsapp" hidden></p></div>
         <div class="field"><label for="v-email">Email *</label><p class="hint" id="h-email">With your WhatsApp number, this unlocks the resources on another phone.</p><input id="v-email" name="email" type="email" inputmode="email" maxlength="160" autocomplete="email" placeholder="you@gmail.com" spellcheck="false" aria-describedby="h-email" required><p class="err" id="e-email" hidden></p></div>
-      </fieldset>
-      <fieldset class="part"><legend><b>2</b><span>Your business <small>Part 2 of 3</small></span></legend>
-        <div class="field"><label for="v-business_name">Business name *</label><input id="v-business_name" name="business_name" maxlength="100" autocomplete="organization" required><p class="err" id="e-business_name" hidden></p></div>
-        <div class="field"><label for="v-category">Category *</label><select id="v-category" name="category" required><option value="">Choose what you do</option><option>Event planner</option><option>Decorator</option><option>DJ and sound</option><option>Venue</option><option>Photo and video</option><option>MC or host</option><option>Caterer</option><option>Rental company</option><option>Makeup and styling</option><option>Cake and desserts</option><option>Ushers and protocol</option><option>Church or funeral organiser</option><option>Other event service</option></select><p class="err" id="e-category" hidden></p></div>
-        <div class="field"><label for="v-area">Area or base *</label><input id="v-area" name="area" maxlength="80" autocomplete="address-level2" placeholder="Example: East Legon, Accra" required><p class="err" id="e-area" hidden></p></div>
-        <div class="field"><label for="v-instagram">Instagram or portfolio link *</label><input id="v-instagram" name="instagram" maxlength="300" type="text" inputmode="url" autocorrect="off" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="@yourbusiness or https://instagram.com/yourbusiness" aria-describedby="h-instagram" required><p class="hint" id="h-instagram">This link will be used on our online directory so clients can view your work and contact you.</p><p class="err" id="e-instagram" hidden></p></div>
-        <div class="field wide"><p class="hint" style="margin:0">Providing your website or Google Business Profile can help us verify your business faster and may speed up approval.</p></div>
-        <div class="field"><label for="v-business_website">Website (optional)</label><input id="v-business_website" name="business_website" maxlength="300" type="text" inputmode="url" autocorrect="off" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="https://yourbusiness.com"><p class="err" id="e-business_website" hidden></p></div>
-        <div class="field"><label for="v-google_business_profile">Google Business Profile (optional)</label><input id="v-google_business_profile" name="google_business_profile" maxlength="300" type="text" inputmode="url" autocorrect="off" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="Google Maps or profile link"><p class="err" id="e-google_business_profile" hidden></p></div>
-        <div class="field"><label for="v-years">Years in business (optional)</label><input id="v-years" name="years" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="Example: 3"><p class="err" id="e-years" hidden></p></div>
-        <div class="field wide"><label for="v-images">Work images (optional, up to 3)</label><input id="v-images" name="images" type="file" accept="image/jpeg,image/png,image/webp" multiple><p class="hint">JPG, PNG or WebP, 2 MB each. Shown in the directory only after approval.</p><p class="err" id="e-images" hidden></p></div>
-        <div class="field wide"><label for="v-bio">Bio (optional)</label><textarea id="v-bio" name="bio" maxlength="600" placeholder="Tell clients about your business, experience and style. Shown on your directory profile."></textarea></div>
-        <div class="field wide"><label for="v-services">Services you offer *</label><textarea id="v-services" name="services" maxlength="600" placeholder="What do you offer, and for which events?" required></textarea><p class="err" id="e-services" hidden></p></div>
-      </fieldset>
-      <fieldset class="part"><legend><b>3</b><span>What you want <small>Part 3 of 3</small></span></legend>
+        <div class="field"><label for="v-instagram">Instagram or portfolio link *</label><input id="v-instagram" name="instagram" maxlength="300" type="text" inputmode="url" autocorrect="off" autocapitalize="none" autocomplete="url" spellcheck="false" placeholder="@yourbusiness or https://instagram.com/yourbusiness" aria-describedby="h-instagram" required><p class="hint" id="h-instagram">This link will be used on our online directory so clients can view your work and contact you.</p><p class="err" id="e-instagram" hidden></p></div>
         <div class="ticks">
         <label class="tick"><input type="checkbox" name="directory_optin"><span><strong>List me in the public directory.</strong> Shows my business name, category, area, services, Instagram and WhatsApp number to anyone after approval.</span></label>
         <label class="tick"><input type="checkbox" name="community_optin"><span><strong>Join the Vendor Circle WhatsApp Community.</strong> This is where we share vendor job opportunities, referrals, collaboration leads, free resources and important event industry updates. Your private invitation will be sent after approval.</span></label>
@@ -214,6 +211,17 @@
         <p class="err" id="e-consent" hidden></p>
         </div>
       </fieldset>
+      <details class="voptional" id="v-optional"><summary>Add optional details now, or later from your edit link</summary>
+      <fieldset class="part"><legend><b>2</b><span>Optional details <small>Services, bio and images help clients choose you. Skip them and apply now if you prefer.</small></span></legend>
+        <div class="field"><label for="v-contact_name">Your name (optional)</label><input id="v-contact_name" name="contact_name" maxlength="80" autocomplete="name" required><p class="err" id="e-contact_name" hidden></p></div>
+        <div class="field wide"><label for="v-services">Services you offer (optional)</label><textarea id="v-services" name="services" maxlength="600" placeholder="What do you offer, and for which events? You can add this later." ></textarea><p class="err" id="e-services" hidden></p></div>
+        <div class="field wide"><label for="v-bio">Bio (optional)</label><textarea id="v-bio" name="bio" maxlength="600" placeholder="Tell clients about your business, experience and style. Shown on your directory profile."></textarea></div>
+        <div class="field wide"><label for="v-images">Work images (optional, up to 3)</label><input id="v-images" name="images" type="file" accept="image/jpeg,image/png,image/webp" multiple><p class="hint">JPG, PNG or WebP, 2 MB each. Shown in the directory only after approval.</p><p class="err" id="e-images" hidden></p></div>
+        <div class="field"><label for="v-business_website">Website (optional)</label><input id="v-business_website" name="business_website" maxlength="300" type="text" inputmode="url" autocorrect="off" autocapitalize="none" autocomplete="url" spellcheck="false" placeholder="https://yourbusiness.com"><p class="err" id="e-business_website" hidden></p></div>
+        <div class="field"><label for="v-google_business_profile">Google Business Profile (optional)</label><input id="v-google_business_profile" name="google_business_profile" maxlength="300" type="text" inputmode="url" autocorrect="off" autocapitalize="none" autocomplete="url" spellcheck="false" placeholder="Google Maps or profile link"><p class="err" id="e-google_business_profile" hidden></p></div>
+        <div class="field"><label for="v-years">Years in business (optional)</label><input id="v-years" name="years" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="Example: 3"><p class="err" id="e-years" hidden></p></div>
+        <div class="field wide"><p class="hint" style="margin:0">Providing your website or Google Business Profile can help us verify your business faster and may speed up approval.</p></div>
+      </fieldset></details>
       <div class="send">
         <p class="form-legal">We use these details to run the Vendor Circle. Read the <a href="/privacy">Privacy Notice</a>, including <a href="/privacy#collect">WhatsApp community privacy details</a>. To see, correct or delete your details, email <a href="mailto:rentals@showmeworld.app">rentals@showmeworld.app</a>.</p>
         <button class="btn btn-wa" id="v-send" type="submit">Apply to join free</button>
@@ -293,7 +301,7 @@
   const phoneOk = (s) => /^\+?[\d\s()-]+$/.test(s) && /^(0|2330?)[1-9]\d{8}$/.test(s.replace(/\D/g, "").replace(/^00/, ""));
   const rules = {
     business_name: () => val("business_name") ? "" : "Please add your business name.",
-    contact_name: () => val("contact_name") ? "" : "Please add your name.",
+    contact_name: () => "",
     category: () => val("category") ? "" : "Please choose a category.",
     area: () => val("area") ? "" : "Please add your area.",
     whatsapp: () => !val("whatsapp") ? "Please add your WhatsApp number." : phoneOk(val("whatsapp")) ? "" : "Please check this number. Use 10 digits starting with 0, or +233.",
@@ -301,7 +309,7 @@
     instagram: () => !val("instagram") ? "Please add your Instagram or portfolio link so we can verify your business." : portfolioUrl(val("instagram")) ? "" : "Enter a valid link, like @yourbusiness or https://instagram.com/yourbusiness.",
     business_website: () => !val("business_website") || /^(?:https:\/\/)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?:[/?#].*)?$/i.test(val("business_website")) ? "" : "Please check your website link.",
     google_business_profile: () => !val("google_business_profile") || /^(?:https:\/\/)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?:[/?#].*)?$/i.test(val("google_business_profile")) ? "" : "Please check your Google Business Profile link.",
-    services: () => val("services") ? "" : "Please tell us the services you offer.",
+    services: () => "",
     years: () => /^\d{0,2}$/.test(val("years")) ? "" : "Please type a number.",
     consent: () => form.elements.consent.checked ? "" : "Please tick this box so we can contact you about the Vendor Circle."
   };
@@ -313,13 +321,31 @@
     text ? el.setAttribute("aria-invalid", "true") : el.removeAttribute("aria-invalid");
   };
   const go = (el) => { el.focus({ preventScroll: true }); el.scrollIntoView({ block: "center" }); };
+  const REQUIRED = ["business_name","category","area","whatsapp","email","instagram"];
+  const DRAFT = "showme-vendor-draft";
+  let started = false, submitted = false, lastField = "";
+  const track = (e) => { if (window.showmeTrack) window.showmeTrack(e); };
+  const progress = () => { const done = REQUIRED.filter((k) => !rules[k]()).length;
+    $("v-progress-text").textContent = done === 6 ? "Step 1 done. Tick the contact box and apply." : "Step 1: " + done + " of 6 needed boxes done";
+    $("v-progress-fill").style.width = (done / 6 * 100) + "%";
+    $("v-progress-bar").setAttribute("aria-valuenow", done); };
+  const saveDraft = () => { try { const d = {}; [...form.elements].forEach((el) => { if (el.name && el.type !== "file" && el.name !== "website") d[el.name] = el.type === "checkbox" ? el.checked : el.value; }); sessionStorage.setItem(DRAFT, JSON.stringify(d)); } catch (_) {} };
+  try { const d = JSON.parse(sessionStorage.getItem(DRAFT) || "null"); if (d) [...form.elements].forEach((el) => { if (el.name in d && el.type !== "file") { if (el.type === "checkbox") el.checked = !!d[el.name]; else if (!el.value) el.value = d[el.name]; } }); } catch (_) {}
+  form.addEventListener("input", (e) => { started = true; if (e.target.name) lastField = e.target.name; saveDraft(); progress(); });
+  form.addEventListener("change", () => { saveDraft(); progress(); });
+  form.addEventListener("focusin", (e) => { if (e.target.name) lastField = e.target.name; });
+  $("v-optional").addEventListener("toggle", (e) => { if (e.target.open) track("vendor_optional_open"); });
+  addEventListener("pagehide", () => { if (started && !submitted && REQUIRED.includes(lastField)) track("vendor_drop_" + (lastField === "instagram" ? "portfolio" : lastField)); });
+  progress();
+  fetch("/pickup/api/vendors").then((r) => r.ok ? r.json() : null).then((j) => { const n = j && Array.isArray(j.vendors) ? j.vendors.length : 0;
+    if (n > 0) $("v-proof").innerHTML = "<strong>" + n + " approved vendor" + (n === 1 ? "" : "s") + "</strong> already listed. <a href=\"/vendor-directory\">Preview the vendor directory</a> to see how your listing will look."; }).catch(() => {});
   /* Check a box once the person leaves it, never while they are still typing. A box already marked clears as soon as it is right. */
   Object.keys(rules).forEach((k) => { const el = form.elements[k];
     el.addEventListener("change", () => { if (k === "instagram" && portfolioUrl(el.value)) el.value = portfolioUrl(el.value); mark(k, rules[k]()); });
     el.addEventListener("input", () => { if (el.hasAttribute("aria-invalid") && !rules[k]()) mark(k, ""); });
   });
   form.addEventListener("submit", async (e) => {
-    e.preventDefault(); if (send.disabled) return; msg.textContent = "";
+    e.preventDefault(); if (send.disabled) return; msg.textContent = ""; track("vendor_submit");
     /* Page order, so focus lands on the first box that needs attention */
     const bad = [...form.elements].filter((el) => { if (!rules[el.name]) return false; const text = rules[el.name](); mark(el.name, text); return text; });
     const imageFiles=[...form.elements.images.files];
@@ -331,7 +357,7 @@
     ["directory_optin", "community_optin", "consent"].forEach((k) => (data[k] = f[k].checked));
     const params = new URLSearchParams(location.search);
     const source = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "ref"].map((k) => { const v = (params.get(k) || "").trim().slice(0, 80); return v ? k + "=" + v : ""; }).filter(Boolean).join("; ");
-    if (source) { const suffix = " [Source: " + source + "]"; data.services = data.services.slice(0, Math.max(0, 600 - suffix.length)) + suffix; }
+    if (source && data.services) { const suffix = " [Source: " + source + "]"; data.services = data.services.slice(0, Math.max(0, 600 - suffix.length)) + suffix; }
     send.disabled = true; send.textContent = "Sending, please wait";
     try {
       const r = await fetch("/pickup/api/vendor-register", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(data) });
@@ -350,7 +376,7 @@
       try { await fetch("/pickup/api/vendor-image?slot=" + (i + 1), { method: "POST", headers: { authorization: "Bearer " + j.access, "content-type": files[i].type }, body: files[i] }); } catch (_) {}
     }
   }
-  function done(j, d) {
+  function done(j, d) { submitted = true; try { sessionStorage.removeItem(DRAFT); } catch (_) {}
     const again = !!j.already_registered;
     /* The access token opens the member resources on this device. Without storage, the number and email still open them. */
     let saved = false;

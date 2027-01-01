@@ -1761,7 +1761,7 @@
   function showPlan(n, say) { lastIdea = null; if (n === state) changed(); else commit(n); if (say) announce(say, 50); }
   function fitNow() { bud().auto = true; showPlan(refitted(state), `${fitWords()} ${deviation(bud(), TOTAL).text}.`); announce(`${fitWords()} ${deviation(bud(), TOTAL).text}.`, 80); }
   let lastIdea = null, allIdeas = false;
-  function changed() { begin(); save(); paintBudget(); paintText(); paintLinks(); sayTotal(); }
+  function changed() { begin(); count("sim_budget"); save(); paintBudget(); paintText(); paintLinks(); sayTotal(); }
   /* the generator is one thing in two places: the plan and the budget */
   function switchLine(id, on) { if (id === "generator") { commit(change(state, { power: on })); sayTotal(); } else editLine(id, { on }); }
 
@@ -2130,9 +2130,15 @@
   function showGate() { gate.inert = false; if (!gate.open) gate.showModal(); gate.scrollTop = 0; }
   function closeGate() { pending = null; if (gate.open) gate.close(); }
   /* If the person is known, the action runs now, inside the same tap. tap: the browser wants a fresh tap for it, so offer a button after unlocking */
-  function guard(act, run, tap) { if (member) return run(); openGate(act, run, tap); }
+  function guard(act, run, tap) { if (act === "save") count("sim_save"); if (member) return run(); openGate(act, run, tap); }
   async function openGate(act, run, tap) {
     pending = { act, run, tap }; const asking = pending, [title, text, go] = WHY[act]; $("gate-title").textContent = title; $("gate-text").textContent = text; $("gate-go").textContent = go; $("gate-public").hidden = act !== "share" && act !== "save";
+    count("sim_gate_open");
+    try { const s = summary(state, M), ticks = Object.values(state.checks || {}).filter(Boolean).length, total = TOTAL && TOTAL.total ? cedi(TOTAL.total) : "";
+      $("gate-preview").replaceChildren(
+        el("p", {}, el("strong", { textContent: "Your plan so far" })),
+        el("p", { textContent: planLine(s) }),
+        el("p", { textContent: [total ? "Budget total " + total + (TOTAL.perGuest ? " (" + cedi(TOTAL.perGuest) + " per guest)" : "") : "", "Layout for " + state.guests + " guests", ticks ? ticks + " checklist items ticked" : "Checklist ready in your plan"].filter(Boolean).join(". ") + "." })); } catch (_) { $("gate-preview").textContent = ""; }
     if (!foreign && !$("gf-date").value && !$("gf-nodate").checked) $("gf-date").value = cleanDetails(det()).date || "";
     if (member === null || (vendorToken() && vendorToken() !== triedToken && !recall(SIGNED_OUT))) { waiting("Checking this device."); showGate(); await knowing; if (!member) await memberByVendor(); if (pending !== asking) return; if (member) return carryOn(); }
     gateStep("form"); showGate(); $("gate-title").focus({ preventScroll: true });
@@ -2150,11 +2156,11 @@
   const sending = (f, on) => { f.querySelector("[type=submit]").disabled = on; f.setAttribute("aria-busy", on); };
   form.addEventListener("submit", async (e) => {
     e.preventDefault(); const v = (id) => $(id).value.trim(), date = $("gf-nodate").checked ? "" : v("gf-date");
-    const checks = [["gf-name", v("gf-name").length > 1, "Please add your name."], ["gf-phone", v("gf-phone").replace(/\D/g, "").length > 7, "Please add your WhatsApp number."], ["gf-email", /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v("gf-email")), "Please check your email address."], ["gf-role", v("gf-role"), "Please choose what describes you."], ["gf-date", date || $("gf-nodate").checked, "Add the date, or tick that it is not set yet."], ["gf-consent", $("gf-consent").checked, "Please tick the box so we can contact you about your plan."]];
+    const checks = [["gf-name", v("gf-name").length > 1, "Please add your name."], ["gf-phone", v("gf-phone").replace(/\D/g, "").length > 7, "Please add your WhatsApp number."], ["gf-email", /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v("gf-email")), "Please check your email address."], ["gf-role", true, ""], ["gf-date", true, ""], ["gf-consent", $("gf-consent").checked, "Please tick the box so we can contact you about your plan."]];
     for (const [id, ok, text] of checks) err(id, ok ? "" : text); const bad = checks.find((c) => !c[1]); if (bad) return $(bad[0]).focus();
     sending(form, true); $("gate-say").textContent = "Unlocking."; const quiet = navigator.globalPrivacyControl || navigator.doNotTrack === "1";
-    const r = await api("register", { name: v("gf-name"), whatsapp: v("gf-phone"), email: v("gf-email"), role: v("gf-role"), event_date: date, date_not_set: $("gf-nodate").checked, consent: $("gf-consent").checked, website: $("gf-website").value, event_type: state.type, source: quiet ? "other" : shared ? "shared" : arrivedFrom(document.referrer, asked.get("utm_source"), location.hostname), ...(quiet ? {} : { utm_source: asked.get("utm_source") || "", utm_medium: asked.get("utm_medium") || "", utm_campaign: asked.get("utm_campaign") || "", utm_content: asked.get("utm_content") || "", ref: asked.get("ref") || "" }) });
-    sending(form, false); $("gate-say").textContent = ""; if (!r.ok) return wrong(r); if (window.showmeMetaLead) window.showmeMetaLead("AI Event Simulator Registration"); setMember(r); carryOn();
+    const r = await api("register", { name: v("gf-name"), whatsapp: v("gf-phone"), email: v("gf-email"), role: v("gf-role"), event_date: date, date_not_set: $("gf-nodate").checked || !date, consent: $("gf-consent").checked, website: $("gf-website").value, event_type: state.type, source: quiet ? "other" : shared ? "shared" : arrivedFrom(document.referrer, asked.get("utm_source"), location.hostname), ...(quiet ? {} : { utm_source: asked.get("utm_source") || "", utm_medium: asked.get("utm_medium") || "", utm_campaign: asked.get("utm_campaign") || "", utm_content: asked.get("utm_content") || "", ref: asked.get("ref") || "" }) });
+    sending(form, false); $("gate-say").textContent = ""; if (!r.ok) return wrong(r); count("sim_lead"); if (window.showmeMetaLead) window.showmeMetaLead("AI Event Simulator Registration"); setMember(r); carryOn();
   });
   unlock.addEventListener("submit", async (e) => {
     e.preventDefault(); const whatsapp = $("gu-phone").value.trim(), email = $("gu-email").value.trim(); err("gu-phone", whatsapp ? "" : "Please add your WhatsApp number."); err("gu-email", email ? "" : "Please add your email address."); if (!whatsapp || !email) return $(whatsapp ? "gu-email" : "gu-phone").focus();

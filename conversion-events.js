@@ -21,7 +21,7 @@
   const allowed = new Set(['booking_cta','quote_start','whatsapp_click','call_click','vendor_cta','vendor_join_start','vendor_contact','planning_tool_use','page_view',
     'src_search','src_social','src_whatsapp','src_direct','src_other',
     'utm_search','utm_social','utm_whatsapp','utm_email','utm_print','utm_other',
-    'sim_view','sim_start','sim_share_whatsapp','sim_share_copy','sim_share_native','sim_print','sim_pdf','sim_booking_click']);
+    'sim_view','sim_start','sim_share_whatsapp','sim_share_copy','sim_share_native','sim_print','sim_pdf','sim_booking_click','sim_budget','sim_gate_open','sim_lead','sim_save','vendor_submit','vendor_optional_open','vendor_drop_business_name','vendor_drop_category','vendor_drop_area','vendor_drop_whatsapp','vendor_drop_email','vendor_drop_portfolio']);
   const unique = new Set();
   const send = (event, once = false) => {
     if (!allowed.has(event) || (once && unique.has(event))) return;
@@ -53,8 +53,8 @@
   seen(() => { send('page_view', true); arrival(); });
   // The simulator says only which fixed thing happened. Anything else in the message is ignored.
   if (surface === 'simulator') {
-    const once = new Set(['sim_view','sim_start']);
-    const fromSimulator = new Set([...once,'sim_share_whatsapp','sim_share_copy','sim_share_native','sim_print','sim_pdf','whatsapp_click']);
+    const once = new Set(['sim_view','sim_start','sim_budget','sim_gate_open','sim_lead']);
+    const fromSimulator = new Set([...once,'sim_share_whatsapp','sim_share_copy','sim_share_native','sim_print','sim_pdf','sim_save','whatsapp_click']);
     window.addEventListener('showme:sim', (e) => {
       const event = e.detail; if (typeof event !== 'string' || !fromSimulator.has(event)) return;
       seen(() => send(event, once.has(event)));
@@ -94,6 +94,7 @@
   // Keep existing planning-tool hook compatibility, discarding every detail.
   window.showmeTrack = (event) => {
     if (event === 'vendor_contact' && path === '/vendor-directory') return send('vendor_contact');
+    if (path === '/vendors' && /^(?:vendor_submit|vendor_optional_open|vendor_drop_(?:business_name|category|area|whatsapp|email|portfolio))$/.test(event)) return send(event, event !== 'vendor_submit');
     if (/^(?:wedding_budget_preset|lighting_estimate_view|wedding_checklist_update|wedding_checklist_print)$/.test(event)) send('planning_tool_use',true);
   };
 })();

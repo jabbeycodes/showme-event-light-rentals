@@ -717,3 +717,5 @@ html:has(.gate[open]) { overflow: hidden; }
 #sim .q-drop{color:#ffd0df;font-weight:600}
 @media(max-width:380px){#sim .item-actions{grid-template-columns:minmax(0,1.45fr) repeat(2,minmax(0,1fr));gap:4px}#sim .item-actions .btn,#sim .inventory-stepper .btn{font-size:.8rem;padding:4px}}
 @media print{#sim .inventory-controls,#sim .inventory-actions,#sim .item-actions{display:none!important}}
+
+.gate-preview{border:1px solid #50464b;border-left:3px solid #C41351;background:#15141b;padding:12px 14px;margin:12px 0;color:#F4EDE1}.gate-preview strong{color:#FFD084}.gate-preview p{margin:4px 0}.gate-optional{margin:8px 0}.gate-optional summary{cursor:pointer;color:#FFD084;min-height:44px;padding:10px 0;font-weight:700}

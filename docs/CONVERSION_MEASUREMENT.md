@@ -46,3 +46,7 @@ Sent beside `page_view` when somebody arrives from outside our own site. The pag
 - People with DNT or GPC on, and people who block scripts, are not counted. Real use is higher than the numbers.
 
 Offline browser event-contract test: `node tools/test_conversion_events.mjs`. Production checks should use GET routes and aggregate readback only, not fake bookings, registrations or emails. The new Worker endpoint must be deployed and verified before enabling the static analytics script. Keep Worker code private because it contains server-only invitation and backend logic.
+
+## Friction events (2027-01-01)
+
+Vendor form: `vendor_join_start` (first input), `vendor_drop_<field>` on page hide after starting without submitting (last needed field touched, fixed field names only), `vendor_optional_open`, and `vendor_submit` on submit tap. Simulator: `sim_view` (open), `sim_start`, `sim_budget` (first budget change), `sim_gate_open`, `sim_lead` (registration accepted), `sim_save`, plus existing share and `sim_pdf` events. No field values are sent.
