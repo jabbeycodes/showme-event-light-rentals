@@ -61,7 +61,7 @@
 .voptional{max-width:980px;border:1px solid var(--line-2);border-top:0;background:var(--stage)}
 .voptional summary{cursor:pointer;padding:18px clamp(20px,3vw,var(--s6));font-weight:700;color:#D9C39A;min-height:56px}
 .voptional .part{border:0}
-@media(max-width:640px){.vform .send{position:sticky;bottom:0;z-index:5;padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#0B0B10 22%)}.vform .send .btn{width:100%}}
+@media(max-width:640px){.vform .send{position:sticky;bottom:0;z-index:5;margin-top:var(--s4);padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:#0B0B10;border-top:1px solid var(--line-2)}.vform .send .btn{width:100%}.vform .form-legal{position:static}}
 .part{min-width:0;margin:0;padding:clamp(20px,3vw,var(--s6));border:1px solid var(--line-2);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s5) var(--s4)}
 .part legend{float:left;grid-column:1/-1;display:flex;align-items:center;gap:var(--s3);width:100%;padding:0;font:400 1.625rem/1.1 var(--display);letter-spacing:.02em;text-transform:uppercase}
 .part legend b{flex:none;color:var(--gel);font-weight:400}
@@ -78,7 +78,7 @@
 .tick:focus-within{outline:2px solid var(--ivory);outline-offset:2px}
 .tick input{width:28px;height:28px;margin:0;accent-color:var(--magenta);outline:none}
 .tick strong{display:block;color:var(--ivory);font-weight:600}
-.vform .form-legal{margin:0 0 var(--s4);max-width:68ch}
+.vform .form-legal{margin:var(--s5) 0 0;max-width:68ch}
 .form-legal a{padding-block:13px}
 .vform .btn{min-width:280px;min-height:56px}
 .vform .btn:disabled{opacity:.6;cursor:default}
@@ -222,12 +222,12 @@
         <div class="field"><label for="v-years">Years in business (optional)</label><input id="v-years" name="years" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="Example: 3"><p class="err" id="e-years" hidden></p></div>
         <div class="field wide"><p class="hint" style="margin:0">Providing your website or Google Business Profile can help us verify your business faster and may speed up approval.</p></div>
       </fieldset></details>
+      <p class="form-legal">We use these details to run the Vendor Circle. Read the <a href="/privacy">Privacy Notice</a>, including <a href="/privacy#collect">WhatsApp community privacy details</a>. To see, correct or delete your details, email <a href="mailto:rentals@showmeworld.app">rentals@showmeworld.app</a>.</p>
       <div class="send">
-        <p class="form-legal">We use these details to run the Vendor Circle. Read the <a href="/privacy">Privacy Notice</a>, including <a href="/privacy#collect">WhatsApp community privacy details</a>. To see, correct or delete your details, email <a href="mailto:rentals@showmeworld.app">rentals@showmeworld.app</a>.</p>
         <button class="btn btn-wa" id="v-send" type="submit">Apply to join free</button>
-        <p class="say" id="v-msg" role="alert"></p>
-        <noscript><p class="say">This form needs JavaScript. You can call 024 600 4964 to register instead.</p></noscript>
       </div>
+      <p class="say" id="v-msg" role="alert"></p>
+      <noscript><p class="say">This form needs JavaScript. You can call 024 600 4964 to register instead.</p></noscript>
     </form>
     <div class="done" id="v-done" tabindex="-1" hidden data-clarity-mask="True">
       <svg class="vc-mark" viewBox="0 0 48 48" aria-hidden="true"><use href="#vc"/></svg>
