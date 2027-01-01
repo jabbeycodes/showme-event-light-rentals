@@ -16,7 +16,8 @@ const core=read('invite-core.js');
 for(const k of['wedding','traditional','birthday','funeral','corporate','church']){
   const ids=[...core.matchAll(new RegExp('D\\("('+k+'-[a-z-]+)"','g'))].map(m=>m[1]);
   assert.equal(ids.length,8,k+' has eight designs: '+ids); assert.equal(new Set(ids).size,8,k+' designs are distinct');}
-assert(landing.includes('48 designs')&&landing.includes('id="design-gallery"'),'landing gallery');
+assert(landing.includes('48 designs')&&landing.includes('id="design-gallery"')&&landing.includes('All 48 designs are shown'),'landing gallery defaults to All');
+for(const n of['let cat = "all"','All styles','Afro','Luxury','Floral','Modern','Classic','Search invitation designs','designCat'])assert(js.includes(n),n+' gallery filter wired');
 for(const n of['color_primary','color_secondary','color_accent','PALETTES','decline_reason','Cannot attend'])assert(js.includes(n),n+' wired');
 assert(read('invite-manage.js').includes('confirmed people')&&read('invite-manage.js').includes('total invited'),'headcount dashboard');
 console.log('PASS: invitation sitemap, robots, samples, links, no tracking, safe text, camera policy, copy, 48 designs, colours, photo upload, decline reasons, dashboard.');

@@ -25,32 +25,56 @@
       el("h3", { text: "My events" }), list, el("div", { class: "iv-block" }, el("h3", { text: "New invitation" }), form));
   }
 
-  /* Category gallery: click a category, see its four designs as live mini previews. */
+  /* Template gallery: All 48 by default, compact one-line category and style filters plus search. */
   function gallery() {
     const box = document.getElementById("design-gallery"); if (!box) return;
-    let cat = "wedding";
+    const stylesOf = (d) => {
+      const n = d.name.toLowerCase(), p = d.pattern, s = [];
+      if (/afro|kente|ankara|adinkra|mudcloth/.test(n) || ["kente", "adinkra", "mudcloth", "dots", "sunburst"].includes(p)) s.push("Afro");
+      if (/gold|luxe|luxury|noir|royal|heritage|glory|deco/.test(n) || p === "deco") s.push("Luxury");
+      if (/floral|botanical|harvest|fiesta/.test(n) || p === "floral") s.push("Floral");
+      if (/modern|clean|grid|mono|neon|night|pop|beat|accent|magenta/.test(n) || ["grid", "sunburst"].includes(p)) s.push("Modern");
+      if (/classic|ivory|lace|white|frame|arch|thanksgiving|remembrance|tribute|earth|pastel|confetti|blush|emerald|purple|teal|crimson|ash|black/.test(n) || ["lace", "diamond", "plain"].includes(p)) s.push("Classic");
+      return s.length ? s : ["Classic"];
+    };
+    const all = Object.entries(DESIGNS).flatMap(([cat, list]) => list.map((d) => ({ cat, d, styles: stylesOf(d) })));
+    let cat = "all", style = "all", query = "";
+    const search = el("input", { class: "iv-design-search", type: "search", inputmode: "search", placeholder: "Search designs, Afro, gold, floral", "aria-label": "Search invitation designs" });
     const cats = el("div", { class: "iv-cats", role: "group", "aria-label": "Invitation category" });
+    const styles = el("div", { class: "iv-cats iv-styles", role: "group", "aria-label": "Design style" });
+    const count = el("p", { class: "iv-design-count", role: "status" });
     const grid = el("div", { class: "iv-design-gallery" });
-    function useDesign(d) {
-      try { localStorage.setItem("showme-invite-design", JSON.stringify({ template: cat, design: d.id, ...d.colors })); } catch (_) {}
+    function useDesign(item) {
+      const { cat: designCat, d } = item;
+      try { localStorage.setItem("showme-invite-design", JSON.stringify({ template: designCat, design: d.id, ...d.colors })); } catch (_) {}
       const form = document.querySelector(".iv-builder");
       if (form) {
-        form.elements.template.value = cat;
+        form.elements.template.value = designCat;
         form.querySelector('input[name=template]:checked').dispatchEvent(new Event("change", { bubbles: true }));
         form.elements.design.value = d.id;
         form.querySelector('input[name=design]:checked').dispatchEvent(new Event("change", { bubbles: true }));
       }
       document.getElementById("builder").scrollIntoView({ block: "start" });
     }
+    const chip = (label, on, pick) => el("button", { class: "iv-cat" + (on ? " is-on" : ""), type: "button", "aria-pressed": on ? "true" : "false", text: label, onclick: pick });
     function draw() {
-      cats.replaceChildren(...Object.entries(TEMPLATES).map(([k, t]) =>
-        el("button", { class: "iv-cat" + (k === cat ? " is-on" : ""), type: "button", "aria-pressed": k === cat ? "true" : "false", text: t.name, onclick: () => { cat = k; draw(); } })));
-      grid.replaceChildren(...DESIGNS[cat].map((d) => el("div", { class: "iv-design-card" }, mini(cat, d.id), el("strong", { text: d.name }),
+      cats.replaceChildren(chip("All", cat === "all", () => { cat = "all"; draw(); }),
+        ...Object.entries(TEMPLATES).map(([k, t]) => chip(t.name, k === cat, () => { cat = k; draw(); })));
+      styles.replaceChildren(chip("All styles", style === "all", () => { style = "all"; draw(); }),
+        ...["Afro", "Luxury", "Floral", "Modern", "Classic"].map((s) => chip(s, s === style, () => { style = s; draw(); })));
+      const q = query.trim().toLowerCase();
+      const shown = all.filter((item) => (cat === "all" || item.cat === cat) && (style === "all" || item.styles.includes(style)) &&
+        (!q || [item.d.name, TEMPLATES[item.cat].name, item.d.pattern, ...item.styles].join(" ").toLowerCase().includes(q)));
+      count.textContent = shown.length + (shown.length === 1 ? " design" : " designs");
+      grid.replaceChildren(...(shown.length ? shown.map((item) => el("div", { class: "iv-design-card" }, mini(item.cat, item.d.id),
+        el("strong", { text: item.d.name }), el("small", { class: "iv-design-meta", text: TEMPLATES[item.cat].name + " · " + item.styles.join(" · ") }),
         el("div", { class: "iv-design-acts" },
-          el("a", { class: "btn btn-ghost btn-sm", href: "/invite?e=sample-" + cat + "&d=" + d.id, text: "Preview" }),
-          el("button", { class: "btn btn-wa btn-sm", type: "button", text: "Use this design", onclick: () => useDesign(d) })))));
+          el("a", { class: "btn btn-ghost btn-sm", href: "/invite?e=sample-" + item.cat + "&d=" + item.d.id, text: "Preview" }),
+          el("button", { class: "btn btn-wa btn-sm", type: "button", text: "Use this design", onclick: () => useDesign(item) }))))
+        : [el("p", { class: "iv-design-empty" }, "No design matches. ", el("button", { class: "btn btn-ghost btn-sm", type: "button", text: "Clear filters", onclick: () => { cat = "all"; style = "all"; query = ""; search.value = ""; draw(); } }))]));
     }
-    box.replaceChildren(cats, grid); draw();
+    search.addEventListener("input", () => { query = search.value; draw(); });
+    box.replaceChildren(el("div", { class: "iv-design-tools" }, search, cats, styles, count), grid); draw();
   }
   gallery();
   access.get() ? open() : start();
