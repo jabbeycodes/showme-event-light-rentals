@@ -12,4 +12,11 @@ assert(!/innerHTML|insertAdjacentHTML|document\.write|eval\(/.test(js),'typed te
 assert(!/https?:\/\/(?!wa\.me|www\.google\.com\/maps|rentals\.showmeworld\.app|maps\.app\.goo\.gl)/.test(js),'no other outside service');
 assert(/\/invite-manage\n\s+! Permissions-Policy\n\s+Permissions-Policy: camera=\(self\)/.test(headers),'camera allowed on the guest list only');
 assert(!/[\u2013\u2014]/.test(landing.match(/<main[\s\S]*<\/main>/)[0]+guest+js),'no long dashes');
-console.log('PASS: invitation sitemap, robots, samples, links, no tracking, safe text, camera policy, copy.');
+const core=read('invite-core.js');
+for(const k of['wedding','traditional','birthday','funeral','corporate','church']){
+  const ids=[...core.matchAll(new RegExp('D\\("('+k+'-[a-z]+)"','g'))].map(m=>m[1]);
+  assert.equal(ids.length,4,k+' has four designs: '+ids); assert.equal(new Set(ids).size,4,k+' designs are distinct');}
+assert(landing.includes('24 designs')&&landing.includes('id="design-gallery"'),'landing gallery');
+for(const n of['color_primary','color_secondary','color_accent','PALETTES','decline_reason','Cannot attend'])assert(js.includes(n),n+' wired');
+assert(read('invite-manage.js').includes('confirmed people')&&read('invite-manage.js').includes('total invited'),'headcount dashboard');
+console.log('PASS: invitation sitemap, robots, samples, links, no tracking, safe text, camera policy, copy, 24 designs, colours, decline reasons, dashboard.');

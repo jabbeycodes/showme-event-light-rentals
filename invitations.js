@@ -1,7 +1,7 @@
 /* /invitations: unlock, my events, and the builder. The server checks approval on every call. */
 (() => {
   "use strict";
-  const { el, access, api, unlock, eventForm, day, clock, TEMPLATES } = Invite;
+  const { el, access, api, unlock, eventForm, day, clock, TEMPLATES, DESIGNS, mini } = Invite;
   const box = document.getElementById("tool");
   const lock = () => { access.set(""); start("Locked on this device."); };
   function start(note) { box.replaceChildren(); unlock(box, open, note); }
@@ -24,5 +24,34 @@
     box.replaceChildren(el("div", { class: "iv-who" }, el("p", {}, el("strong", { text: j.vendor.business_name }), " is unlocked on this device until " + ends + "."), el("button", { class: "btn btn-ghost btn-sm", type: "button", text: "Lock", onclick: lock })),
       el("h3", { text: "My events" }), list, el("div", { class: "iv-block" }, el("h3", { text: "New invitation" }), form));
   }
+
+  /* Category gallery: click a category, see its four designs as live mini previews. */
+  function gallery() {
+    const box = document.getElementById("design-gallery"); if (!box) return;
+    let cat = "wedding";
+    const cats = el("div", { class: "iv-cats", role: "group", "aria-label": "Invitation category" });
+    const grid = el("div", { class: "iv-design-gallery" });
+    function useDesign(d) {
+      try { localStorage.setItem("showme-invite-design", JSON.stringify({ template: cat, design: d.id, ...d.colors })); } catch (_) {}
+      const form = document.querySelector(".iv-builder");
+      if (form) {
+        form.elements.template.value = cat;
+        form.querySelector('input[name=template]:checked').dispatchEvent(new Event("change", { bubbles: true }));
+        form.elements.design.value = d.id;
+        form.querySelector('input[name=design]:checked').dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      document.getElementById("builder").scrollIntoView({ block: "start" });
+    }
+    function draw() {
+      cats.replaceChildren(...Object.entries(TEMPLATES).map(([k, t]) =>
+        el("button", { class: "iv-cat" + (k === cat ? " is-on" : ""), type: "button", "aria-pressed": k === cat ? "true" : "false", text: t.name, onclick: () => { cat = k; draw(); } })));
+      grid.replaceChildren(...DESIGNS[cat].map((d) => el("div", { class: "iv-design-card" }, mini(cat, d.id), el("strong", { text: d.name }),
+        el("div", { class: "iv-design-acts" },
+          el("a", { class: "btn btn-ghost btn-sm", href: "/invite?e=sample-" + cat + "&d=" + d.id, text: "Preview" }),
+          el("button", { class: "btn btn-wa btn-sm", type: "button", text: "Use this design", onclick: () => useDesign(d) })))));
+    }
+    box.replaceChildren(cats, grid); draw();
+  }
+  gallery();
   access.get() ? open() : start();
 })();

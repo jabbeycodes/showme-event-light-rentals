@@ -24,10 +24,14 @@
   }
 
   /* ---------- numbers ---------- */
-  const stats = el("dl", { class: "iv-stats" }), tables = el("ul", { class: "iv-tables" }), sim = el("a", { class: "btn btn-ghost" });
+  const stats = el("dl", { class: "iv-stats" }), tables = el("ul", { class: "iv-tables" }), sim = el("a", { class: "btn btn-ghost" }), declinedBox = el("section", { class: "iv-declined", "aria-labelledby": "declined-t" });
   function paintStats() {
     const s = data.stats, cell = (n, t) => el("div", {}, el("dt", { text: t }), el("dd", { text: n }));
-    stats.replaceChildren(cell(s.headcount, "people confirmed, with extra guests"), cell(s.attending, "replied yes"), cell(s.declined, "replied no"), cell(s.waiting, "no reply yet"), cell(s.checked_in, "checked in"));
+    stats.replaceChildren(cell(s.headcount, "confirmed people, with extra guests"), cell(s.attending, "attending replies"), cell(s.declined, "cannot attend"), cell(s.waiting, "no reply yet"), cell(s.guests, "total invited"), cell(s.checked_in, "checked in"));
+    const declined = data.guests.filter((g) => g.status === "declined");
+    declinedBox.replaceChildren(el("h2", { id: "declined-t", text: "Cannot attend" + (declined.length ? " (" + declined.length + ")" : "") }),
+      declined.length ? el("ul", {}, ...declined.map((g) => el("li", {}, el("strong", { text: g.name }), el("span", { class: g.decline_reason ? "iv-reason" : "", text: g.decline_reason || "No reason given" }))))
+        : el("p", { class: "hint", text: "Nobody has said they cannot come yet. Reasons guests give will show here." }));
     const t = new Map();
     for (const g of data.guests) if (g.status === "attending") { const k = g.table_name || ""; t.set(k, (t.get(k) || 0) + 1 + g.plus_ones); }
     const rows = [...t].sort((a, b) => (a[0] === "") - (b[0] === "") || a[0].localeCompare(b[0], "en", { numeric: true }));
@@ -93,7 +97,7 @@
     const status = el("select", {}, ...Object.entries(LABEL).map(([v, t]) => el("option", { value: v, text: t }))); status.value = g.status;
     const save = el("button", { class: "btn btn-wa btn-sm", type: "submit", text: "Save guest" }), say = el("p", { class: "say", role: "status" }), uid = g.id.slice(0, 8);
     const f = el("form", { class: "iv-edit", novalidate: true }, field("name", "Name", input(g.name, { maxlength: 80 })), field("phone", "Phone", input(phoneText(g.phone), { type: "tel", maxlength: 24 })), field("table_name", "Table", input(g.table_name, { maxlength: 40 })),
-      field("status", "Reply", status), field("plus_ones", "Extra guests", input(String(g.plus_ones), { type: "number", min: 0, max: 10, inputmode: "numeric" })), field("dietary_note", "Dietary note", input(g.dietary_note, { maxlength: 200 })));
+      field("status", "Reply", status), field("plus_ones", "Extra guests (up to 3, 4 people in total)", input(String(g.plus_ones), { type: "number", min: 0, max: 3, inputmode: "numeric" })), field("dietary_note", "Dietary note", input(g.dietary_note, { maxlength: 200 })), field("decline_reason", "Reason they cannot come", input(g.decline_reason, { maxlength: 160 })));
     f.querySelectorAll("[id]").forEach((n) => { n.id = uid + n.id; }); f.querySelectorAll("label").forEach((n) => n.setAttribute("for", uid + n.getAttribute("for"))); f.querySelectorAll("[aria-describedby]").forEach((n) => n.setAttribute("aria-describedby", uid + n.getAttribute("aria-describedby")));
     const remind = g.phone ? el("a", { class: "btn btn-ghost btn-sm", href: wa(message(g.status === "attending" ? "attending" : "invited", g), g.phone), target: "_blank", rel: "noopener", text: "WhatsApp reminder" }) : null;
     const inout = el("button", { class: "btn btn-ghost btn-sm", type: "button", text: g.checked_in_at ? "Undo check-in" : "Check in", onclick: () => busy(inout, "Saving", async () => { try { const j = await own("checkin" + E, "POST", { code: g.checkin_code, undo: !!g.checked_in_at }); swap(j.guest, j.stats); list(g.id); } catch (x) { expired(x, say); } }) });
@@ -111,7 +115,7 @@
       && (!w || (w === "in" ? g.checked_in_at : w === "out" ? g.status === "attending" && !g.checked_in_at : w === "seat" ? g.status === "attending" && !g.table_name : g.status === w)));
     rows.sort((a, b) => sort.value === "new" ? b.updated_at.localeCompare(a.updated_at) : (sort.value === "table" ? (a.table_name === "") - (b.table_name === "") || a.table_name.localeCompare(b.table_name, "en", { numeric: true }) : 0) || a.name.localeCompare(b.name));
     guests.replaceChildren(...rows.map((g) => {
-      const d = el("details", {}, el("summary", {}, el("span", {}, el("strong", { text: g.name + (g.plus_ones ? " +" + g.plus_ones : "") }), el("small", { text: [phoneText(g.phone), g.dietary_note].filter(Boolean).join(", ") })),
+      const d = el("details", {}, el("summary", {}, el("span", {}, el("strong", { text: g.name + (g.plus_ones ? " +" + g.plus_ones : "") }), el("small", { text: [phoneText(g.phone), g.dietary_note, g.status === "declined" && g.decline_reason ? "Reason: " + g.decline_reason : ""].filter(Boolean).join(", ") })),
         el("span", { class: g.status === "attending" ? "iv-yes" : g.status === "declined" ? "iv-no" : "", text: g.checked_in_at ? "Checked in " + at(g.checked_in_at) : LABEL[g.status] }), el("small", { text: g.table_name || (g.status === "attending" ? "No table yet" : "") })));
       let say = null; const fill = () => { if (!say) say = editor(g, d); };
       d.addEventListener("toggle", () => { if (d.open) fill(); }); if (g.id === openId) { d.open = true; fill(); if (note) say.textContent = note; }
@@ -168,7 +172,7 @@
     document.title = e.title + " | Guest list";
     const ready = pending;
     main.replaceChildren(el("h1", { text: e.title }), el("p", { class: "page-intro", text: [TEMPLATES[e.template].name, day(e.event_date), clock(e.event_time), e.venue].join(", ") + ". " + state }), say,
-      el("div", { class: "cta-row" }, el("a", { class: "btn btn-wa", href: wa(shareText(e)), target: "_blank", rel: "noopener", text: "Share on WhatsApp" }), el("a", { class: "btn btn-ghost", href: "/invite?e=" + encodeURIComponent(slug), target: "_blank", rel: "noopener", text: "See the invitation" }), toggle), stats,
+      el("div", { class: "cta-row" }, el("a", { class: "btn btn-wa", href: wa(shareText(e)), target: "_blank", rel: "noopener", text: "Share on WhatsApp" }), el("a", { class: "btn btn-ghost", href: "/invite?e=" + encodeURIComponent(slug), target: "_blank", rel: "noopener", text: "See the invitation" }), toggle), stats, declinedBox,
       el("nav", { class: "iv-jump", "aria-label": "On this page" }, ...[["door", "Check-in"], ["guests", "Guests"], ["share", "Share and remind"], ["details", "Event details"]].map(([h, t]) => el("a", { class: "text-link", href: "#" + h, text: t }))),
       door(), guestSection(), share(),
       el("section", { class: "iv-sec", id: "details", "aria-labelledby": "details-t" }, el("h2", { id: "details-t", text: "Event details" }), eventForm({ event: e, vendor: data.vendor, submit: "Save the details", onSave: async (d) => { await own("manage" + E, "PUT", d); q.delete("new"); await load(); window.scrollTo({ top: 0 }); } }),
