@@ -19,7 +19,7 @@
       el("strong", { text: e.title }), el("small", { text: [TEMPLATES[e.template].name, day(e.event_date, { day: "numeric", month: "short", year: "numeric" }), clock(e.event_time)].join(", ") }),
       el("b", { text: e.headcount + (e.headcount === 1 ? " person confirmed" : " people confirmed") }))))) : el("p", { class: "page-intro", text: "No events yet. Fill the form below to make your first invitation." });
     const form = eventForm({ vendor: j.vendor, submit: "Create the invitation", onSave: async (data) => {
-      const r = await api("invite/events", { method: "POST", body: data, owner: true }); location.href = "/invite-manage?e=" + encodeURIComponent(r.slug) + "&new=1";
+      const {_photo_file,_photo_remove,...clean}=data; const r = await api("invite/events", { method: "POST", body: clean, owner: true }); if(_photo_file) await api("invite/photo?e="+encodeURIComponent(r.slug),{method:"POST",body:_photo_file,owner:true,raw:true}); location.href = "/invite-manage?e=" + encodeURIComponent(r.slug) + "&new=1";
     } });
     box.replaceChildren(el("div", { class: "iv-who" }, el("p", {}, el("strong", { text: j.vendor.business_name }), " is unlocked on this device until " + ends + "."), el("button", { class: "btn btn-ghost btn-sm", type: "button", text: "Lock", onclick: lock })),
       el("h3", { text: "My events" }), list, el("div", { class: "iv-block" }, el("h3", { text: "New invitation" }), form));
