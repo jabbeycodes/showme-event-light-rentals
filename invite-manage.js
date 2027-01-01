@@ -154,7 +154,7 @@
   function message(kind, g) {
     const e = data.event, hi = g ? "Hello " + g.name + ", " : "Hello, ", when = day(e.event_date) + " at " + clock(e.event_time), where = e.venue + ", " + e.area;
     return kind === "attending" ? hi + "a reminder that " + e.title + " is on " + when + ".\nVenue: " + where + (e.dress_code ? "\nDress code: " + e.dress_code : "") + "\nMap: " + e.map_url + "\n\n" + (g && g.checkin_code ? "Your check-in code is " + g.checkin_code + ". " : "") + "Please have your check-in code ready at the entrance. To see your invitation again: " + inviteUrl(slug)
-      : hi + "we have not had your reply for " + e.title + " on " + when + "." + (e.rsvp_deadline ? " Please reply by " + day(e.rsvp_deadline) + "." : "") + "\n\nIt takes under a minute: " + inviteUrl(slug);
+      : hi + "we have not had your reply for " + e.title + " on " + when + "." + (e.rsvp_deadline ? " Please confirm by " + day(e.rsvp_deadline) + "." : "") + "\n\nIt takes under a minute: " + inviteUrl(slug);
   }
   function share() {
     const block = (title, hint, text) => { const b = el("button", { class: "btn btn-ghost btn-sm", type: "button", text: "Copy text", onclick: async () => { const ok = await copy(text); b.textContent = ok ? "Copied" : "Copy did not work"; setTimeout(() => { b.textContent = "Copy text"; }, 2500); } });
@@ -166,8 +166,8 @@
   function draw() {
     const e = data.event, say = el("p", { class: "say", role: "status", text: q.get("new") ? "Your invitation is ready. Share it, then watch the replies here." : "" });
     const put = (change) => own("manage" + E, "PUT", { ...e, show_vendor: !!e.show_vendor, rsvp_open: !!e.rsvp_open, ...change });
-    const toggle = el("button", { class: "btn btn-ghost", type: "button", text: e.rsvp_open ? "Close replies" : "Open replies again", onclick: () => busy(toggle, "Saving", async () => { try { await put({ rsvp_open: !e.rsvp_open }); q.delete("new"); await load(); } catch (x) { expired(x, say); } }) });
-    const state = !e.rsvp_open ? "Replies are closed." : e.accepting ? "Replies are open" + (e.rsvp_deadline ? " until " + day(e.rsvp_deadline) : "") + "." : "Replies closed because the date has passed.";
+    const toggle = el("button", { class: "btn btn-ghost", type: "button", text: e.rsvp_open ? "Close confirmations" : "Open confirmations again", onclick: () => busy(toggle, "Saving", async () => { try { await put({ rsvp_open: !e.rsvp_open }); q.delete("new"); await load(); } catch (x) { expired(x, say); } }) });
+    const state = !e.rsvp_open ? "Confirmations are closed." : e.accepting ? "Confirmations are open" + (e.rsvp_deadline ? " until " + day(e.rsvp_deadline) : "") + "." : "Confirmations closed because the date has passed.";
     const del = el("button", { class: "btn btn-ghost", type: "button", text: "Delete this event", onclick: () => { if (confirm("Delete " + e.title + " and its whole guest list? This cannot be undone.")) busy(del, "Deleting", async () => { try { await own("manage" + E, "DELETE"); location.href = "/invitations#builder"; } catch (x) { expired(x, gone); } }); } }), gone = el("p", { class: "say", role: "status" });
     document.title = e.title + " | Guest list";
     const ready = pending;

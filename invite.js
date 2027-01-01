@@ -66,10 +66,10 @@
     document.title = event.title + " | " + day(event.event_date, { day: "numeric", month: "long", year: "numeric" });
     if (event.sample) { const wanted = new URLSearchParams(location.search).get("d"), found = (DESIGNS[event.template] || []).find((d) => d.id === wanted); if (found) event = { ...event, design: found.id, ...found.colors }; }
     const box = el("div", { class: "inv-reply-in", id: "reply" }), reply = el("section", { class: "inv-reply " + classFor(event), style: styleFor(event), "aria-label": "Your reply" }, box);
-    if (event.sample) box.append(el("h2", { text: "Will you join us?" }), el("p", { text: "Guests add their full name, choose attending or cannot attend, and say how many are coming with them, up to 4 people in total. No account. They get a check-in code to show at the entrance. Replies are turned off on this sample." }));
+    if (event.sample) box.append(el("h2", { text: "Will you join us?" }), el("p", { text: "Guests add their full name, choose attending or cannot attend, and say how many are coming with them, up to 4 people in total. No account. They get a check-in code to show at the entrance. Confirmations are turned off on this sample." }));
     else if (kept) ticket(box, false);
     else if (event.rsvp_open) form(box, false);
-    else box.append(el("h2", { text: "Replies are closed" }), el("p", { text: "Please contact the host if you still need to tell them something." }));
+    else box.append(el("h2", { text: "Confirmations are closed" }), el("p", { text: "Please contact the host if you still need to tell them something." }));
     const foot = el("footer", { class: "inv-foot" }), v = event.vendor;
     if (v) foot.append(el("p", {}, "Invitation by ", v.directory ? el("a", { href: "/vendor?v=" + vendorSlug(v.name), text: v.name }) : el("strong", { text: v.name })));
     else if (event.host) foot.append(el("p", {}, "Hosted by ", el("strong", { text: event.host.name })));

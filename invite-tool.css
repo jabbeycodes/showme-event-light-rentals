@@ -5,7 +5,8 @@
 .iv .say:empty { min-height: 0; }
 .iv .field label, .iv-label { color: var(--gel); font: 600 .9375rem/1.4 var(--body); }
 .iv .field textarea { min-height: 88px; }
-.iv .field input[type=date], .iv .field input[type=time] { min-width: 0; appearance: auto; }
+.iv .field input[type=date], .iv .field input[type=time] { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; -webkit-appearance: none; appearance: none; }
+.iv-fields > .f-rsvp_deadline { grid-column: 1 / -1; }
 .iv .cta-row { display: flex; flex-wrap: wrap; gap: var(--s3); margin-top: var(--s5); }
 .iv .field input[type=file] { padding: 8px; }
 .iv .field input::file-selector-button { min-height: 34px; margin-right: 12px; padding: 0 14px; border: 1px solid var(--line-2); border-radius: 4px; background: var(--surface-2); color: var(--ivory); font: 600 .9375rem/1 var(--body); }

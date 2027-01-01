@@ -70,7 +70,7 @@ const Invite = (() => {
         fact("Venue", el("strong", { text: e.venue || "Venue" }), el("span", { text: e.area || "Area" }), el("a", { href: mapUrl(e), target: "_blank", rel: "noopener nofollow", text: "Open the map" })),
         e.dress_code ? fact("Dress code", el("span", { text: e.dress_code })) : null,
         e.gift_note ? fact(t.gifts || "Gifts", el("span", { class: "inv-lines", text: e.gift_note })) : null,
-        e.rsvp_deadline ? fact("Reply by", el("span", { text: day(e.rsvp_deadline) })) : null));
+        e.rsvp_deadline ? fact("Confirm by", el("span", { text: day(e.rsvp_deadline) })) : null));
   }
 
   // Small live preview of one design, used in the landing gallery and the builder.
@@ -221,7 +221,7 @@ const Invite = (() => {
       field("venue", "Venue", text("venue", 120, { required: true })),
       field("area", "Area", text("area", 100, { placeholder: "East Legon, Accra", required: true })),
       field("map_link", "Map link (optional)", text("map_link", 500, { type: "url", inputmode: "url", placeholder: "https://maps.app.goo.gl/..." }), "Leave empty and we make a Google Maps link from the venue and area."),
-      field("rsvp_deadline", "Reply by (optional)", text("rsvp_deadline", 10, { type: "date" }), "Replies close at the end of this day."),
+      field("rsvp_deadline", "Confirm by (optional)", text("rsvp_deadline", 10, { type: "date" }), "Confirmations close at the end of this day."),
       field("dress_code", "Dress code (optional)", text("dress_code", 160)),
       field("gift_note", "Gift or MoMo details (optional)", area("gift_note", 400, 3, "MoMo number and the registered name"), "Anyone with the invitation link can read this. Check the number twice."),
       field("message", "Message to guests (optional)", area("message", 700, 4)),
