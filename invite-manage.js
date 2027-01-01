@@ -1,4 +1,4 @@
-/* /invite-manage: one event's guest list, check-in, sharing and details. Approved owner only, checked by the server on every call. */
+/* /invite-manage: one event's guest list, check-in, sharing and details. The owner only, checked by the server on every call. */
 (() => {
   "use strict";
   const { el, access, api, busy, field, fault, clearFaults, unlock, eventForm, copy, shareText, wa, day, clock, inviteUrl, TEMPLATES } = Invite;
@@ -11,7 +11,7 @@
   const phoneText = (p) => (p ? (/^233\d{9}$/.test(p) ? "0" + p.slice(3) : "+" + p) : "");
   const expired = (x, say) => { say.textContent = x.status === 401 ? "Your access ran out. Reload this page to unlock again." : x.message; };
 
-  function locked(note) { main.replaceChildren(el("h1", { text: "Guest list" }), el("p", { class: "page-intro", text: "Unlock with your vendor code to manage this event." }), el("div", { class: "iv-block", id: "unlock-box" })); unlock(document.getElementById("unlock-box"), load, note); }
+  function locked(note) { main.replaceChildren(el("h1", { text: "Guest list" }), el("p", { class: "page-intro", text: "Unlock with your email code to manage this event." }), el("div", { class: "iv-block", id: "unlock-box" })); unlock(document.getElementById("unlock-box"), load, note); }
   async function load() {
     if (!slug) return main.replaceChildren(el("h1", { text: "Choose an event" }), el("p", { class: "page-intro", text: "Open a guest list from your events." }), el("div", { class: "cta-row" }, el("a", { class: "btn btn-wa", href: "/invitations#builder", text: "My events" })));
     if (!access.get()) return locked();
@@ -175,7 +175,7 @@
       el("div", { class: "cta-row" }, el("a", { class: "btn btn-wa", href: wa(shareText(e)), target: "_blank", rel: "noopener", text: "Share on WhatsApp" }), el("a", { class: "btn btn-ghost", href: "/invite?e=" + encodeURIComponent(slug), target: "_blank", rel: "noopener", text: "See the invitation" }), toggle), stats, declinedBox,
       el("nav", { class: "iv-jump", "aria-label": "On this page" }, ...[["door", "Check-in"], ["guests", "Guests"], ["share", "Share and remind"], ["details", "Event details"]].map(([h, t]) => el("a", { class: "text-link", href: "#" + h, text: t }))),
       door(), guestSection(), share(),
-      el("section", { class: "iv-sec", id: "details", "aria-labelledby": "details-t" }, el("h2", { id: "details-t", text: "Event details" }), eventForm({ event: e, vendor: data.vendor, submit: "Save the details", onSave: async (d) => { const {_photo_file,_photo_remove,...clean}=d; await own("manage" + E, "PUT", clean); if(_photo_file) await api("invite/photo"+E,{method:"POST",body:_photo_file,owner:true,raw:true}); else if(_photo_remove) await api("invite/photo"+E,{method:"DELETE",owner:true}); q.delete("new"); await load(); window.scrollTo({ top: 0 }); } }),
+      el("section", { class: "iv-sec", id: "details", "aria-labelledby": "details-t" }, el("h2", { id: "details-t", text: "Event details" }), eventForm({ event: e, vendor: data.vendor, owner: data.owner, submit: "Save the details", onSave: async (d) => { const {_photo_file,_photo_remove,...clean}=d; await own("manage" + E, "PUT", clean); if(_photo_file) await api("invite/photo"+E,{method:"POST",body:_photo_file,owner:true,raw:true}); else if(_photo_remove) await api("invite/photo"+E,{method:"DELETE",owner:true}); q.delete("new"); await load(); window.scrollTo({ top: 0 }); } }),
         el("div", { class: "iv-danger" }, el("p", { class: "hint", text: "Deleting removes the invitation, the replies and every guest's details for good." }), del, gone)));
     paintStats(); list(); if (ready) document.getElementById("door").scrollIntoView({ block: "start" });
   }

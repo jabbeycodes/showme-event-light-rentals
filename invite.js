@@ -37,7 +37,7 @@
     const f = el("form", { novalidate: true, "data-clarity-mask": "True" }, el("fieldset", {}, el("legend", { text: "Are you coming?" }), choice("yes", "Attending"), choice("no", "Cannot attend")),
       field("name", "Your full name", name, "First and last name, so the host can find you at the entrance."), field("phone", "Phone number (optional)", phone, "Helps the host find you on the guest list and send a reminder."), extra, declineExtra,
       el("label", { class: "inv-trap", "aria-hidden": "true" }, "Website", trap), send, say,
-      el("p", { class: "inv-small" }, "Your reply goes to the host and the vendor who runs this guest list. ", el("a", { href: "/privacy#invitations", text: "How we handle it" }), "."));
+      el("p", { class: "inv-small" }, "Your reply goes to the host who runs this guest list. ", el("a", { href: "/privacy#invitations", text: "How we handle it" }), "."));
     const sync = () => { extra.hidden = f.elements.attending.value !== "yes"; declineExtra.hidden = f.elements.attending.value !== "no"; if (f.elements.attending.value) say.textContent = ""; };
     if (edit && kept) { name.value = kept.name || ""; phone.value = kept.phone || ""; plus.value = Math.min(3, kept.plus_ones || 0); note.value = kept.dietary_note || ""; f.elements.attending.value = kept.status === "attending" ? "yes" : "no";
       const saved = kept.decline_reason || "", split = saved.indexOf(": "), preset = split > 0 ? saved.slice(0, split) : saved;
@@ -72,6 +72,7 @@
     else box.append(el("h2", { text: "Replies are closed" }), el("p", { text: "Please contact the host if you still need to tell them something." }));
     const foot = el("footer", { class: "inv-foot" }), v = event.vendor;
     if (v) foot.append(el("p", {}, "Invitation by ", v.directory ? el("a", { href: "/vendor?v=" + vendorSlug(v.name), text: v.name }) : el("strong", { text: v.name })));
+    else if (event.host) foot.append(el("p", {}, "Hosted by ", el("strong", { text: event.host.name })));
     foot.append(el("p", {}, el("a", { href: "/invitations", text: "Made with ShowMe invitations" })));
     main.replaceChildren(...(event.sample ? [el("p", { class: "inv-sample" }, "Sample invitation. The people and places are not real. ", el("a", { href: "/invitations#builder", text: "Make your own" }))] : []), render(event), reply, foot);
   }

@@ -20,4 +20,8 @@ assert(landing.includes('48 designs')&&landing.includes('id="design-gallery"')&&
 for(const n of['let cat = "all"','All styles','Afro','Luxury','Floral','Modern','Classic','Search invitation designs','designCat'])assert(js.includes(n),n+' gallery filter wired');
 for(const n of['color_primary','color_secondary','color_accent','PALETTES','decline_reason','Cannot attend'])assert(js.includes(n),n+' wired');
 assert(read('invite-manage.js').includes('confirmed people')&&read('invite-manage.js').includes('total invited'),'headcount dashboard');
+for(const n of['Planning my own event','Approved vendor','invite/register','invite/verify','Your full name'])assert(js.includes(n),n+' individual unlock wired');
+assert(landing.includes('anyone planning their own event')&&landing.includes('Will I be listed in the vendor directory?'),'landing speaks to individuals and vendors');
+assert(read('privacy.html').includes('personal accounts and guest replies'),'privacy covers individual accounts');
+assert(!/chat\.whatsapp\.com/.test(landing+js+read('vendor-resources.html')),'no public WhatsApp invite link');
 console.log('PASS: invitation sitemap, robots, samples, links, no tracking, safe text, camera policy, copy, 48 designs, colours, photo upload, decline reasons, dashboard.');

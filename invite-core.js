@@ -83,7 +83,7 @@ const Invite = (() => {
   /* ---------- API and the vendor's two hour access ---------- */
   const KEY = "showme-invite-access";
   let memory = ""; // used when the browser blocks storage
-  const until = (t) => { const m = /^e\.[A-Z0-9-]+\.([0-9a-z]{6,8})\./.exec(t || ""); return m ? parseInt(m[1], 36) * 1000 : 0; };
+  const until = (t) => { const m = /^[ei]\.[A-Z0-9-]+\.([0-9a-z]{6,8})\./.exec(t || ""); return m ? parseInt(m[1], 36) * 1000 : 0; };
   const access = {
     get() { let t = memory; try { t = localStorage.getItem(KEY) || memory; } catch (_) {} return until(t) > Date.now() ? t : ""; },
     set(t) { memory = t; try { t ? localStorage.setItem(KEY, t) : localStorage.removeItem(KEY); } catch (_) {} },
@@ -116,28 +116,64 @@ const Invite = (() => {
   }
   function clearFaults(form) { form.querySelectorAll(".err").forEach((p) => { p.hidden = true; }); form.querySelectorAll("[aria-invalid]").forEach((i) => i.removeAttribute("aria-invalid")); }
 
-  /* Same email code as the listing editor. onReady runs after a good code. */
+  /* Two ways in, both by email code. Individuals planning their own event register with full
+     name, WhatsApp and email. Approved vendors use the same code as the listing editor.
+     onReady runs after a good code. The server decides what each access can open. */
   function unlock(box, onReady, note = "") {
-    let who = null;
+    let who = null, mode = "individual";
     const say = el("p", { class: "say", role: "status", text: note });
-    const phone = el("input", { type: "tel", inputmode: "tel", autocomplete: "tel", maxlength: 20, placeholder: "024 000 0000", required: true });
+    const name = el("input", { type: "text", autocomplete: "name", maxlength: 80, required: true });
+    const phone = el("input", { type: "tel", inputmode: "tel", autocomplete: "tel", maxlength: 24, placeholder: "024 000 0000", required: true });
     const email = el("input", { type: "email", inputmode: "email", autocomplete: "email", maxlength: 160, required: true });
+    const trap = el("input", { name: "website", tabindex: "-1", autocomplete: "off" });
     const code = el("input", { inputmode: "numeric", autocomplete: "one-time-code", maxlength: 6, pattern: "[0-9]{6}", required: true });
     const send = el("button", { class: "btn btn-wa", type: "submit", text: "Email my code" }), open = el("button", { class: "btn btn-wa", type: "submit", text: "Unlock" });
-    const second = el("form", { class: "iv-form", hidden: true }, field("code", "6 digit code", code, "Check your email, and the spam folder. The subject is \"Your Vendor Circle directory edit code\". It works for 15 minutes."), open);
-    const first = el("form", { class: "iv-form" }, field("whatsapp", "WhatsApp number", phone), field("email", "Email address", email, "Use the number and email you registered with."), send);
+    const nameField = field("full_name", "Your full name", name, "First and last name. This is your personal account, not a business listing.");
+    const emailHint = el("p", { class: "hint", id: "f-email-h", text: "We email your 6 digit unlock code here. Use the same details each time and your events will be waiting." });
+    const second = el("form", { class: "iv-form", hidden: true }, field("code", "6 digit code", code, "Check your email, and the spam folder. It works for 15 minutes."), open);
+    const first = el("form", { class: "iv-form" }, nameField, field("whatsapp", "WhatsApp number", phone),
+      el("div", { class: "field f-email" }, el("label", { for: "f-email", text: "Email address" }), email, emailHint, el("p", { class: "err", id: "f-email-e", hidden: true })),
+      el("label", { class: "inv-trap", "aria-hidden": "true" }, "Website", trap), send);
+    email.id = "f-email"; email.name = "email";
+    const foot = el("p", { class: "hint" });
+    const tabs = el("div", { class: "iv-cats", role: "group", "aria-label": "Who is making the invitation" });
+    function draw() {
+      const individual = mode === "individual";
+      tabs.replaceChildren(...[["individual", "Planning my own event"], ["vendor", "Approved vendor"]].map(([k, label]) =>
+        el("button", { class: "iv-cat" + (mode === k ? " is-on" : ""), type: "button", "aria-pressed": mode === k ? "true" : "false", text: label,
+          onclick: () => { mode = k; second.hidden = true; say.textContent = ""; draw(); } })));
+      nameField.hidden = !individual; name.required = individual;
+      emailHint.textContent = individual
+        ? "We email your 6 digit unlock code here. Use the same details each time and your events will be waiting."
+        : "Use the WhatsApp number and email you registered your business with. The code subject is \"Your Vendor Circle directory edit code\".";
+      foot.replaceChildren(...(individual
+        ? ["Free for your own wedding, birthday, funeral, church or family event. No directory listing and no business branding, just your invitation and guest list. ",
+           el("a", { href: "/privacy#invitations", text: "How we handle your details" }), "."]
+        : ["Not registered yet? ", el("a", { href: "/vendors#register", text: "Apply to join free" }),
+           ". Vendor invitations, with your business name at the foot, open once your application is approved."]));
+    }
     first.addEventListener("submit", (e) => { e.preventDefault(); busy(send, "Sending", async () => {
-      who = { whatsapp: phone.value, email: email.value };
-      try { const j = await api("vendor-edit/request", { method: "POST", body: who }); say.textContent = j.message; second.hidden = false; send.classList.replace("btn-wa", "btn-ghost"); code.focus(); } catch (x) { say.textContent = x.message; }
+      const individual = mode === "individual";
+      who = individual ? { full_name: name.value, whatsapp: phone.value, email: email.value, website: trap.value }
+                       : { whatsapp: phone.value, email: email.value };
+      try { const j = await api(individual ? "invite/register" : "vendor-edit/request", { method: "POST", body: who });
+        say.textContent = j.message; second.hidden = false; send.classList.replace("btn-wa", "btn-ghost"); code.focus(); }
+      catch (x) { fault(first, x, say); }
     }); });
     second.addEventListener("submit", (e) => { e.preventDefault(); busy(open, "Checking", async () => {
-      try { const j = await api("vendor-edit/verify", { method: "POST", body: { ...who, code: code.value.trim() } }); access.set(j.access); say.textContent = ""; await onReady(); } catch (x) { say.textContent = x.message; code.select(); }
+      try { const j = mode === "individual"
+          ? await api("invite/verify", { method: "POST", body: { email: who.email, code: code.value.trim() } })
+          : await api("vendor-edit/verify", { method: "POST", body: { ...who, code: code.value.trim() } });
+        access.set(j.access); say.textContent = ""; await onReady(); }
+      catch (x) { say.textContent = x.message; code.select(); }
     }); });
-    box.replaceChildren(first, second, say, el("p", { class: "hint" }, "Not registered yet? ", el("a", { href: "/vendors#register", text: "Apply to join free" }), ". Invitations open once your application is approved."));
+    draw();
+    box.replaceChildren(tabs, first, second, say, foot);
   }
 
   /* ---------- event form, used to create and to edit ---------- */
-  function eventForm({ event, vendor, submit, onSave }) {
+  function eventForm({ event, vendor, owner, submit, onSave }) {
+    const isVendor = owner ? owner.type === "vendor" : !!vendor;
     const today = new Date().toISOString().slice(0, 10);
     let v = event || { template: "wedding", show_vendor: 1 };
     if (!event) { try { const kept = JSON.parse(localStorage.getItem("showme-invite-design")); if (kept && DESIGNS[kept.template]) v = { ...v, ...kept }; } catch (_) {} }
@@ -189,11 +225,11 @@ const Invite = (() => {
       field("dress_code", "Dress code (optional)", text("dress_code", 160)),
       field("gift_note", "Gift or MoMo details (optional)", area("gift_note", 400, 3, "MoMo number and the registered name"), "Anyone with the invitation link can read this. Check the number twice."),
       field("message", "Message to guests (optional)", area("message", 700, 4)),
-      el("label", { class: "iv-check" }, brand, el("span", { text: "Show " + (vendor && vendor.business_name ? vendor.business_name : "my business name") + " at the foot of the invitation" }))),
+      isVendor ? el("label", { class: "iv-check" }, brand, el("span", { text: "Show " + ((owner && owner.name) || (vendor && vendor.business_name) || "my business name") + " at the foot of the invitation" })) : null),
       el("div", { class: "iv-side" }, el("p", { class: "iv-label", text: "Preview" }), stage),
       el("div", { class: "iv-save" }, button, say));
     const read = () => {
-      const d = Object.fromEntries(new FormData(form)); d.show_vendor = brand.checked; d.rsvp_open = event ? !!event.rsvp_open : true;
+      const d = Object.fromEntries(new FormData(form)); d.show_vendor = isVendor && brand.checked; d.rsvp_open = event ? !!event.rsvp_open : true;
       if (photoPreview) d.photo_preview = photoPreview; d._photo_file = pendingPhoto; d._photo_remove = removePhoto;
       if (!d.design) d.design = designOf(d).id;
       return d;

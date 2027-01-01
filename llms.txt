@@ -108,7 +108,7 @@
 - Who it is for: planners, decorators, DJs and sound, venues, photographers and videographers, MCs, caterers, rental companies, makeup and styling, cake, ushers and protocol, church and funeral organisers.
 - Free vendor resources, free for registered members (quotation and invoice generator, profit calculator, checklists, client message templates). Registering is free and unlocks them straight away: https://rentals.showmeworld.app/vendor-resources
 - Vendor directory (only vendors who asked to be listed and were approved; founding members are being onboarded): https://rentals.showmeworld.app/vendor-directory
-- Digital invitations and RSVP (free for approved Vendor Circle members; guests reply without an account; headcount, tables and QR check-in; public samples for weddings, traditional marriages, birthdays, funerals, corporate and church events): https://rentals.showmeworld.app/invitations
+- Digital invitations and RSVP (free for approved Vendor Circle members and for individuals planning their own event; guests reply without an account; headcount, tables and QR check-in; public samples for weddings, traditional marriages, birthdays, funerals, corporate and church events): https://rentals.showmeworld.app/invitations
 
 ## Planning tools and guides
 - Event planning hub: https://rentals.showmeworld.app/event-planning-ghana
