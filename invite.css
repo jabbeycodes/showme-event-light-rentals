@@ -1,0 +1,110 @@
+/* ShowMe digital invitations: the six invitation designs and the guest reply form.
+   Self-contained, so a guest on mobile data downloads only this file and one display font. */
+@font-face { font-family: "Inter"; src: url("assets/fonts/inter-latin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Inv Bodoni"; src: url("assets/fonts/bodoni-moda-latin.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Inv Young"; src: url("assets/fonts/young-serif-latin.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Inv Bricolage"; src: url("assets/fonts/bricolage-grotesque-latin.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Inv Gilda"; src: url("assets/fonts/gilda-display-latin.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Inv Marcellus"; src: url("assets/fonts/marcellus-latin.woff2") format("woff2"); font-display: swap; }
+
+/* ---------- colours and type, one set per template ---------- */
+.inv-wedding { --paper: #FBFAF6; --ink: #1E3A2C; --soft: #4B6155; --rule: #B9C4B4; --accent: #2F5D46; --on: #FFFFFF; --type: "Inv Bodoni", "Bodoni 72", Didot, Georgia, serif; }
+.inv-traditional { --paper: #123D2C; --ink: #FFF6DE; --soft: #D5DFC8; --rule: #4B7159; --accent: #F2B824; --on: #1C1606; --type: "Inv Young", Georgia, serif; }
+.inv-birthday { --paper: #FFC736; --ink: #2B0B3A; --soft: #55304F; --rule: #C98A12; --accent: #B3134F; --on: #FFFFFF; --type: "Inv Bricolage", "Arial Black", system-ui, sans-serif; }
+.inv-funeral { --paper: #131112; --ink: #F5F1EE; --soft: #C3BAB6; --rule: #4A4142; --accent: #B3182A; --on: #FFFFFF; --type: "Inv Gilda", Georgia, serif; }
+.inv-corporate { --paper: #F3F6FA; --ink: #10233F; --soft: #4A5B74; --rule: #B8C4D4; --accent: #1B4E9B; --on: #FFFFFF; --type: "Inter", "Helvetica Neue", Arial, sans-serif; }
+.inv-church { --paper: #2A1A4A; --ink: #F8F1E0; --soft: #CFC4E0; --rule: #5D4A85; --accent: #E6C36A; --on: #24153F; --type: "Inv Marcellus", "Trajan Pro", Georgia, serif; }
+
+/* ---------- the invitation ---------- */
+.inv { container: inv / inline-size; position: relative; overflow: clip; background: var(--paper); color: var(--ink); font: 400 1rem/1.6 "Inter", "Helvetica Neue", Arial, system-ui, sans-serif; }
+.inv :is(p, h1, h2, h3, dl, dd) { margin: 0; }
+.inv-face { display: grid; gap: 18px; padding: 72px 24px 40px; text-align: center; justify-items: center; }
+.inv-kicker { max-width: 30ch; color: var(--soft); font-size: 1rem; line-height: 1.45; }
+.inv .inv-title { max-width: 100%; color: var(--ink); font-family: var(--type); font-weight: 400; font-size: clamp(2.5rem, 15cqi, 6.5rem); line-height: 1.04; letter-spacing: 0; text-transform: none; overflow-wrap: anywhere; text-wrap: balance; }
+.inv .inv-title.is-long { font-size: clamp(1.9rem, 9cqi, 4.25rem); line-height: 1.12; }
+.inv-host { display: grid; gap: 2px; font-size: 1.0625rem; overflow-wrap: anywhere; }
+.inv-host span { color: var(--soft); font-size: .875rem; }
+.inv-when { display: grid; gap: 2px; margin-top: 8px !important; padding: 16px 0; border-block: 1px solid var(--rule); width: min(100%, 26rem); }
+.inv-when strong { font: 400 1.375rem/1.3 var(--type); }
+.inv-when span { color: var(--soft); font-variant-numeric: tabular-nums; }
+.inv-message { max-width: 46ch; white-space: pre-line; overflow-wrap: anywhere; text-wrap: pretty; }
+.inv-facts { display: grid; padding: 0 24px 56px; max-width: 46rem; margin-inline: auto !important; }
+.inv-fact { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 4px 16px; padding: 16px 0; border-top: 1px solid var(--rule); }
+.inv-fact:last-child { border-bottom: 1px solid var(--rule); }
+.inv-fact dt { color: var(--soft); font-size: .9375rem; }
+.inv-fact dd { display: grid; justify-items: start; overflow-wrap: anywhere; }
+.inv-lines { white-space: pre-line; }
+.inv-fact a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-weight: 600; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+@container inv (min-width: 620px) { .inv-face { padding: 104px 48px 56px; gap: 22px; } .inv-facts { padding-inline: 48px; } .inv-fact { grid-template-columns: 11rem minmax(0, 1fr); } }
+
+/* Wedding: a lace edge, cut from the paper */
+.inv.inv-wedding::before { content: ""; position: absolute; inset: 0 0 auto; height: 30px; background: radial-gradient(circle at 15px 0, var(--accent) 0 9px, transparent 9.6px 12px, var(--accent) 12.4px 13.4px, transparent 14px) 0 0 / 30px 30px repeat-x; }
+/* Traditional marriage: woven strip, top and side by side with the text */
+.inv-traditional { --weave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='32'%3E%3Cpath fill='%23F2B824' d='M0 0h96v32H0z'/%3E%3Cpath fill='%230B2A1E' d='M0 0h16v32H0zM48 0h16v32H48z'/%3E%3Cpath fill='%23B3261E' d='M4 0h8v8H4zM4 12h8v8H4zM4 24h8v8H4zM52 4h8v8h-8zM52 20h8v8h-8z'/%3E%3Cpath fill='%231D6B46' d='M16 0h32v4H16zM16 14h32v4H16zM16 28h32v4H16z'/%3E%3Cpath fill='%23B3261E' d='M64 0h8v32h-8zM88 0h8v32h-8z'/%3E%3Cpath fill='%230B2A1E' d='M76 4h8v8h-8zM76 20h8v8h-8z'/%3E%3C/svg%3E"); }
+.inv.inv-traditional::before, .inv.inv-traditional::after { content: ""; display: block; height: 32px; background: var(--weave) center / 96px 32px repeat-x; }
+.inv-traditional .inv-title { color: var(--accent); }
+/* Birthday: ripple dots, after the wax print */
+.inv-birthday .inv-face, .inv-birthday .inv-when { text-align: left; justify-items: start; }
+.inv.inv-birthday::before { content: ""; display: block; height: 112px; background: #B3134F url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cg fill='none' stroke='%23FFC736'%3E%3Ccircle cx='28' cy='28' r='24' stroke-width='3' stroke-dasharray='3 4.5'/%3E%3Ccircle cx='28' cy='28' r='16' stroke-width='4'/%3E%3C/g%3E%3Ccircle cx='28' cy='28' r='7' fill='%23FFC736'/%3E%3C/svg%3E") 0 0 / 56px 56px; }
+.inv-birthday .inv-face { padding-top: 40px; }
+.inv-birthday .inv-title { font-weight: 700; line-height: .96; letter-spacing: -.02em; }
+.inv-birthday .inv-when strong { font-weight: 700; }
+/* Funeral: black and red, and nothing else */
+.inv-funeral .inv-face { padding-top: 88px; }
+.inv.inv-funeral::before { content: ""; position: absolute; inset: 0 0 auto; height: 40px; background: linear-gradient(var(--accent) 0 20px, transparent 20px 26px, var(--accent) 26px 28px, transparent 28px); }
+/* Corporate: left aligned, set on a ruled grid */
+.inv-corporate .inv-face, .inv-corporate .inv-when { text-align: left; justify-items: start; }
+.inv-corporate .inv-title { font-weight: 650; letter-spacing: -.035em; line-height: 1; font-size: clamp(2.25rem, 12cqi, 5.5rem); }
+.inv-corporate .inv-face { padding-top: 48px; border-top: 12px solid var(--accent); }
+.inv-corporate .inv-when { width: 100%; grid-template-columns: 1fr auto; align-items: baseline; gap: 4px 16px; }
+.inv-corporate .inv-when strong { font-weight: 600; font-size: 1.125rem; }
+/* Church: an arched window */
+.inv-church .inv-face { margin: 32px 20px 24px; padding: 88px 16px 40px; border: 1px solid var(--accent); border-radius: 999px 999px 0 0 / 220px 220px 0 0; outline: 1px solid var(--rule); outline-offset: 7px; }
+.inv-church .inv-title { color: var(--accent); font-size: clamp(2.25rem, 12cqi, 5.5rem); }
+@container inv (min-width: 620px) { .inv-church .inv-face { margin: 48px auto 32px; max-width: 42rem; padding: 128px 56px 56px; } }
+
+/* ---------- the guest page ---------- */
+.inv-page { margin: 0; background: #0B0B10; color: #F4EDE1; font: 400 1.0625rem/1.6 "Inter", "Helvetica Neue", Arial, system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+.inv-page *, .inv-page *::before, .inv-page *::after { box-sizing: border-box; }
+.inv-page [hidden] { display: none !important; }
+.inv-sample { padding: 12px 20px; background: #0B0B10; color: #F4EDE1; text-align: center; font-size: .9375rem; }
+.inv-sample a { color: inherit; font-weight: 600; text-underline-offset: 4px; }
+.inv-wait { display: grid; place-content: center; gap: 12px; min-height: 70svh; padding: 24px; text-align: center; }
+.inv-wait h1 { margin: 0; font: 400 2rem/1.1 "Inv Gilda", Georgia, serif; }
+.inv-wait p { margin: 0; max-width: 42ch; color: #B9B1A3; }
+.inv-wait a, .inv-wait button { color: inherit; }
+.inv-reply { background: var(--paper); color: var(--ink); }
+.inv-reply-in { max-width: 46rem; margin-inline: auto; padding: 32px 24px 72px; }
+.inv-reply h2 { margin: 0 0 20px; font: 400 2.25rem/1.1 var(--type); text-wrap: balance; }
+.inv-birthday.inv-reply h2 { font-weight: 700; }
+.inv-corporate.inv-reply h2 { font-weight: 650; letter-spacing: -.02em; }
+.inv-reply p { margin: 0; }
+.inv-reply form { display: grid; gap: 20px; }
+.inv-reply .field { display: grid; gap: 6px; }
+.inv-reply :is(label, legend) { font-weight: 600; font-size: 1rem; }
+.inv-reply .hint { color: var(--soft); font-size: .9375rem; }
+.inv-reply .err { font-weight: 600; font-size: .9375rem; }
+.inv-reply .err::before { content: "Check: "; }
+.inv-reply :is(input:not([type=radio]), select, textarea) { width: 100%; min-height: 52px; padding: 12px 14px; border: 1px solid var(--soft); border-radius: 6px; background: transparent; color: var(--ink); font-family: inherit; font-size: 1rem; line-height: 1.4; }
+.inv-reply select option { background: var(--paper); color: var(--ink); }
+.inv-reply [aria-invalid=true] { border-width: 2px; }
+.inv-reply fieldset { margin: 0; padding: 0; border: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.inv-reply legend { padding: 0; margin-bottom: 8px; }
+.inv-choice { position: relative; display: grid; place-items: center; min-height: 60px; padding: 10px; border: 1px solid var(--soft); border-radius: 6px; text-align: center; cursor: pointer; }
+.inv-choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.inv-choice:has(input:checked) { background: var(--accent); border-color: var(--accent); color: var(--on); }
+.inv-page :focus-visible, .inv-choice:has(:focus-visible) { outline: 3px solid var(--ink, #F4EDE1); outline-offset: 3px; }
+.inv-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 56px; padding: 12px 24px; border: 1px solid var(--accent); border-radius: 6px; background: var(--accent); color: var(--on); font-family: inherit; font-size: 1.0625rem; font-weight: 600; line-height: 1.2; text-decoration: none; cursor: pointer; }
+.inv-btn.quiet { background: transparent; border-color: var(--soft); color: var(--ink); }
+.inv-btn:disabled { opacity: .65; cursor: default; }
+.inv-trap { position: absolute; left: -9999px; }
+.inv-ticket { display: grid; gap: 16px; justify-items: start; }
+.inv-ticket:focus { outline: none; }
+.inv-ticket canvas { width: min(100%, 260px); height: auto; border-radius: 6px; image-rendering: pixelated; }
+.inv-code { font: 600 1.75rem/1.2 ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: .08em; }
+.inv-small { color: var(--soft); font-size: .9375rem; }
+.inv-small a { color: inherit; }
+.inv-foot { padding: 28px 24px 40px; text-align: center; font-size: .9375rem; color: #B9B1A3; }
+.inv-foot p { margin: 0; }
+.inv-foot a { display: inline-block; padding: 10px 0; color: #F4EDE1; text-underline-offset: 4px; }
+@media (min-width: 700px) { .inv-reply-in { padding-inline: 48px; } }

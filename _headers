@@ -4,6 +4,11 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   X-Frame-Options: SAMEORIGIN
 
+# The door check-in reads QR codes with the camera. Everywhere else it stays off.
+/invite-manage
+  ! Permissions-Policy
+  Permissions-Policy: camera=(self), microphone=(), geolocation=()
+
 /assets/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
