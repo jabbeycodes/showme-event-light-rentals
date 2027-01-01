@@ -1,7 +1,7 @@
 /* Guest page: shows one invitation and takes the reply. No account, no tracking. */
 (() => {
   "use strict";
-  const { el, render, api, busy, field, fault, clearFaults, vendorSlug, day, clock, TEMPLATES, DESIGNS, DECLINE_REASONS, classFor, styleFor } = Invite;
+  const { el, render, api, busy, field, fault, clearFaults, vendorSlug, day, clock, TEMPLATES, DESIGNS, DECLINE_REASONS, classFor, styleFor, openingCover, musicButton, countdownText } = Invite;
   const main = document.getElementById("main"), slug = new URLSearchParams(location.search).get("e") || "", KEY = "showme-rsvp:" + slug;
   let event = null, kept = null; // the reply made on this phone
   try { kept = JSON.parse(localStorage.getItem(KEY)); if (!kept || typeof kept.code !== "string") kept = null; } catch (_) {}
@@ -74,7 +74,13 @@
     if (v) foot.append(el("p", {}, "Invitation by ", v.directory ? el("a", { href: "/vendor?v=" + vendorSlug(v.name), text: v.name }) : el("strong", { text: v.name })));
     else if (event.host) foot.append(el("p", {}, "Hosted by ", el("strong", { text: event.host.name })));
     foot.append(el("p", {}, el("a", { href: "/invitations", text: "Made with ShowMe invitations" })));
+    const music = musicButton(event);
     main.replaceChildren(...(event.sample ? [el("p", { class: "inv-sample" }, "Sample invitation. The people and places are not real. ", el("a", { href: "/invitations#builder", text: "Make your own" }))] : []), render(event), reply, foot);
+    if (music) main.querySelector(".inv").append(el("div", { class: "inv-music-row" }, music));
+    const tick = () => main.querySelectorAll("[data-countdown]").forEach((n) => { n.textContent = countdownText(event); });
+    if (main.querySelector("[data-countdown]")) setInterval(tick, 1000);
+    const cover = openingCover(event, (toReply) => { if (toReply) reply.scrollIntoView({ block: "start" }); });
+    if (cover) document.body.append(cover);
   }
   load();
 })();

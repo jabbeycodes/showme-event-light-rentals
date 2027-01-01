@@ -227,3 +227,31 @@
 .iv-photo-pick{min-width:0;max-width:100%}.iv-photo-pick input[type=file]{width:100%}.iv-photo-styles{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:560px){.iv-photo-styles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 .iv-photo-style input{z-index:2}.iv-photo-style-demo,.iv-photo-style span{pointer-events:none}
+
+/* ---------- grouped builder, customisation controls, mobile preview ---------- */
+.iv-fields > .iv-group { grid-column: 1 / -1; min-width: 0; }
+.iv-group { border-top: 1px solid var(--line-2); }
+.iv-group > summary { min-height: 56px; display: flex; align-items: center; gap: var(--s2); font: 600 1.0625rem/1.3 var(--body); cursor: pointer; list-style: none; }
+.iv-group > summary::-webkit-details-marker { display: none; }
+.iv-group > summary::after { content: ""; width: 9px; height: 9px; margin-left: auto; border: solid var(--ivory-2); border-width: 0 2px 2px 0; transform: rotate(45deg); flex: none; }
+.iv-group[open] > summary::after { transform: rotate(225deg); }
+.iv-group-in { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s5) var(--s4); align-items: start; padding-bottom: var(--s5); min-width: 0; }
+.iv-group-in > :is(.iv-pick, .iv-design-pick, .iv-color-pick, .f-title, .f-hosts, .f-map_link, .f-dress_code, .f-gift_note, .f-message, .f-cu_story, .f-cu_programme, .f-cu_show, .f-cu_colours, .iv-photo-thumb, .hint, .iv-photo-styles) { grid-column: 1 / -1; }
+.iv-group-in .field select { width: 100%; min-height: 52px; padding: 12px 14px; border: 1px solid var(--line-2); border-radius: var(--radius-ctl); background: var(--surface-2, transparent); color: var(--ivory); font: 500 1rem/1.3 var(--body); }
+.iv-group-in .field input[type=range] { width: 100%; min-height: 44px; accent-color: var(--magenta, #C41351); }
+.iv-checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px var(--s4); margin-top: var(--s2); }
+.iv-check-sm { min-height: 44px; }
+.iv-swatches { display: flex; gap: var(--s2); margin-top: var(--s2); }
+.iv-swatches input[type=color] { width: 56px; height: 52px; padding: 4px; border: 1px solid var(--line-2); border-radius: var(--radius-ctl); background: transparent; cursor: pointer; }
+.iv-preview-toggle { display: none; }
+@media (max-width: 980px) {
+  .iv-preview-toggle { display: inline-flex; position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 55; min-height: 52px; box-shadow: 0 12px 32px rgb(0 0 0 / .45); }
+  .iv-builder { padding-bottom: 84px; }
+  .iv-side { display: none; }
+  .iv-side.is-open { display: grid; position: fixed; inset: 0; z-index: 54; max-width: none; width: auto; overflow-y: auto; padding: 20px 16px 96px; background: #0B0B10; }
+  .iv-side.is-open .iv-stage { max-height: none; }
+}
+@media (max-width: 560px) {
+  .iv-group-in { grid-template-columns: minmax(0, 1fr); }
+  .iv-checks { grid-template-columns: minmax(0, 1fr); }
+}

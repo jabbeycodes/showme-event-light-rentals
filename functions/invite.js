@@ -12,6 +12,7 @@ const SAMPLES = {
   "sample-funeral": { title: "Opanyin Kofi Agyeman", hosts: "The Agyeman family", event_date: "2027-04-17", venue: "Community Park", area: "La, Accra" },
   "sample-corporate": { title: "Partners' Evening 2027", hosts: "Example Company Ltd", event_date: "2027-09-23", venue: "Conference Centre, Hall B", area: "Airport City, Accra" },
   "sample-church": { title: "Harvest Thanksgiving", hosts: "Example Chapel, Tema", event_date: "2027-10-31", venue: "Main auditorium", area: "Community 11, Tema" },
+  "sample-naming": { title: "Baby Ama Serwaa", hosts: "The Serwaa family", event_date: "2027-03-20", venue: "Serwaa family house", area: "Madina, Accra" },
 };
 const esc = (s) => String(s || "").replace(/\s+/g, " ").trim().slice(0, 200);
 

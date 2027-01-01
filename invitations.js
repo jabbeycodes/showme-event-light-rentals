@@ -32,16 +32,16 @@
       el("div", { class: "iv-track-head", id: "track-guests" }, el("h3", { text: "My invitations" }), el("p", { class: "hint", text: "Tap Track guests on any invitation to see confirmed headcount, attending and declined replies, pending guests, tables and QR check-in." })), list, el("div", { class: "iv-block", id: "new-invitation" }, el("h3", { text: "New invitation" }), form));
   }
 
-  /* Template gallery: All 48 by default, compact one-line category and style filters plus search. */
+  /* Template gallery: All 80 by default, compact one-line category and style filters plus search. */
   function gallery() {
     const box = document.getElementById("design-gallery"); if (!box) return;
     const stylesOf = (d) => {
       const n = d.name.toLowerCase(), p = d.pattern, s = [];
-      if (/afro|kente|ankara|adinkra|mudcloth/.test(n) || ["kente", "adinkra", "mudcloth", "dots", "sunburst"].includes(p)) s.push("Afro");
-      if (/gold|luxe|luxury|noir|royal|heritage|glory|deco/.test(n) || p === "deco") s.push("Luxury");
-      if (/floral|botanical|harvest|fiesta/.test(n) || p === "floral") s.push("Floral");
-      if (/modern|clean|grid|mono|neon|night|pop|beat|accent|magenta/.test(n) || ["grid", "sunburst"].includes(p)) s.push("Modern");
-      if (/classic|ivory|lace|white|frame|arch|thanksgiving|remembrance|tribute|earth|pastel|confetti|blush|emerald|purple|teal|crimson|ash|black/.test(n) || ["lace", "diamond", "plain"].includes(p)) s.push("Classic");
+      if (/afro|kente|ankara|adinkra|mudcloth|blessing|outdooring|palm|chevron|hosanna/.test(n) || ["kente", "adinkra", "mudcloth", "dots", "sunburst", "palm", "chevron"].includes(p)) s.push("Afro");
+      if (/gold|luxe|luxury|noir|royal|heritage|glory|deco|starlight|gala|star/.test(n) || ["deco", "stars"].includes(p)) s.push("Luxury");
+      if (/floral|botanical|harvest|fiesta|rose|blush/.test(n) || p === "floral") s.push("Floral");
+      if (/modern|clean|grid|mono|neon|night|pop|beat|accent|magenta|wave|convention|sky/.test(n) || ["grid", "sunburst", "waves"].includes(p)) s.push("Modern");
+      if (/classic|ivory|lace|white|frame|arch|thanksgiving|remembrance|tribute|earth|pastel|confetti|blush|emerald|purple|teal|crimson|ash|black|sage|dove|river|welcome/.test(n) || ["lace", "diamond", "plain"].includes(p)) s.push("Classic");
       return s.length ? s : ["Classic"];
     };
     const all = Object.entries(DESIGNS).flatMap(([cat, list]) => list.map((d) => ({ cat, d, styles: stylesOf(d) })));
