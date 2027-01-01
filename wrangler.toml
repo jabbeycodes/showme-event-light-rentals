@@ -1,0 +1,16 @@
+# Cloudflare Pages project for rentals.showmeworld.app (Git-connected, root output).
+# The D1 binding lets functions/invite.js build the dynamic "You are invited"
+# link preview from the same database the pickup Worker uses.
+name = "showme-event-light-rentals-git"
+pages_build_output_dir = "."
+compatibility_date = "2025-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "showme-pickup"
+database_id = "21371d1c-0e1d-46fd-8786-d0fec1c86c39"
+
+[[env.preview.d1_databases]]
+binding = "DB"
+database_name = "showme-pickup"
+database_id = "21371d1c-0e1d-46fd-8786-d0fec1c86c39"
