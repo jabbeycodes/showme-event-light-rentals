@@ -15,14 +15,21 @@
         el("div", { class: "cta-row" }, wait ? el("a", { class: "btn btn-wa", href: "/invite?e=sample-wedding", text: "See the live sample" }) : el("button", { class: "btn btn-wa", type: "button", text: "Try again", onclick: open }), el("button", { class: "btn btn-ghost", type: "button", text: "Lock", onclick: lock })));
     }
     const ends = new Date(access.ends()).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-    const list = j.events.length ? el("ul", { class: "iv-list" }, ...j.events.map((e) => el("li", {}, el("a", { href: "/invite-manage?e=" + encodeURIComponent(e.slug) },
-      el("strong", { text: e.title }), el("small", { text: [TEMPLATES[e.template].name, day(e.event_date, { day: "numeric", month: "short", year: "numeric" }), clock(e.event_time)].join(", ") }),
-      el("b", { text: e.headcount + (e.headcount === 1 ? " person confirmed" : " people confirmed") }))))) : el("p", { class: "page-intro", text: "No events yet. Fill the form below to make your first invitation." });
+    const list = j.events.length ? el("ul", { class: "iv-list iv-my-list" }, ...j.events.map((e) => el("li", { class: "iv-my-card" },
+      el("div", { class: "iv-my-main" }, el("strong", { text: e.title }),
+        el("small", { text: [TEMPLATES[e.template].name, day(e.event_date, { day: "numeric", month: "short", year: "numeric" }), clock(e.event_time)].join(", ") }),
+        el("b", { text: e.headcount + (e.headcount === 1 ? " person confirmed" : " people confirmed") })),
+      el("div", { class: "iv-my-acts" },
+        el("a", { class: "btn btn-wa btn-sm", href: "/invite-manage?e=" + encodeURIComponent(e.slug), text: "Track guests" }),
+        el("a", { class: "btn btn-ghost btn-sm", href: "/invite?e=" + encodeURIComponent(e.slug), text: "View invitation" }))))) :
+      el("div", { class: "iv-empty", role: "status" }, el("strong", { text: "No invitations yet." }),
+        el("p", { text: "Make your first invitation below. After you share it, come back to My invitations / Track guests to watch replies, headcount, tables and check-ins." }),
+        el("a", { class: "btn btn-wa btn-sm", href: "#new-invitation", text: "Make an invitation" }));
     const form = eventForm({ vendor: j.vendor, owner: j.owner, submit: "Create the invitation", onSave: async (data) => {
       const {_photo_file,_photo_remove,...clean}=data; const r = await api("invite/events", { method: "POST", body: clean, owner: true }); if(_photo_file) await api("invite/photo?e="+encodeURIComponent(r.slug),{method:"POST",body:_photo_file,owner:true,raw:true}); location.href = "/invite-manage?e=" + encodeURIComponent(r.slug) + "&new=1";
     } });
     box.replaceChildren(el("div", { class: "iv-who" }, el("p", {}, el("strong", { text: (j.owner && j.owner.name) || (j.vendor && j.vendor.business_name) || "Your account" }), " is unlocked on this device until " + ends + "."), el("button", { class: "btn btn-ghost btn-sm", type: "button", text: "Lock", onclick: lock })),
-      el("h3", { text: "My events" }), list, el("div", { class: "iv-block" }, el("h3", { text: "New invitation" }), form));
+      el("div", { class: "iv-track-head", id: "track-guests" }, el("h3", { text: "My invitations" }), el("p", { class: "hint", text: "Tap Track guests on any invitation to see confirmed headcount, attending and declined replies, pending guests, tables and QR check-in." })), list, el("div", { class: "iv-block", id: "new-invitation" }, el("h3", { text: "New invitation" }), form));
   }
 
   /* Template gallery: All 48 by default, compact one-line category and style filters plus search. */
@@ -54,7 +61,7 @@
         form.elements.design.value = d.id;
         form.querySelector('input[name=design]:checked').dispatchEvent(new Event("change", { bubbles: true }));
       }
-      document.getElementById("builder").scrollIntoView({ block: "start" });
+      document.getElementById("my-invitations").scrollIntoView({ block: "start" });
     }
     const chip = (label, on, pick) => el("button", { class: "iv-cat" + (on ? " is-on" : ""), type: "button", "aria-pressed": on ? "true" : "false", text: label, onclick: pick });
     function draw() {

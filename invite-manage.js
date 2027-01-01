@@ -13,13 +13,13 @@
 
   function locked(note) { main.replaceChildren(el("h1", { text: "Guest list" }), el("p", { class: "page-intro", text: "Unlock with your email code to manage this event." }), el("div", { class: "iv-block", id: "unlock-box" })); unlock(document.getElementById("unlock-box"), load, note); }
   async function load() {
-    if (!slug) return main.replaceChildren(el("h1", { text: "Choose an event" }), el("p", { class: "page-intro", text: "Open a guest list from your events." }), el("div", { class: "cta-row" }, el("a", { class: "btn btn-wa", href: "/invitations#builder", text: "My events" })));
+    if (!slug) return main.replaceChildren(el("h1", { text: "Choose an event" }), el("p", { class: "page-intro", text: "Open a guest list from your events." }), el("div", { class: "cta-row" }, el("a", { class: "btn btn-wa", href: "/invitations#my-invitations", text: "My invitations / Track guests" })));
     if (!access.get()) return locked();
     try { data = await own("manage" + E); draw(); }
     catch (x) {
       if (x.status === 401) { access.set(""); return locked("Your access ran out. Ask for a new code to continue."); }
       main.replaceChildren(el("h1", { text: x.status === 403 ? "Waiting for approval" : x.status === 404 ? "Event not found" : "The guest list did not load" }), el("p", { class: "page-intro", text: x.message }),
-        el("div", { class: "cta-row" }, x.status && x.status < 500 ? el("a", { class: "btn btn-wa", href: "/invitations#builder", text: "My events" }) : el("button", { class: "btn btn-wa", type: "button", text: "Try again", onclick: load })));
+        el("div", { class: "cta-row" }, x.status && x.status < 500 ? el("a", { class: "btn btn-wa", href: "/invitations#my-invitations", text: "My invitations / Track guests" }) : el("button", { class: "btn btn-wa", type: "button", text: "Try again", onclick: load })));
     }
   }
 
@@ -168,7 +168,7 @@
     const put = (change) => own("manage" + E, "PUT", { ...e, show_vendor: !!e.show_vendor, rsvp_open: !!e.rsvp_open, ...change });
     const toggle = el("button", { class: "btn btn-ghost", type: "button", text: e.rsvp_open ? "Close confirmations" : "Open confirmations again", onclick: () => busy(toggle, "Saving", async () => { try { await put({ rsvp_open: !e.rsvp_open }); q.delete("new"); await load(); } catch (x) { expired(x, say); } }) });
     const state = !e.rsvp_open ? "Confirmations are closed." : e.accepting ? "Confirmations are open" + (e.rsvp_deadline ? " until " + day(e.rsvp_deadline) : "") + "." : "Confirmations closed because the date has passed.";
-    const del = el("button", { class: "btn btn-ghost", type: "button", text: "Delete this event", onclick: () => { if (confirm("Delete " + e.title + " and its whole guest list? This cannot be undone.")) busy(del, "Deleting", async () => { try { await own("manage" + E, "DELETE"); location.href = "/invitations#builder"; } catch (x) { expired(x, gone); } }); } }), gone = el("p", { class: "say", role: "status" });
+    const del = el("button", { class: "btn btn-ghost", type: "button", text: "Delete this event", onclick: () => { if (confirm("Delete " + e.title + " and its whole guest list? This cannot be undone.")) busy(del, "Deleting", async () => { try { await own("manage" + E, "DELETE"); location.href = "/invitations#my-invitations"; } catch (x) { expired(x, gone); } }); } }), gone = el("p", { class: "say", role: "status" });
     document.title = e.title + " | Guest list";
     const ready = pending;
     main.replaceChildren(el("h1", { text: e.title }), el("p", { class: "page-intro", text: [TEMPLATES[e.template].name, day(e.event_date), clock(e.event_time), e.venue].join(", ") + ". " + state }), say,
