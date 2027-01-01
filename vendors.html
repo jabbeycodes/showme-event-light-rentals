@@ -193,11 +193,12 @@
     <section class="section how" aria-labelledby="how-title"><div class="section-head"><h2 id="how-title">How it works</h2><p class="lead">Free tools unlock on registration. WhatsApp Community and directory listing follow review and approval.</p></div>
     <ol class="steps"><li><b aria-hidden="true">1</b><h3>Apply to join free</h3><p>Fill the form below so we can verify your event business. It takes a few minutes and there is no fee.</p></li><li><b aria-hidden="true">2</b><h3>Unlock free AI and business tools</h3><p>The tools and templates unlock on your phone the moment you register.</p></li><li><b aria-hidden="true">3</b><h3>We review your application</h3><p>We check that you run a real event business in Ghana.</p></li><li><b aria-hidden="true">4</b><h3>Approved vendors get the invite</h3><p>Approved vendors privately receive the WhatsApp Community invite.</p></li><li><b aria-hidden="true">5</b><h3>Appear in the directory</h3><p>If you asked to be listed, your business goes live after approval.</p></li></ol></section>
 
-    <section class="section" id="register" aria-labelledby="reg-title" data-has-cta><div class="section-head"><h2 id="reg-title">Apply to join free</h2><p class="lead">Start with 6 boxes. That is enough to apply. The rest is optional and you can add it later. Boxes marked * are needed. Free tools unlock on registration. WhatsApp Community and public directory access follow review and approval. Already registered? <a href="/vendor-resources#member-access">Unlock your tools instead.</a></p></div>
-    <div class="vprogress" aria-live="polite"><p><strong id="v-progress-text">Step 1: 0 of 6 needed boxes done</strong></p><div class="vbar" role="progressbar" aria-label="Application progress" aria-valuemin="0" aria-valuemax="6" aria-valuenow="0" id="v-progress-bar"><i id="v-progress-fill"></i></div><p class="vproof" id="v-proof">Founding vendors are joining now. <a href="/vendor-directory">Preview the vendor directory</a> to see how your listing will look.</p></div>
+    <section class="section" id="register" aria-labelledby="reg-title" data-has-cta><div class="section-head"><h2 id="reg-title">Apply to join free</h2><p class="lead">Start with 7 boxes. That is enough to apply. The rest is optional and you can add it later. Boxes marked * are needed. Free tools unlock on registration. WhatsApp Community and public directory access follow review and approval. Already registered? <a href="/vendor-resources#member-access">Unlock your tools instead.</a></p></div>
+    <div class="vprogress" aria-live="polite"><p><strong id="v-progress-text">Step 1: 0 of 7 needed boxes done</strong></p><div class="vbar" role="progressbar" aria-label="Application progress" aria-valuemin="0" aria-valuemax="7" aria-valuenow="0" id="v-progress-bar"><i id="v-progress-fill"></i></div><p class="vproof" id="v-proof">Founding vendors are joining now. <a href="/vendor-directory">Preview the vendor directory</a> to see how your listing will look.</p></div>
     <form id="vendorForm" class="vform" method="post" aria-labelledby="reg-title" novalidate data-clarity-mask="True">
       <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
       <fieldset class="part"><legend><b>1</b><span>Apply in about a minute <small>Step 1 of 1 needed. Optional details are below and never block you.</small></span></legend>
+        <div class="field"><label for="v-contact_name">Your full name *</label><p class="hint" id="h-contact_name">The person we should ask for. Your name is not shown in the public directory.</p><input id="v-contact_name" name="contact_name" maxlength="80" autocomplete="name" placeholder="Example: Ama Serwaa Mensah" aria-describedby="h-contact_name" required><p class="err" id="e-contact_name" hidden></p></div>
         <div class="field"><label for="v-business_name">Business name *</label><input id="v-business_name" name="business_name" maxlength="100" autocomplete="organization" required><p class="err" id="e-business_name" hidden></p></div>
         <div class="field"><label for="v-category">Category *</label><select id="v-category" name="category" autocomplete="organization-title" required><option value="">Choose what you do</option><option>Event planner</option><option>Decorator</option><option>DJ and sound</option><option>Venue</option><option>Photo and video</option><option>MC or host</option><option>Caterer</option><option>Rental company</option><option>Makeup and styling</option><option>Cake and desserts</option><option>Ushers and protocol</option><option>Church or funeral organiser</option><option>Other event service</option></select><p class="err" id="e-category" hidden></p></div>
         <div class="field"><label for="v-area">Area or base *</label><input id="v-area" name="area" maxlength="80" autocomplete="address-level2" placeholder="Example: East Legon, Accra" required><p class="err" id="e-area" hidden></p></div>
@@ -213,7 +214,6 @@
       </fieldset>
       <details class="voptional" id="v-optional"><summary>Add optional details now, or later from your edit link</summary>
       <fieldset class="part"><legend><b>2</b><span>Optional details <small>Services, bio and images help clients choose you. Skip them and apply now if you prefer.</small></span></legend>
-        <div class="field"><label for="v-contact_name">Your name (optional)</label><input id="v-contact_name" name="contact_name" maxlength="80" autocomplete="name" required><p class="err" id="e-contact_name" hidden></p></div>
         <div class="field wide"><label for="v-services">Services you offer (optional)</label><textarea id="v-services" name="services" maxlength="600" placeholder="What do you offer, and for which events? You can add this later." ></textarea><p class="err" id="e-services" hidden></p></div>
         <div class="field wide"><label for="v-bio">Bio (optional)</label><textarea id="v-bio" name="bio" maxlength="600" placeholder="Tell clients about your business, experience and style. Shown on your directory profile."></textarea></div>
         <div class="field wide"><label for="v-images">Work images (optional, up to 3)</label><input id="v-images" name="images" type="file" accept="image/jpeg,image/png,image/webp" multiple><p class="hint">JPG, PNG or WebP, 2 MB each. Shown in the directory only after approval.</p><p class="err" id="e-images" hidden></p></div>
@@ -301,7 +301,7 @@
   const phoneOk = (s) => /^\+?[\d\s()-]+$/.test(s) && /^(0|2330?)[1-9]\d{8}$/.test(s.replace(/\D/g, "").replace(/^00/, ""));
   const rules = {
     business_name: () => val("business_name") ? "" : "Please add your business name.",
-    contact_name: () => "",
+    contact_name: () => val("contact_name").split(/\s+/).filter((x) => /\p{L}/u.test(x)).length >= 2 ? "" : "Please add your full name, first and last name.",
     category: () => val("category") ? "" : "Please choose a category.",
     area: () => val("area") ? "" : "Please add your area.",
     whatsapp: () => !val("whatsapp") ? "Please add your WhatsApp number." : phoneOk(val("whatsapp")) ? "" : "Please check this number. Use 10 digits starting with 0, or +233.",
@@ -321,13 +321,13 @@
     text ? el.setAttribute("aria-invalid", "true") : el.removeAttribute("aria-invalid");
   };
   const go = (el) => { el.focus({ preventScroll: true }); el.scrollIntoView({ block: "center" }); };
-  const REQUIRED = ["business_name","category","area","whatsapp","email","instagram"];
+  const REQUIRED = ["contact_name","business_name","category","area","whatsapp","email","instagram"];
   const DRAFT = "showme-vendor-draft";
   let started = false, submitted = false, lastField = "";
   const track = (e) => { if (window.showmeTrack) window.showmeTrack(e); };
   const progress = () => { const done = REQUIRED.filter((k) => !rules[k]()).length;
-    $("v-progress-text").textContent = done === 6 ? "Step 1 done. Tick the contact box and apply." : "Step 1: " + done + " of 6 needed boxes done";
-    $("v-progress-fill").style.width = (done / 6 * 100) + "%";
+    $("v-progress-text").textContent = done === 7 ? "Step 1 done. Tick the contact box and apply." : "Step 1: " + done + " of 7 needed boxes done";
+    $("v-progress-fill").style.width = (done / 7 * 100) + "%";
     $("v-progress-bar").setAttribute("aria-valuenow", done); };
   const saveDraft = () => { try { const d = {}; [...form.elements].forEach((el) => { if (el.name && el.type !== "file" && el.name !== "website") d[el.name] = el.type === "checkbox" ? el.checked : el.value; }); sessionStorage.setItem(DRAFT, JSON.stringify(d)); } catch (_) {} };
   try { const d = JSON.parse(sessionStorage.getItem(DRAFT) || "null"); if (d) [...form.elements].forEach((el) => { if (el.name in d && el.type !== "file") { if (el.type === "checkbox") el.checked = !!d[el.name]; else if (!el.value) el.value = d[el.name]; } }); } catch (_) {}
