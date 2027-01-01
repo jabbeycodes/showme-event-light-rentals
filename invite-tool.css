@@ -135,3 +135,6 @@
   .iv-list a { grid-template-columns: minmax(0, 1fr); }
   .iv-list b { grid-row: auto; grid-column: 1; text-align: left; }
 }
+/* Until the heading font arrives, its wide stand-in must not push the header past a small screen. */
+.site-header .vc-brand { min-width: 0; }
+.site-header .vc-name { min-width: 0; overflow: hidden; }
