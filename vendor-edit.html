@@ -18,7 +18,7 @@
 .msg{min-height:1.5em;overflow-wrap:anywhere}
 @media(max-width:480px){.edit{margin:24px auto;padding-inline:16px}.imgs{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}}
 </style></head>
-<body><main class="edit"><p><a href="/vendor-directory">Back to directory</a></p><h1>Edit your listing</h1><p>Enter the WhatsApp number and email you registered with. We will email a code.</p>
+<body><main class="edit"><p><a href="/vendor-directory">Back to directory</a> · <a href="/vendor-resources#invite">Invite a friend, get rewards</a></p><h1>Edit your listing</h1><p>Enter the WhatsApp number and email you registered with. We will email a code.</p>
 <form id="request" novalidate><label>WhatsApp number<input name="whatsapp" required autocomplete="tel" inputmode="tel"></label><label>Email<input name="email" type="email" required autocomplete="email" inputmode="email"></label><p class="err" id="request-err" role="alert" hidden></p><button class="btn btn-wa">Email my code</button></form>
 <form id="verify" hidden novalidate><label>6 digit code<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required></label><p class="err" id="verify-err" role="alert" hidden></p><button class="btn btn-wa">Unlock editing</button></form>
 <form id="profile" hidden novalidate>

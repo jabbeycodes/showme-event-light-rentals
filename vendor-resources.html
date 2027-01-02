@@ -121,7 +121,7 @@ try{if(localStorage.getItem("showme-vendor-access"))document.documentElement.cla
     <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><a href="/vendors">Accra Event Vendors Circle</a><span aria-hidden="true">/</span><span aria-current="page">Free resources</span></nav>
     <div class="vc-lockup"><svg class="vc-mark" viewBox="0 0 48 48" aria-hidden="true"><use href="#vc"/></svg><div><p class="vc-name"><small>Accra Event</small>Vendors Circle</p><p class="vc-by">Powered by ShowMe</p></div></div>
     <h1>Free AI Tools for Vendors</h1>
-    <div class="cta-row"><a class="btn btn-wa locked-only" href="#member-access">Already registered? Open your tools</a><a class="btn btn-ghost locked-only" href="/vendors#register">New vendor? Register free</a><a class="btn btn-wa members" href="#tools">Go to your tools</a></div>
+    <div class="cta-row"><a class="btn btn-wa locked-only" href="#member-access">Already registered? Open your tools</a><a class="btn btn-ghost locked-only" href="/vendors#register">New vendor? Register free</a><a class="btn btn-wa members" href="#invite">Invite a friend, get rewards</a><a class="btn btn-ghost members" href="#tools">Go to your tools</a></div>
     <p class="page-intro">Create client proposals, social captions and WhatsApp messages with AI-ready prompts, plus free quotation, invoice and profit tools. Made for event vendors in Accra and across Ghana. Register free to unlock.</p>
 
     <div class="members">
@@ -171,7 +171,7 @@ try{if(localStorage.getItem("showme-vendor-access"))document.documentElement.cla
         <section class="path new" aria-labelledby="join-title"><h2 id="join-title">Not registered yet? Join free</h2><p>Registering unlocks everything on this page straight away. You do not wait for approval.</p><ul><li>No fee, one short form</li><li>Opens on this phone the moment you register</li><li>WhatsApp Community invite sent privately after application approval; public directory listing after approval, if you request it</li></ul><a class="btn btn-wa" href="/vendors#register">Apply to join free and unlock</a><p style="margin-top:12px">Approved vendors privately receive the WhatsApp Community invite after application review.</p></section>
       </div>
       <section class="section" aria-labelledby="inside-title"><div class="section-head"><h2 id="inside-title">What you unlock</h2><p class="lead">Working tools you can use on your phone.</p></div>
-      <ul class="inside" data-browse="member tools"><li><h3>Flagship: ShowMe's AI Event Simulator</h3><p>Our champion free resource. Plan the event in 360, fit the budget, add your quote in vendor mode and present the master map to a client. <a href="/simulator">Open the simulator now</a>.</p></li><li><h3>Digital invitations and RSVP</h3><p>Invitations for WhatsApp, guest replies, headcount, tables and QR check-in. Vendor branding opens after your application is approved, and anyone planning their own event can register free as an individual. <a href="/invitations">See the tool and samples</a>.</p></li><li><h3>AI prompt studio</h3><p>Tailored prompts for social content, proposals, client messages, checklists and marketing. Paste into your preferred AI assistant.</p></li><li><h3>Quotation and invoice generator</h3><p>Items, transport, discount and deposit, ready to print or send on WhatsApp.</p></li><li><h3>Profit calculator</h3><p>What one job leaves you after the costs, and the price to charge.</p></li><li><h3>Two checklists</h3><p>One for taking a booking and one for the event day. Tick or print them.</p></li><li><h3>Three client messages</h3><p>Booking confirmation, deposit reminder and client terms to copy.</p></li><li><h3>The full list of 25 resources</h3><p>17 are ready now. 8 more are coming with founding members.</p></li></ul></section>
+      <ul class="inside" data-browse="member tools"><li><h3>Flagship: ShowMe's AI Event Simulator</h3><p>Our champion free resource. Plan the event in 360, fit the budget, add your quote in vendor mode and present the master map to a client. <a href="/simulator">Open the simulator now</a>.</p></li><li><h3>Digital invitations and RSVP</h3><p>Invitations for WhatsApp, guest replies, headcount, tables and QR check-in. Vendor branding opens after your application is approved, and anyone planning their own event can register free as an individual. <a href="/invitations">See the tool and samples</a>.</p></li><li><h3>AI prompt studio</h3><p>Tailored prompts for social content, proposals, client messages, checklists and marketing. Paste into your preferred AI assistant.</p></li><li><h3>Quotation and invoice generator</h3><p>Items, transport, discount and deposit, ready to print or send on WhatsApp.</p></li><li><h3>Profit calculator</h3><p>What one job leaves you after the costs, and the price to charge.</p></li><li><h3>Two checklists</h3><p>One for taking a booking and one for the event day. Tick or print them.</p></li><li><h3>Three client messages</h3><p>Booking confirmation, deposit reminder and client terms to copy.</p></li><li><h3>Invite a friend, get rewards</h3><p>Approved members get their own invite link and one big WhatsApp button. Friend joins, you get reward: Founding Member badge, featured listing, first to hear about jobs, spotlight post. <a href="#invite">See how it works</a>.</p></li><li><h3>The full list of 25 resources</h3><p>17 are ready now. 8 more are coming with founding members.</p></li></ul></section>
     </div>
 
     <section class="section faq-wrap" aria-labelledby="faq-title"><h2 id="faq-title">Questions</h2><div class="faq">
@@ -220,7 +220,7 @@ addEventListener("click", (e) => { if (e.target.closest("[data-own-wa]")) { e.st
   const HELP = " Or call 024 600 4964.";
   let access = null; /* kept in memory too, so unlocking works when the browser blocks storage */
   let loading = false;
-  const memberLink = () => location.hash === "#member-access" || location.hash === "#unlock-title";
+  const memberLink = () => ["#member-access","#unlock-title","#invite"].includes(location.hash);
   const memberFocus = () => requestAnimationFrame(() => {
     if (!root.classList.contains("has-access") && memberLink()) $("member-access").scrollIntoView({ block: "start" });
   });
@@ -277,7 +277,7 @@ addEventListener("click", (e) => { if (e.target.closest("[data-own-wa]")) { e.st
     tools.replaceChildren(document.createRange().createContextualFragment(html));
     mountAIStudio(); loadInvite();
     const target = location.hash.length > 1 && $(location.hash.slice(1));
-    if (target && tools.contains(target)) target.scrollIntoView();
+    if (target && (tools.contains(target) || target.id === "invite")) { if (target.id === "invite") $("invite").hidden = false; target.scrollIntoView(); }
     else if (memberLink()) { $("unlocked").focus({ preventScroll: true }); $("unlocked").scrollIntoView({ block: "start" }); }
     else if (focus) { $("unlocked").focus({ preventScroll: true }); $("unlocked").scrollIntoView({ block: "center" }); }
     } finally { loading = false; }
@@ -356,7 +356,7 @@ addEventListener("click", (e) => { if (e.target.closest("[data-own-wa]")) { e.st
   const start = () => {
     access = read();
     if (access) load(false);
-    else { root.classList.remove("has-access"); memberFocus(); }
+    else { root.classList.remove("has-access"); if (location.hash === "#invite") $("u-msg").textContent = "Unlock with your WhatsApp number and email to open your invite page. Invite a friend, friend joins, you get reward."; memberFocus(); }
   };
   addEventListener("hashchange", () => {
     if (!memberLink()) return;

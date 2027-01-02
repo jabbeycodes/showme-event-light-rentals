@@ -16,6 +16,6 @@ if(v.bio)box.append(el("h2","","About"),el("p","services",v.bio));box.append(el(
 const actions=el("div","actions"),p=portfolioUrl(v.portfolio||v.instagram||"");
 if(p){const a=el("a","btn btn-ghost",/instagram\.com/.test(p)?"View Instagram":"View portfolio");a.href=p;a.target="_blank";a.rel="noopener nofollow";actions.append(a)}
 if(/^\d{9,15}$/.test(v.whatsapp||"")){const a=el("a","btn btn-wa","WhatsApp vendor");a.href="https://wa.me/"+v.whatsapp+"?text="+encodeURIComponent("Hello "+v.business_name+", I found you in the Accra Event Vendors Circle directory. I am planning an event.");a.target="_blank";a.rel="noopener";actions.append(a)}
-const share=el("button","btn btn-ghost","Share profile");share.onclick=async()=>{const data={title:document.title,url:location.href};try{if(navigator.share)await navigator.share(data);else{await navigator.clipboard.writeText(location.href);share.textContent="Link copied"}}catch(_){}};actions.append(share);box.append(actions);
+const inv=el("a","btn btn-ghost","Invite a friend, get rewards");inv.href="/vendor-resources#invite";actions.append(inv);const share=el("button","btn btn-ghost","Share profile");share.onclick=async()=>{const data={title:document.title,url:location.href};try{if(navigator.share)await navigator.share(data);else{await navigator.clipboard.writeText(location.href);share.textContent="Link copied"}}catch(_){}};actions.append(share);box.append(actions);
 }catch(_){box.replaceChildren(el("h1","","Could not load vendor"),el("p","meta","Check your connection and try again."))}})();
 </script></body></html>
