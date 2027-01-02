@@ -9,7 +9,7 @@ for(const n of['vendor-resources.html','vendors.html'])assert(read(n).includes('
 for(const h of[guest,manage])assert(!/meta-pixel|conversion-events/.test(h),'no tracking on guest data pages');
 const js=['invite-core.js','invite.js','invite-manage.js','invitations.js'].map(read).join('\n');
 assert(!/innerHTML|insertAdjacentHTML|document\.write|eval\(/.test(js),'typed text is never written as HTML');
-assert(!/https?:\/\/(?!wa\.me|www\.google\.com\/maps|calendar\.google\.com|www\.w3\.org\/2000\/svg|rentals\.showmeworld\.app|maps\.app\.goo\.gl)/.test(js),'no other outside service');
+assert(!/https?:\/\/(?!wa\.me|www\.google\.com\/maps|calendar\.google\.com|www\.w3\.org\/2000\/svg|rentals\.showmeworld\.app|maps\.app\.goo\.gl|www\.youtube-nocookie\.com\/embed|player\.vimeo\.com\/video|www\.youtube\.com\/watch)/.test(js),'no other outside service');
 assert(/\/invite-manage\n\s+! Permissions-Policy\n\s+Permissions-Policy: camera=\(self\)/.test(headers),'camera allowed on the guest list only');
 assert(!/[\u2013\u2014]/.test(landing.match(/<main[\s\S]*<\/main>/)[0]+guest+js),'no long dashes');
 const core=read('invite-core.js');
@@ -19,7 +19,7 @@ for(const[k,n]of[['wedding',12],['traditional',12],['birthday',12],['funeral',12
   assert.equal(ids.length,n,k+' has '+n+' designs: '+ids); assert.equal(new Set(ids).size,n,k+' designs are distinct');}
 assert.equal(total,80,'80 designs in total');
 assert(landing.includes('80 designs')&&landing.includes('id="design-gallery"')&&landing.includes('All 80 designs are shown'),'landing gallery defaults to All');
-for(const n of['customOf','cu_font','cu_programme','cu_opening','cu_music','cu_livestream','cu_photo_zoom','openingCover','musicButton','countdownText','Colours of the day','Confirm by','prefers-reduced-motion'])assert((js+read('invite.css')).includes(n),n+' customisation wired');
+for(const n of['ShowMe Seal','Kente Curtain','Golden Doors','Arch Reveal','cu_parts_text','cu_wishes_on','personal link','Find my table','Export guests CSV','customOf','cu_font','cu_programme','cu_opening','cu_music','cu_livestream','cu_photo_zoom','openingCover','musicButton','countdownText','Colours of the day','Confirm by','prefers-reduced-motion'])assert((js+read('invite.css')).includes(n),n+' customisation wired');
 assert(!/autoplay/.test(js),'music never autoplays');
 for(const n of['let cat = "all"','All styles','Afro','Luxury','Floral','Modern','Classic','Search invitation designs','designCat'])assert(js.includes(n),n+' gallery filter wired');
 for(const n of['color_primary','color_secondary','color_accent','PALETTES','decline_reason','Cannot attend'])assert(js.includes(n),n+' wired');

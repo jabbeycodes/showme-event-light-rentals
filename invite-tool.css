@@ -255,3 +255,13 @@
   .iv-group-in { grid-template-columns: minmax(0, 1fr); }
   .iv-checks { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Parity dashboard: moderation lists and gallery */
+.iv-mod { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.iv-mod li { display: grid; gap: 6px; padding: 14px 16px; border: 1px solid var(--line, #333); border-radius: 12px; }
+.iv-mod p { margin: 0; overflow-wrap: anywhere; }
+.iv-mod-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+.iv-mod-gallery figure { margin: 0; display: grid; gap: 8px; }
+.iv-mod-gallery img { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 12px; }
+.iv-mod-gallery figcaption { font-size: .9rem; overflow-wrap: anywhere; }
+@media print { .site-header, .site-footer, .iv-jump, .cta-row, button, .iv-filter { display: none !important; } }

@@ -1,7 +1,7 @@
 /* /invite-manage: one event's guest list, check-in, sharing and details. The owner only, checked by the server on every call. */
 (() => {
   "use strict";
-  const { el, access, api, busy, field, fault, clearFaults, unlock, eventForm, copy, shareText, wa, day, clock, inviteUrl, TEMPLATES } = Invite;
+  const { el, access, api, busy, field, fault, clearFaults, unlock, eventForm, copy, shareText, wa, day, clock, inviteUrl, TEMPLATES, customOf } = Invite;
   const main = document.getElementById("tool"), q = new URLSearchParams(location.search), slug = q.get("e") || "", E = "?e=" + encodeURIComponent(slug);
   const LABEL = { attending: "Attending", declined: "Not coming", invited: "No reply yet" };
   const own = (path, method, body) => api("invite/" + path, { method, body, owner: true });
@@ -27,7 +27,13 @@
   const stats = el("dl", { class: "iv-stats" }), tables = el("ul", { class: "iv-tables" }), sim = el("a", { class: "btn btn-ghost" }), declinedBox = el("section", { class: "iv-declined", "aria-labelledby": "declined-t" });
   function paintStats() {
     const s = data.stats, cell = (n, t) => el("div", {}, el("dt", { text: t }), el("dd", { text: n }));
-    stats.replaceChildren(cell(s.headcount, "confirmed people, with extra guests"), cell(s.attending, "attending replies"), cell(s.declined, "cannot attend"), cell(s.waiting, "no reply yet"), cell(s.guests, "total invited"), cell(s.checked_in, "checked in"));
+    const a = data.analytics || { opens: 0, conversion: 0 };
+    stats.replaceChildren(cell(s.headcount, "confirmed people, with extra guests"), cell(s.attending, "attending replies"), cell(s.declined, "cannot attend"), cell(s.waiting, "no reply yet"), cell(s.guests, "total invited"), cell(s.checked_in, "checked in"), cell(a.opens, "invitation opens"), cell(a.conversion + "%", "replies per open"));
+    const cu = customOf(data.event);
+    if (cu.parts.length) {
+      const counts = cu.parts.map((part, i) => data.guests.filter((g) => g.status === "attending" && (!g.parts || g.parts[i] !== false)).reduce((n, g) => n + 1 + g.plus_ones, 0));
+      stats.append(...cu.parts.map((part, i) => cell(counts[i], "people for " + part.name)));
+    }
     const declined = data.guests.filter((g) => g.status === "declined");
     declinedBox.replaceChildren(el("h2", { id: "declined-t", text: "Cannot attend" + (declined.length ? " (" + declined.length + ")" : "") }),
       declined.length ? el("ul", {}, ...declined.map((g) => el("li", {}, el("strong", { text: g.name }), el("span", { class: g.decline_reason ? "iv-reason" : "", text: g.decline_reason || "No reason given" }))))
@@ -97,12 +103,15 @@
     const status = el("select", {}, ...Object.entries(LABEL).map(([v, t]) => el("option", { value: v, text: t }))); status.value = g.status;
     const save = el("button", { class: "btn btn-wa btn-sm", type: "submit", text: "Save guest" }), say = el("p", { class: "say", role: "status" }), uid = g.id.slice(0, 8);
     const f = el("form", { class: "iv-edit", novalidate: true }, field("name", "Name", input(g.name, { maxlength: 80 })), field("phone", "Phone", input(phoneText(g.phone), { type: "tel", maxlength: 24 })), field("table_name", "Table", input(g.table_name, { maxlength: 40 })),
-      field("status", "Reply", status), field("plus_ones", "Extra guests (up to 3, 4 people in total)", input(String(g.plus_ones), { type: "number", min: 0, max: 3, inputmode: "numeric" })), field("dietary_note", "Dietary note", input(g.dietary_note, { maxlength: 200 })), field("decline_reason", "Reason they cannot come", input(g.decline_reason, { maxlength: 160 })));
+      field("status", "Reply", status), field("plus_ones", "Extra guests (up to 3, 4 people in total)", input(String(g.plus_ones), { type: "number", min: 0, max: 3, inputmode: "numeric" })), field("dietary_note", "Dietary note", input(g.dietary_note, { maxlength: 200 })), field("access_note", "Access needs", input(g.access_note, { maxlength: 200 })), field("email", "Email", input(g.email, { type: "email", maxlength: 160 })), field("decline_reason", "Reason they cannot come", input(g.decline_reason, { maxlength: 160 })));
     f.querySelectorAll("[id]").forEach((n) => { n.id = uid + n.id; }); f.querySelectorAll("label").forEach((n) => n.setAttribute("for", uid + n.getAttribute("for"))); f.querySelectorAll("[aria-describedby]").forEach((n) => n.setAttribute("aria-describedby", uid + n.getAttribute("aria-describedby")));
     const remind = g.phone ? el("a", { class: "btn btn-ghost btn-sm", href: wa(message(g.status === "attending" ? "attending" : "invited", g), g.phone), target: "_blank", rel: "noopener", text: "WhatsApp reminder" }) : null;
     const inout = el("button", { class: "btn btn-ghost btn-sm", type: "button", text: g.checked_in_at ? "Undo check-in" : "Check in", onclick: () => busy(inout, "Saving", async () => { try { const j = await own("checkin" + E, "POST", { code: g.checkin_code, undo: !!g.checked_in_at }); swap(j.guest, j.stats); list(g.id); } catch (x) { expired(x, say); } }) });
     const drop = el("button", { class: "btn btn-ghost btn-sm", type: "button", text: "Remove", onclick: () => { if (confirm("Remove " + g.name + " from the guest list? Their check-in code stops working.")) busy(drop, "Removing", async () => { try { const j = await own("guests" + E + "&id=" + g.id, "DELETE"); data.guests = data.guests.filter((x) => x.id !== g.id); data.stats = j.stats; paintStats(); list(); } catch (x) { expired(x, say); } }); } });
-    f.append(el("div", { class: "iv-acts" }, save, inout, remind, drop), say);
+    const personal = g.token ? inviteUrl(slug) + "&g=" + g.token : "";
+    const copyPersonal = personal ? el("button", { class: "btn btn-ghost btn-sm", type: "button", text: "Copy personal link", onclick: async () => { copyPersonal.textContent = await copy(personal) ? "Copied" : "Copy did not work"; } }) : null;
+    const waPersonal = personal && g.phone ? el("a", { class: "btn btn-ghost btn-sm", href: wa("Hello " + g.name + ", you are invited to " + data.event.title + " on " + day(data.event.event_date) + ". Your personal invitation: " + personal, g.phone), target: "_blank", rel: "noopener", text: "WhatsApp personal link" }) : null;
+    f.append(el("p", { class: "hint", text: "Personal link greets " + g.name + " by name and fills their reply in." }), el("div", { class: "iv-acts" }, save, inout, remind, copyPersonal, waPersonal, drop), say);
     f.addEventListener("submit", (e) => { e.preventDefault(); clearFaults(f); busy(save, "Saving", async () => {
       const d = Object.fromEntries(new FormData(f)); d.plus_ones = Number(d.plus_ones || 0);
       try { const j = await own("guests" + E + "&id=" + g.id, "PUT", d); swap(j.guest, j.stats); list(g.id, "Saved."); } catch (x) { x.status === 401 ? expired(x, say) : fault(f, x, say); }
@@ -154,12 +163,76 @@
   function message(kind, g) {
     const e = data.event, hi = g ? "Hello " + g.name + ", " : "Hello, ", when = day(e.event_date) + " at " + clock(e.event_time), where = e.venue + ", " + e.area;
     return kind === "attending" ? hi + "a reminder that " + e.title + " is on " + when + ".\nVenue: " + where + (e.dress_code ? "\nDress code: " + e.dress_code : "") + "\nMap: " + e.map_url + "\n\n" + (g && g.checkin_code ? "Your check-in code is " + g.checkin_code + ". " : "") + "Please have your check-in code ready at the entrance. To see your invitation again: " + inviteUrl(slug)
-      : hi + "we have not had your reply for " + e.title + " on " + when + "." + (e.rsvp_deadline ? " Please confirm by " + day(e.rsvp_deadline) + "." : "") + "\n\nIt takes under a minute: " + inviteUrl(slug);
+      : hi + "we have not had your reply for " + e.title + " on " + when + "." + (e.rsvp_deadline ? " Please confirm by " + day(e.rsvp_deadline) + "." : "") + "\n\nIt takes under a minute: " + (g && g.token ? inviteUrl(slug) + "&g=" + g.token : inviteUrl(slug));
   }
   function share() {
     const block = (title, hint, text) => { const b = el("button", { class: "btn btn-ghost btn-sm", type: "button", text: "Copy text", onclick: async () => { const ok = await copy(text); b.textContent = ok ? "Copied" : "Copy did not work"; setTimeout(() => { b.textContent = "Copy text"; }, 2500); } });
       return el("div", { class: "iv-msg" }, el("h3", { text: title }), el("span", { class: "hint", text: hint }), el("p", { text }), el("div", { class: "iv-acts" }, el("a", { class: "btn btn-wa btn-sm", href: wa(text), target: "_blank", rel: "noopener", text: "Share on WhatsApp" }), b)); };
     return el("section", { class: "iv-sec", id: "share", "aria-labelledby": "share-t" }, el("h2", { id: "share-t", text: "Share and remind" }), block("Invitation", "Anyone with this link can see the invitation and reply.", shareText(data.event)), block("To guests who have not replied", "Use Show: No reply yet above to message them one by one.", message("invited")), block("To guests who are coming", "Send a day or two before.", message("attending")));
+  }
+
+  /* ---------- wishes, gallery, contributions, survey, export ---------- */
+  function extrasSection() {
+    const e = data.event, cu = customOf(e), say = el("p", { class: "say", role: "status" });
+    const act = async (kind, id, action, extra) => { try { await own("moderate" + E, "POST", { kind, id, action, ...extra }); data = await own("manage" + E); paintStats(); list(); draw(); } catch (x) { expired(x, say); } };
+    const btn = (label, fn) => el("button", { class: "btn btn-ghost btn-sm", type: "button", text: label, onclick: () => busy(event.target, "Saving", fn) });
+    const csv = (name, rows) => { const text = rows.map((r) => r.map((v) => '"' + String(v ?? "").replace(/"/g, '""') + '"').join(",")).join("\n");
+      const a = el("a", { href: URL.createObjectURL(new Blob([text], { type: "text/csv" })), download: name }); document.body.append(a); a.click(); a.remove(); };
+    const kids = [el("h2", { id: "extras-t", text: "Wishes, gallery and gifts" }), say];
+    // analytics + export + print
+    kids.push(el("p", { class: "hint", text: "Opens count every time the invitation page loads. No guest is tracked beyond that count and their own reply." }),
+      el("div", { class: "iv-acts" },
+        el("button", { class: "btn btn-ghost btn-sm", type: "button", text: "Export guests CSV", onclick: () => csv(slug + "-guests.csv", [["Name", "Phone", "Email", "Status", "Extra guests", "Table", "Dietary", "Access", "Decline reason", "Check-in code", "Checked in"], ...data.guests.map((g) => [g.name, phoneText(g.phone), g.email || "", g.status, g.plus_ones, g.table_name, g.dietary_note, g.access_note || "", g.decline_reason, g.checkin_code, g.checked_in_at || ""])]) }),
+        el("button", { class: "btn btn-ghost btn-sm", type: "button", text: "Export wishes CSV", onclick: () => csv(slug + "-wishes.csv", [["Name", "Message", "Status", "When"], ...(data.wishes || []).map((w) => [w.name, w.message, w.status, w.created_at])]) }),
+        el("button", { class: "btn btn-ghost btn-sm", type: "button", text: "Export contributions CSV", onclick: () => csv(slug + "-contributions.csv", [["Name", "Amount GHc", "Note", "Received", "When"], ...(data.contribs || []).map((c) => [c.name, c.amount, c.note, c.received ? "yes" : "no", c.created_at])]) }),
+        el("button", { class: "btn btn-ghost btn-sm", type: "button", text: "Print programme booklet", onclick: () => window.print() })));
+    if (cu.custom_domain) kids.push(el("p", { class: "hint", text: "Custom domain requested: " + cu.custom_domain + ". Status: recorded, not live yet. We confirm DNS steps with you before it can point here." }));
+    // remembrance + naming helpers
+    const addDays = (iso, n) => { const d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+    const calLink = (title, iso) => "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(title) + "&dates=" + iso.replace(/-/g, "") + "/" + addDays(iso, 1).replace(/-/g, "");
+    if (e.template === "funeral") kids.push(el("h3", { class: "sub", text: "Remembrance dates from the event date" }),
+      el("ul", { class: "iv-tables" }, ...[["One-week observance", addDays(e.event_date, 7)], ["40-day remembrance", addDays(e.event_date, 40)], ["One-year remembrance", addDays(e.event_date, 365)]].map(([label, iso]) =>
+        el("li", {}, el("span", { text: label + ": " + day(iso) }), el("a", { href: calLink(e.title + " " + label, iso), target: "_blank", rel: "noopener", text: "Add to calendar" })))));
+    if (e.template === "naming" && cu.birth_date) kids.push(el("p", { class: "hint", text: "Eighth day after birth: " + day(addDays(cu.birth_date, 7)) + ". Many families hold the naming or outdooring on the eighth day. " }),
+      el("a", { href: calLink(e.title + " eighth day", addDays(cu.birth_date, 7)), target: "_blank", rel: "noopener", text: "Add the eighth day to calendar" }));
+    // wishes moderation
+    kids.push(el("h3", { class: "sub", text: "Wishes and condolences (" + (data.wishes || []).length + ")" }));
+    kids.push((data.wishes || []).length ? el("ul", { class: "iv-mod" }, ...data.wishes.map((w) => el("li", {},
+      el("strong", { text: w.name + " · " + w.status }), el("p", { text: w.message }),
+      el("div", { class: "iv-acts" }, w.status !== "approved" ? btn("Approve", () => act("wish", w.id, "approve")) : btn("Hide", () => act("wish", w.id, "hide")), btn("Delete", () => act("wish", w.id, "delete"))))))
+      : el("p", { class: "hint", text: "No wishes yet. Guests leave them on the invitation and you approve each one here." }));
+    // gallery
+    const galFile = el("input", { type: "file", accept: "image/jpeg,image/png,image/webp", multiple: true }), galCaption = el("input", { maxlength: 120, placeholder: "Caption for these photos" });
+    const galSay = el("p", { class: "say", role: "status" }), galBtn = el("button", { class: "btn btn-wa btn-sm", type: "button", text: "Upload gallery photos" });
+    galBtn.addEventListener("click", () => busy(galBtn, "Uploading", async () => {
+      const files = [...galFile.files]; if (!files.length) { galSay.textContent = "Choose photos first."; return; }
+      try { for (const f of files.slice(0, 20)) { if (!["image/jpeg", "image/png", "image/webp"].includes(f.type) || f.size > 2097152) throw new Error(f.name + " must be JPG, PNG or WebP, up to 2 MB.");
+        await api("invite/gallery" + E + "&caption=" + encodeURIComponent(galCaption.value), { method: "POST", body: f, owner: true, raw: true }); }
+        data = await own("manage" + E); draw(); } catch (x) { galSay.textContent = x.message; } }));
+    kids.push(el("h3", { class: "sub", text: "Photo gallery (" + (data.gallery || []).length + ")" }),
+      el("p", { class: "hint", text: "Up to 20 of your photos. Guest photos wait here for your approval when guest uploads are on." }),
+      field("gal_files", "Your photos", galFile), field("gal_caption", "Caption (optional)", galCaption), galBtn, galSay,
+      (data.gallery || []).length ? el("div", { class: "iv-mod-gallery" }, ...data.gallery.map((g) => el("figure", {},
+        el("img", { src: g.url, alt: g.caption || "Gallery photo", loading: "lazy" }),
+        el("figcaption", { text: [g.kind === "guest" ? "Guest: " + g.name : "Yours", g.status, g.caption].filter(Boolean).join(" · ") }),
+        el("div", { class: "iv-acts" }, g.status !== "approved" ? btn("Approve", () => act("gallery", g.id, "approve")) : btn("Hide", () => act("gallery", g.id, "hide")), btn("Delete", () => act("gallery", g.id, "delete"))))))
+        : el("p", { class: "hint", text: "No gallery photos yet." }));
+    // contributions
+    const a = data.analytics || {};
+    kids.push(el("h3", { class: "sub", text: "Contributions" }),
+      el("p", { class: "hint", text: "Pledged GH₵" + Number(a.contrib_pledged || 0).toLocaleString("en-GH") + ", received GH₵" + Number(a.contrib_total || 0).toLocaleString("en-GH") + ". Amounts are never shown to guests unless you turn on the public total." }),
+      (data.contribs || []).length ? el("ul", { class: "iv-mod" }, ...data.contribs.map((c) => el("li", {},
+        el("strong", { text: c.name + " · GH₵" + Number(c.amount).toLocaleString("en-GH") + (c.received ? " · received" : " · pledged") }),
+        c.note ? el("p", { text: c.note }) : null,
+        el("div", { class: "iv-acts" }, btn(c.received ? "Mark not received" : "Mark received", () => act("contrib", c.id, c.received ? "pending" : "received")), btn("Delete", () => act("contrib", c.id, "delete"))))))
+        : el("p", { class: "hint", text: "No pledges yet. Turn on MoMo pledges in Event details, then guests record gifts on the invitation." }));
+    // survey
+    kids.push(el("h3", { class: "sub", text: "Post-event survey (" + (data.survey || []).length + ")" }),
+      (data.survey || []).length ? el("ul", { class: "iv-mod" }, ...data.survey.map((r) => el("li", {},
+        el("strong", { text: r.name || "Guest" }), el("p", { text: [r.q1, r.q2, r.q3].filter(Boolean).join(" · ") }),
+        el("div", { class: "iv-acts" }, btn("Delete", () => act("survey", r.id, "delete"))))))
+        : el("p", { class: "hint", text: "No survey answers yet." }));
+    return el("section", { class: "iv-sec", id: "extras", "aria-labelledby": "extras-t" }, ...kids);
   }
 
   /* ---------- page ---------- */
@@ -173,9 +246,9 @@
     const ready = pending;
     main.replaceChildren(el("h1", { text: e.title }), el("p", { class: "page-intro", text: [TEMPLATES[e.template].name, day(e.event_date), clock(e.event_time), e.venue].join(", ") + ". " + state }), say,
       el("div", { class: "cta-row" }, el("a", { class: "btn btn-wa", href: wa(shareText(e)), target: "_blank", rel: "noopener", text: "Share on WhatsApp" }), el("a", { class: "btn btn-ghost", href: "/invite?e=" + encodeURIComponent(slug), target: "_blank", rel: "noopener", text: "See the invitation" }), toggle), stats, declinedBox,
-      el("nav", { class: "iv-jump", "aria-label": "On this page" }, ...[["door", "Check-in"], ["guests", "Guests"], ["share", "Share and remind"], ["details", "Event details"]].map(([h, t]) => el("a", { class: "text-link", href: "#" + h, text: t }))),
-      door(), guestSection(), share(),
-      el("section", { class: "iv-sec", id: "details", "aria-labelledby": "details-t" }, el("h2", { id: "details-t", text: "Event details" }), eventForm({ event: e, vendor: data.vendor, owner: data.owner, submit: "Save the details", onSave: async (d) => { const {_photo_file,_photo_remove,...clean}=d; await own("manage" + E, "PUT", clean); if(_photo_file) await api("invite/photo"+E,{method:"POST",body:_photo_file,owner:true,raw:true}); else if(_photo_remove) await api("invite/photo"+E,{method:"DELETE",owner:true}); q.delete("new"); await load(); window.scrollTo({ top: 0 }); } }),
+      el("nav", { class: "iv-jump", "aria-label": "On this page" }, ...[["door", "Check-in"], ["guests", "Guests"], ["share", "Share and remind"], ["extras", "Wishes and gallery"], ["details", "Event details"]].map(([h, t]) => el("a", { class: "text-link", href: "#" + h, text: t }))),
+      door(), guestSection(), share(), extrasSection(),
+      el("section", { class: "iv-sec", id: "details", "aria-labelledby": "details-t" }, el("h2", { id: "details-t", text: "Event details" }), eventForm({ event: e, vendor: data.vendor, owner: data.owner, submit: "Save the details", onSave: async (d) => { const {_photo_file,_photo_remove,...clean}=d; const saved = await own("manage" + E, "PUT", clean); if (saved.slug && saved.slug !== slug) { location.href = "/invite-manage?e=" + encodeURIComponent(saved.slug); return; } if(_photo_file) await api("invite/photo"+E,{method:"POST",body:_photo_file,owner:true,raw:true}); else if(_photo_remove) await api("invite/photo"+E,{method:"DELETE",owner:true}); q.delete("new"); await load(); window.scrollTo({ top: 0 }); } }),
         el("div", { class: "iv-danger" }, el("p", { class: "hint", text: "Deleting removes the invitation, the replies and every guest's details for good." }), del, gone)));
     paintStats(); list(); if (ready) document.getElementById("door").scrollIntoView({ block: "start" });
   }

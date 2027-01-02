@@ -36,13 +36,15 @@ const Invite = (() => {
     layout: ["", "center", "left", "frame", "arch"], pattern: ["", "plain", "lace", "kente", "dots", "stripes", "diamond", "grid", "adinkra", "mudcloth", "floral", "deco", "sunburst", "chevron", "waves", "palm", "stars"],
     pattern_intensity: ["soft", "normal", "bold"], frame: ["design", "none", "thin", "double", "gold", "corners"],
     corners: ["design", "sharp", "round", "arch"], density: ["compact", "normal", "airy"],
-    opening: ["none", "envelope", "kente", "doors"],
+    opening: ["none", "seal", "envelope", "kente", "doors", "arch"], greeting_lang: ["none", "twi", "ga", "ewe"], contrib_label: ["gift", "nsawa", "offering"],
     motif: ["none", "rings", "dove", "star", "heart", "flower", "cross", "crown", "leaf", "balloon", "candle"],
     motif_pos: ["top", "corner", "bottom"], music: ["none", "highlife", "gospel", "solemn", "celebration", "custom"],
     photo_filter: ["none", "warm", "bw", "bright", "soft"],
   };
-  const CUSTOM_TEXT = { kicker: 90, subtitle: 120, programme: 1200, story: 900, colours_text: 160, hashtag: 60 };
-  const CUSTOM_SHOW = ["venue", "dress", "gifts", "programme", "story", "livestream", "hashtag", "confirm", "calendar"];
+  const CUSTOM_TEXT = { kicker: 90, subtitle: 120, programme: 1200, story: 900, colours_text: 160, hashtag: 60, greeting_custom: 160, tradition: 900, checklist: 900, parking: 300, kids: 300, rooms: 300, sponsor_thanks: 400, highlight_roll: 600, thank_you: 500, custom_domain: 120, then_caption: 80, now_caption: 80, birth_date: 10 };
+  const CUSTOM_BOOL = ["save_the_date", "large_text", "white_label", "wishes_on", "guest_photos_on", "contrib_on", "contrib_public_total", "survey_on", "archive_mode"];
+  const GREETINGS = { twi: ["Akwaaba", "Welcome, in Twi"], ga: ["Bawo", "Welcome, in Ga"], ewe: ["Woezor", "Welcome, in Ewe"] };
+  const CUSTOM_SHOW = ["venue", "dress", "gifts", "programme", "story", "livestream", "hashtag", "confirm", "calendar", "parts", "gallery", "wishes", "faq", "timeline", "people", "checklist", "video", "contrib"];
   const httpsOk = (v) => { try { const u = new URL(v); return u.protocol === "https:" && !u.username && !u.password ? u.href : ""; } catch (_) { return ""; } };
   function customOf(e) {
     const raw = (e && typeof e.custom === "object" && e.custom) || {}, c = {};
@@ -51,6 +53,14 @@ const Invite = (() => {
     c.colours = Array.isArray(raw.colours) ? raw.colours.filter((x) => /^#[0-9a-fA-F]{6}$/.test(x || "")).slice(0, 4).map((x) => x.toLowerCase()) : [];
     c.livestream = typeof raw.livestream === "string" ? httpsOk(raw.livestream) : "";
     c.music_url = typeof raw.music_url === "string" ? httpsOk(raw.music_url) : "";
+    c.video_url = typeof raw.video_url === "string" ? httpsOk(raw.video_url) : "";
+    if (c.video_url && !/^(www\.)?(youtube\.com|youtube-nocookie\.com|youtu\.be|player\.vimeo\.com|vimeo\.com)$/.test(new URL(c.video_url).hostname)) c.video_url = "";
+    for (const k of CUSTOM_BOOL) c[k] = k === "wishes_on" ? raw[k] !== false : raw[k] === true;
+    const rows = (key, cap, fields) => Array.isArray(raw[key]) ? raw[key].slice(0, cap).map((item) => { const row = {}; for (const [f, lim] of fields) row[f] = item && typeof item[f] === "string" ? item[f].slice(0, lim) : ""; return row; }).filter((row) => Object.values(row).some(Boolean)) : [];
+    c.parts = rows("parts", 6, [["name", 80], ["date", 10], ["time", 5], ["venue", 120], ["map", 500]]);
+    c.faq = rows("faq", 8, [["q", 160], ["a", 500]]);
+    c.timeline = rows("timeline", 8, [["year", 30], ["title", 100], ["text", 300]]);
+    c.people = rows("people", 12, [["name", 100], ["role", 80], ["note", 200]]);
     if (c.music === "custom" && !c.music_url) c.music = "none";
     c.countdown = raw.countdown !== false;
     const num = (v, lo, hi, dflt) => Number.isFinite(+v) && v !== "" && v !== null && v !== undefined ? Math.min(hi, Math.max(lo, Math.round(+v))) : dflt;
@@ -67,7 +77,7 @@ const Invite = (() => {
     return "inv-" + key + " inv-layout-" + (c.layout || d.layout) + " inv-pattern-" + (c.pattern || d.pattern) + " inv-font-" + (c.font || d.font)
       + " inv-h-" + c.heading_size + " inv-density-" + c.density + " inv-pat-" + c.pattern_intensity
       + (c.align ? " inv-align-" + c.align : "") + (c.frame !== "design" ? " inv-frame-" + c.frame : "")
-      + (c.corners !== "design" ? " inv-corners-" + c.corners : "") + " inv-photofilter-" + c.photo_filter; };
+      + (c.corners !== "design" ? " inv-corners-" + c.corners : "") + " inv-photofilter-" + c.photo_filter + (c.large_text ? " inv-large" : ""); };
   const styleFor = (e) => { const c = colorsOf(e), cu = customOf(e); return "--paper:" + c.color_primary + ";--ink:" + c.color_secondary + ";--accent:" + c.color_accent + ";--soft:color-mix(in srgb," + c.color_secondary + " 68%," + c.color_primary + ");--rule:color-mix(in srgb," + c.color_secondary + " 32%," + c.color_primary + ");--on:" + (lum(c.color_accent) > 0.32 ? "#161616" : "#ffffff") + ";--px:" + cu.photo_x + "%;--py:" + cu.photo_y + "%;--pz:" + (cu.photo_zoom / 100) + ";--pat:" + (cu.pattern_intensity === "soft" ? ".45" : cu.pattern_intensity === "bold" ? "1" : ".8"); };
   const el = (tag, props = {}, ...kids) => {
     const n = document.createElement(tag);
@@ -145,13 +155,42 @@ const Invite = (() => {
     const programme = c.show.programme && c.programme.trim() ? c.programme.split("\n").map((x) => x.trim()).filter(Boolean).slice(0, 30) : [];
     const cal = c.show.calendar ? calendarLinks(e) : null;
     const extras = (c.opening !== "none" || c.music !== "none")
-      ? [c.opening !== "none" ? "Opening: " + { envelope: "envelope", kente: "kente curtain", doors: "doors" }[c.opening] : "",
+      ? [c.opening !== "none" ? "Opening: " + { seal: "ShowMe Seal", envelope: "envelope", kente: "Kente Curtain", doors: "Golden Doors", arch: "Arch Reveal" }[c.opening] : "",
          c.music !== "none" ? "Music: " + c.music + ", tap to play" : ""].filter(Boolean).join(" · ") : "";
+    const greet = GREETINGS[c.greeting_lang];
+    const sec = (title, ...kids) => el("section", { class: "inv-sec" }, el("h2", { class: "inv-sec-title", text: title }), ...kids);
+    const partsSec = c.show.parts && c.parts.length ? sec("Parts of the celebration", el("ol", { class: "inv-parts" }, ...c.parts.map((part) =>
+      el("li", {}, el("strong", { text: part.name }), el("span", { text: [day(part.date), clock(part.time), part.venue].filter(Boolean).join(", ") }),
+        part.map && httpsOk(part.map) ? el("a", { href: httpsOk(part.map), target: "_blank", rel: "noopener nofollow", text: "Open the map" }) : null)))) : null;
+    const timelineSec = c.show.timeline && c.timeline.length ? sec(key === "funeral" ? "Life and times" : "Our journey", el("ol", { class: "inv-timeline" }, ...c.timeline.map((t) =>
+      el("li", {}, t.year ? el("span", { class: "inv-prog-time", text: t.year }) : null, el("span", {}, t.title ? el("strong", { text: t.title + " " }) : null, t.text || ""))))) : null;
+    const peopleSec = c.show.people && c.people.length ? sec(key === "corporate" || key === "church" ? "Speakers and hosts" : "Family and hosts", el("ul", { class: "inv-people" }, ...c.people.map((person) =>
+      el("li", {}, el("strong", { text: person.name }), person.role ? el("span", { text: person.role }) : null, person.note ? el("span", { text: person.note }) : null))),
+      c.sponsor_thanks ? el("p", { class: "inv-lines", text: c.sponsor_thanks }) : null) : (c.sponsor_thanks ? sec("Thank you", el("p", { class: "inv-lines", text: c.sponsor_thanks })) : null);
+    const faqSec = c.show.faq && c.faq.length ? sec("Questions guests ask", ...c.faq.map((f) =>
+      el("details", { class: "inv-faq" }, el("summary", { text: f.q }), el("p", { text: f.a })))) : null;
+    const checklistItems = c.checklist.split("\n").map((x) => x.trim()).filter(Boolean).slice(0, 30);
+    const checklistSec = c.show.checklist && checklistItems.length ? sec(key === "traditional" ? "Items for the ceremony" : "Good to bring", el("ul", { class: "inv-checklist" }, ...checklistItems.map((item) => el("li", { text: item })))) : null;
+    const gallery = Array.isArray(e.gallery) ? e.gallery : [];
+    const gallerySec = c.show.gallery && gallery.length ? sec("Photo gallery",
+      (c.then_caption || c.now_caption) && gallery.length > 1 ? el("p", { class: "inv-then-now", text: "Then: " + (c.then_caption || "") + "  ·  Now: " + (c.now_caption || "") }) : null,
+      el("div", { class: "inv-gallery" }, ...gallery.map((g) => el("figure", {}, el("img", { src: g.url, alt: g.caption || "Event photo", loading: "lazy", decoding: "async", "data-lightbox": g.url }), g.caption ? el("figcaption", { text: g.caption }) : null)))) : null;
+    const wishes = Array.isArray(e.wishes) ? e.wishes : [];
+    const wishesSec = c.wishes_on && c.show.wishes && wishes.length ? sec(key === "funeral" ? "Condolences and tributes" : "Wishes from guests",
+      el("ul", { class: "inv-wishes" }, ...wishes.map((w) => el("li", {}, el("p", { text: w.message }), el("strong", { text: w.name }))))) : null;
+    const videoId = (() => { if (!c.video_url) return ""; try { const u = new URL(c.video_url);
+      if (u.hostname.endsWith("youtu.be")) return "yt:" + u.pathname.slice(1);
+      if (u.hostname.includes("youtube")) return "yt:" + (u.searchParams.get("v") || u.pathname.split("/").pop());
+      if (u.hostname.includes("vimeo")) return "vm:" + u.pathname.split("/").filter(Boolean).pop(); } catch (_) {} return ""; })();
+    const videoSec = c.show.video && videoId ? sec("Watch", el("div", { class: "inv-video" },
+      el("button", { class: "inv-btn quiet", type: "button", text: "Tap to load the video", "data-video": videoId }))) : null;
     return el("article", { class: "inv " + classFor(e) + (photo ? " has-photo inv-photo-" + pstyle : ""), style: styleFor(e) },
       c.motif_pos === "corner" ? motif : null,
       photo ? el("figure", { class: "inv-photo" }, el("img", { src: photo, alt: e.photo_alt || "Event photo", loading: "eager", decoding: "async" }), pstyle === "polaroid" ? el("figcaption", { text: e.title || "" }) : null) : null,
       el("div", { class: "inv-face" },
         c.motif_pos === "top" ? motif : null,
+        greet ? el("p", { class: "inv-greeting", text: greet[0] + " · " + greet[1] }) : null,
+        c.greeting_custom ? el("p", { class: "inv-greeting", text: c.greeting_custom }) : null,
         el("p", { class: "inv-kicker", text: c.kicker || t.kicker }),
         el(heading, { class: "inv-title" + (long ? " is-long" : ""), text: e.title || "Your event title" }),
         c.subtitle ? el("p", { class: "inv-subtitle", text: c.subtitle }) : null,
@@ -159,11 +198,17 @@ const Invite = (() => {
         el("p", { class: "inv-when" }, el("strong", { text: day(e.event_date) || "Event date" }), el("span", { text: clock(e.event_time) || "Start time" })),
         c.countdown && eventStart(e) ? el("p", { class: "inv-countdown", "data-countdown": String(eventStart(e)), role: "timer", text: countdownText(e) }) : null,
         e.message ? el("p", { class: "inv-message", text: e.message }) : null,
+        c.save_the_date ? el("p", { class: "inv-mode-note", text: "Save the date. The full invitation and replies open soon." }) : null,
+        c.archive_mode ? el("p", { class: "inv-mode-note", text: c.thank_you || "Thank you for celebrating with us. This page stays as a keepsake." }) : null,
         preview && extras ? el("p", { class: "inv-extras-note", text: extras + " for guests" }) : null),
       c.show.story && c.story.trim() ? el("section", { class: "inv-story" }, el("h2", { class: "inv-sec-title", text: key === "funeral" ? "In loving memory" : key === "wedding" || key === "traditional" ? "Our story" : "About the day" }), el("p", { text: c.story })) : null,
       programme.length ? el("section", { class: "inv-programme" }, el("h2", { class: "inv-sec-title", text: "Programme" }),
         el("ol", {}, ...programme.map((line) => { const m = /^(.{1,28}?)\s+-\s+(.+)$/.exec(line) || /^([^:\d]{2,28}):\s+(.+)$/.exec(line);
           return el("li", {}, m ? el("span", { class: "inv-prog-time", text: m[1].trim() }) : null, el("span", { text: m ? m[2].trim() : line })); }))) : null,
+      partsSec, timelineSec, peopleSec, checklistSec,
+      c.tradition.trim() ? sec(key === "naming" ? "About the naming tradition" : key === "funeral" ? "About the rites" : "About the tradition", el("p", { class: "inv-lines", text: c.tradition })) : null,
+      gallerySec, videoSec, wishesSec, faqSec,
+      c.highlight_roll.trim() ? sec("With honour", el("p", { class: "inv-lines", text: c.highlight_roll })) : null,
       el("dl", { class: "inv-facts" },
         c.show.venue ? fact("Venue", el("strong", { text: e.venue || "Venue" }), el("span", { text: e.area || "Area" }), el("a", { href: mapUrl(e), target: "_blank", rel: "noopener nofollow", text: "Open the map" })) : null,
         c.show.dress && e.dress_code ? fact("Dress code", el("span", { text: e.dress_code })) : null,
@@ -174,7 +219,11 @@ const Invite = (() => {
         c.show.livestream && c.livestream ? fact("Livestream", el("span", { text: "Family and friends abroad can watch live." }), el("a", { href: c.livestream, target: "_blank", rel: "noopener nofollow", text: "Watch the livestream" })) : null,
         c.show.hashtag && c.hashtag ? fact("Hashtag", el("span", { class: "inv-hashtag", text: c.hashtag.startsWith("#") ? c.hashtag : "#" + c.hashtag })) : null,
         cal ? fact("Calendar", el("a", { href: cal.google, target: "_blank", rel: "noopener", text: "Add to Google Calendar" }), el("a", { href: cal.ics, download: "invitation.ics", text: "Add to Apple or Outlook" })) : null,
-        c.show.confirm && e.rsvp_deadline ? fact("Confirm by", el("span", { text: day(e.rsvp_deadline) })) : null),
+        c.show.confirm && e.rsvp_deadline ? fact("Confirm by", el("span", { text: day(e.rsvp_deadline) })) : null,
+        c.parking ? fact("Parking", el("span", { text: c.parking })) : null,
+        c.kids ? fact("Children", el("span", { text: c.kids })) : null,
+        c.rooms ? fact("Rooms", el("span", { text: c.rooms })) : null,
+        c.show.contrib && c.contrib_on ? fact({ gift: "MoMo gift", nsawa: "Nsawa", offering: "Offering" }[c.contrib_label], el("span", { text: e.contrib_total ? "Received so far: GH₵" + Number(e.contrib_total.total).toLocaleString("en-GH") + " from " + e.contrib_total.n + " people. Thank you." : "You can pledge below. The host confirms each gift." })) : null),
       c.motif_pos === "bottom" ? el("div", { class: "inv-motif-foot" }, motif) : null);
   }
 
@@ -186,14 +235,17 @@ const Invite = (() => {
     if (c.opening === "none" || reducedMotion()) return null;
     const key = TEMPLATES[e.template] ? e.template : "wedding";
     const open = el("button", { class: "inv-btn inv-open-btn", type: "button", text: "Tap to open" });
-    const skip = el("button", { class: "inv-open-skip", type: "button", text: "Go straight to the reply" });
+    const skip = el("button", { class: "inv-open-skip", type: "button", text: c.save_the_date || c.archive_mode ? "Skip the opening" : "Confirm attendance" });
+    const guestName = e.guest && e.guest.name ? e.guest.name : "";
     const cover = el("div", { class: "inv-cover inv-cover-" + c.opening + " " + classFor(e), style: styleFor(e), role: "dialog", "aria-label": "Invitation cover" },
       el("div", { class: "inv-cover-panel inv-cover-left", "aria-hidden": "true" }),
       el("div", { class: "inv-cover-panel inv-cover-right", "aria-hidden": "true" }),
       el("div", { class: "inv-cover-in" },
-        el("p", { class: "inv-kicker", text: c.kicker || TEMPLATES[key].kicker }),
+        el("p", { class: "inv-kicker", text: "You are invited" }),
+        guestName ? el("p", { class: "inv-cover-guest", text: guestName }) : null,
         el("p", { class: "inv-cover-title", text: e.title || "You are invited" }),
         el("p", { class: "inv-cover-when", text: [day(e.event_date), clock(e.event_time)].filter(Boolean).join(", ") }),
+        el("div", { class: "inv-seal", "aria-hidden": "true", text: "S" }),
         open, skip));
     const done = (toReply) => { cover.classList.add("is-open"); setTimeout(() => { cover.remove(); if (onOpen) onOpen(toReply); }, 650); };
     open.addEventListener("click", () => done(false));
@@ -414,7 +466,7 @@ const Invite = (() => {
       input.value = cu.colours[i] || [startColors.color_accent, startColors.color_primary, startColors.color_secondary, "#d9b45b"][i]; return input; });
     const extrasGroup = group("Guest extras", false,
       cuCheck("cu_countdown", "Show the countdown to the day", cu.countdown),
-      field("cu_opening", "Opening animation", cuSelect("opening", [["none", "None, straight to the invitation"], ["envelope", "Envelope"], ["kente", "Kente curtain"], ["doors", "Doors"]]),
+      field("cu_opening", "Opening animation", cuSelect("opening", [["none", "None, straight to the invitation"], ["seal", "ShowMe Seal"], ["kente", "Kente Curtain"], ["doors", "Golden Doors"], ["arch", "Arch Reveal"], ["envelope", "Envelope"]]),
         "Guests tap to open. The reply stays one tap away, and guests who prefer reduced motion skip it."),
       field("cu_music", "Music", cuSelect("music", [["none", "No music"], ["highlife", "Highlife, built in"], ["gospel", "Gospel, built in"], ["solemn", "Solemn, built in"], ["celebration", "Celebration, built in"], ["custom", "My own music link"]]),
         "Music only plays after a guest taps. Built-in music downloads nothing."),
@@ -446,6 +498,42 @@ const Invite = (() => {
       field("cu_story", "Story or family note (optional)", cuArea("story", 900, 4, "How you met, a tribute, or a note from the family")),
       field("cu_programme", "Programme, one item per line (optional)", cuArea("programme", 1200, 6, "9:00 am - Opening prayer\n10:00 am - Ceremony\n12:00 pm - Reception"),
         "Write the time, a dash, then the item. Funeral, naming, church and multi-part days can list each part."));
+    const lines = (arr, fmt) => (arr || []).map(fmt).join("\n");
+    const parityGroup = group("Parts, story and people", false,
+      el("p", { class: "hint", text: "Multi-day wedding, funeral service and burial, corporate sessions or church days: add up to 6 parts and guests confirm each part." }),
+      field("cu_parts_text", "Event parts, one per line (optional)", (() => { const i = el("textarea", { maxlength: 2400, rows: 4, placeholder: "Traditional ceremony | 2027-08-13 | 10:00 | Family house, Osu\nReception | 2027-08-14 | 13:00 | The Garden Hall" }); i.value = lines(cu.parts, (x) => [x.name, x.date, x.time, x.venue, x.map].filter(Boolean).join(" | ")); return i; })(),
+        "Name, date, time, venue and map link, separated by |. Up to 6 parts."),
+      field("cu_timeline_text", "Story timeline, one per line (optional)", (() => { const i = el("textarea", { maxlength: 2400, rows: 4, placeholder: "2021 | We met | At a naming ceremony in Osu" }); i.value = lines(cu.timeline, (x) => [x.year, x.title, x.text].filter(Boolean).join(" | ")); return i; })(), "Year, title, short text. Up to 8."),
+      field("cu_people_text", "Speakers, hosts or sponsors, one per line (optional)", (() => { const i = el("textarea", { maxlength: 2400, rows: 4, placeholder: "Rev. Example | Officiant |\nExample Ltd | Sponsor | Thank you" }); i.value = lines(cu.people, (x) => [x.name, x.role, x.note].filter(Boolean).join(" | ")); return i; })(), "Name, role, note. Up to 12."),
+      field("cu_faq_text", "Guest questions, one per line (optional)", (() => { const i = el("textarea", { maxlength: 3000, rows: 4, placeholder: "Where do I park? | Inside the gate, ushers will guide you." }); i.value = lines(cu.faq, (x) => [x.q, x.a].filter(Boolean).join(" | ")); return i; })(), "Question | answer. Up to 8."),
+      field("cu_checklist", "Checklist, one item per line (optional)", cuArea("checklist", 900, 4, "Engagement items, or what guests should bring")),
+      field("cu_tradition", "Tradition explainer (optional)", cuArea("tradition", 900, 3, "For naming: the eighth day, Din To, and what family will do. For funeral: the rites in order.")),
+      field("cu_highlight_roll", "Guest highlight roll (optional)", cuArea("highlight_roll", 600, 3, "Names of elders, parents or special guests to honour")),
+      field("cu_sponsor_thanks", "Sponsor or family thank-you (optional)", cuArea("sponsor_thanks", 400, 2)));
+    const guestGroup = group("Wishes, gallery, gifts and modes", false,
+      cuCheck("cu_wishes_on", "Wishes wall on (you approve each wish first)", cu.wishes_on),
+      cuCheck("cu_guest_photos_on", "Guests can upload photos (you approve each one first)", cu.guest_photos_on),
+      el("p", { class: "hint", text: "Your own gallery photos, up to 20, are added from the guest list page after you save. Captions and then-and-now labels live there too." }),
+      field("cu_then_caption", "Then caption (optional)", cuText("then_caption", 80, { placeholder: "2017, when we met" })),
+      field("cu_now_caption", "Now caption (optional)", cuText("now_caption", 80, { placeholder: "2027, our wedding" })),
+      field("cu_video_url", "Video link, YouTube or Vimeo (optional)", (() => { const i = el("input", { type: "url", inputmode: "url", maxlength: 500, placeholder: "https://www.youtube.com/watch?v=..." }); i.value = cu.video_url || ""; return i; })(), "Guests tap to load it, so it uses no data until they choose."),
+      cuCheck("cu_contrib_on", "MoMo contribution pledges on", cu.contrib_on),
+      field("cu_contrib_label", "Contribution label", cuSelect("contrib_label", [["gift", "MoMo gift"], ["nsawa", "Nsawa (funeral)"], ["offering", "Offering (church)"]])),
+      cuCheck("cu_contrib_public_total", "Show the received total to guests (amounts stay private otherwise)", cu.contrib_public_total),
+      cuCheck("cu_survey_on", "Post-event survey on (3 questions)", cu.survey_on),
+      cuCheck("cu_save_the_date", "Save-the-date mode (replies hidden until you turn this off)", cu.save_the_date),
+      cuCheck("cu_archive_mode", "Archive keepsake mode after the event (replies closed, gallery and wishes stay)", cu.archive_mode),
+      field("cu_thank_you", "Thank-you message for archive mode (optional)", cuArea("thank_you", 500, 2)),
+      cuCheck("cu_large_text", "Large text by default, kind to elders", cu.large_text),
+      field("cu_greeting_lang", "Second-language greeting", cuSelect("greeting_lang", [["none", "None"], ["twi", "Twi: Akwaaba"], ["ga", "Ga: Bawo"], ["ewe", "Ewe: Woezor"]])),
+      field("cu_greeting_custom", "Your own second-language line (optional)", cuText("greeting_custom", 160)),
+      field("cu_parking", "Parking note (optional)", cuText("parking", 300)),
+      field("cu_kids", "Children programme (optional)", cuText("kids", 300)),
+      field("cu_rooms", "Breakout or room notes (optional)", cuText("rooms", 300)),
+      field("cu_birth_date", "Baby birth date for naming helper (optional)", (() => { const i = el("input", { type: "date" }); i.value = cu.birth_date || ""; return i; })(), "We show the eighth day on your guest list page."),
+      cuCheck("cu_white_label", "White label: hide the ShowMe and business footer", cu.white_label),
+      field("custom_slug", "Your link name (optional)", (() => { const i = el("input", { type: "text", maxlength: 60, autocomplete: "off", placeholder: "akosua-and-daniel" }); i.value = v.slug || ""; return i; })(), "6 to 60 small letters, numbers or dashes. If it is taken we will tell you. Changing it breaks old links."),
+      field("cu_custom_domain", "Custom domain request (optional)", cuText("custom_domain", 120, { placeholder: "invites.example.com" }), "Recorded for setup. A custom domain is not instant: we confirm DNS steps with you before it can go live."));
     const brand = el("input", { type: "checkbox", name: "show_vendor" }); brand.checked = !!v.show_vendor;
     const button = el("button", { class: "btn btn-wa", type: "submit", text: submit }), say = el("p", { class: "say", role: "status" }), stage = el("div", { class: "iv-stage" });
     const previewToggle = el("button", { class: "btn btn-wa iv-preview-toggle", type: "button", "aria-expanded": "false", text: "Preview" });
@@ -455,7 +543,7 @@ const Invite = (() => {
     const form = el("form", { class: "iv-builder", novalidate: true, "data-clarity-mask": "True" },
       el("div", { class: "iv-fields" },
         group("Category, design and colours", true, pick, designPick, colorPick),
-        wordsGroup, lookGroup, photoGroup, extrasGroup,
+        wordsGroup, parityGroup, guestGroup, lookGroup, photoGroup, extrasGroup,
         isVendor ? el("label", { class: "iv-check" }, brand, el("span", { text: "Show " + ((owner && owner.name) || (vendor && vendor.business_name) || "my business name") + " at the foot of the invitation" })) : null),
       side,
       el("div", { class: "iv-save" }, button, say), previewToggle);
@@ -469,6 +557,14 @@ const Invite = (() => {
         else custom[key] = d[k];
         delete d[k]; }
       if (!custom.countdown) custom.countdown = false;
+      for (const k of CUSTOM_BOOL) custom[k] = !!(form.elements["cu_" + k] && form.elements["cu_" + k].checked);
+      const parseLines = (name, fields, cap) => String((form.elements[name] || {}).value || "").split("\n").map((line) => line.trim()).filter(Boolean).slice(0, cap)
+        .map((line) => { const cells = line.split("|").map((x) => x.trim()); const row = {}; fields.forEach((f, i) => { row[f] = cells[i] || ""; }); return row; });
+      custom.parts = parseLines("cu_parts_text", ["name", "date", "time", "venue", "map"], 6);
+      custom.timeline = parseLines("cu_timeline_text", ["year", "title", "text"], 8);
+      custom.people = parseLines("cu_people_text", ["name", "role", "note"], 12);
+      custom.faq = parseLines("cu_faq_text", ["q", "a"], 8);
+      for (const n of ["cu_parts_text", "cu_timeline_text", "cu_people_text", "cu_faq_text"]) delete d[n];
       for (const k of CUSTOM_SHOW) if (!(k in custom.show)) custom.show[k] = false;
       const coloursOn = form.elements.cu_colours_on && form.elements.cu_colours_on.checked;
       custom.colours = coloursOn ? swatchInputs.map((i) => i.value) : [];
@@ -513,5 +609,5 @@ const Invite = (() => {
   }
   const shareText = (e) => ["You are invited: " + e.title, day(e.event_date) + ", " + clock(e.event_time), e.venue + ", " + e.area, "", "See the invitation and reply here:", inviteUrl(e.slug)].join("\n");
   const wa = (text, phone = "") => "https://wa.me/" + phone + "?text=" + encodeURIComponent(text);
-  return { TEMPLATES, DESIGNS, CUSTOM_ENUMS, CUSTOM_SHOW, customOf, countdownText, openingCover, musicButton, PHOTO_STYLES: ["arch","circle","fade","gold","duotone","split","polaroid","overlay"], PALETTES, DECLINE_REASONS, designOf, colorsOf, classFor, styleFor, mini, el, day, clock, mapUrl, vendorSlug, inviteUrl, render, access, api, busy, field, fault, clearFaults, unlock, eventForm, copy, shareText, wa };
+  return { TEMPLATES, DESIGNS, CUSTOM_ENUMS, CUSTOM_SHOW, GREETINGS, customOf, countdownText, openingCover, musicButton, PHOTO_STYLES: ["arch","circle","fade","gold","duotone","split","polaroid","overlay"], PALETTES, DECLINE_REASONS, designOf, colorsOf, classFor, styleFor, mini, el, day, clock, mapUrl, vendorSlug, inviteUrl, render, access, api, busy, field, fault, clearFaults, unlock, eventForm, copy, shareText, wa };
 })();
