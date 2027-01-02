@@ -48,7 +48,7 @@ const Invite = (() => {
   const httpsOk = (v) => { try { const u = new URL(v); return u.protocol === "https:" && !u.username && !u.password ? u.href : ""; } catch (_) { return ""; } };
   function customOf(e) {
     const raw = (e && typeof e.custom === "object" && e.custom) || {}, c = {};
-    for (const [k, list] of Object.entries(CUSTOM_ENUMS)) c[k] = list.includes(raw[k]) ? raw[k] : (k === "heading_size" ? "md" : k === "pattern_intensity" || k === "density" ? "normal" : k === "frame" || k === "corners" ? "design" : k === "opening" || k === "motif" || k === "music" || k === "photo_filter" ? "none" : k === "motif_pos" ? "top" : "");
+    for (const [k, list] of Object.entries(CUSTOM_ENUMS)) c[k] = list.includes(raw[k]) ? raw[k] : (k === "heading_size" ? "md" : k === "pattern_intensity" || k === "density" ? "normal" : k === "frame" || k === "corners" ? "design" : k === "opening" || k === "motif" || k === "music" || k === "photo_filter" || k === "greeting_lang" ? "none" : k === "contrib_label" ? "gift" : k === "motif_pos" ? "top" : "");
     for (const [k, cap] of Object.entries(CUSTOM_TEXT)) c[k] = typeof raw[k] === "string" ? raw[k].slice(0, cap) : "";
     c.colours = Array.isArray(raw.colours) ? raw.colours.filter((x) => /^#[0-9a-fA-F]{6}$/.test(x || "")).slice(0, 4).map((x) => x.toLowerCase()) : [];
     c.livestream = typeof raw.livestream === "string" ? httpsOk(raw.livestream) : "";
@@ -347,10 +347,25 @@ const Invite = (() => {
   }
   function fault(form, error, say) {
     const input = error.field && form.elements[error.field], note = input && document.getElementById(input.id + "-e");
-    if (note) { note.textContent = error.message; note.hidden = false; input.setAttribute("aria-invalid", "true"); input.focus(); say.textContent = ""; }
-    else say.textContent = error.message;
+    const summary = form.querySelector(".iv-error-summary");
+    if (input) {
+      let node = input.parentElement;
+      while (node && node !== form) { if (node.tagName === "DETAILS") node.open = true; node = node.parentElement; }
+      if (note) { note.textContent = error.message; note.hidden = false; }
+      input.setAttribute("aria-invalid", "true");
+      const label = form.querySelector('label[for="' + input.id + '"]');
+      const text = "Please fix one thing: " + (label ? label.textContent.replace(/\s*\(optional\)\s*$/, "") + ". " : "") + error.message;
+      if (summary) { summary.textContent = text; summary.hidden = false; }
+      say.textContent = summary ? "" : text;
+      input.scrollIntoView({ block: "center", behavior: "smooth" });
+      setTimeout(() => input.focus({ preventScroll: true }), 60);
+    } else {
+      if (summary) { summary.textContent = error.message; summary.hidden = false; }
+      say.textContent = summary ? "" : error.message;
+    }
   }
-  function clearFaults(form) { form.querySelectorAll(".err").forEach((p) => { p.hidden = true; }); form.querySelectorAll("[aria-invalid]").forEach((i) => i.removeAttribute("aria-invalid")); }
+  function clearFaults(form) { form.querySelectorAll(".err").forEach((p) => { p.hidden = true; }); form.querySelectorAll("[aria-invalid]").forEach((i) => i.removeAttribute("aria-invalid"));
+    const summary = form.querySelector(".iv-error-summary"); if (summary) { summary.hidden = true; summary.textContent = ""; } }
 
   /* Two ways in, both by email code. Individuals planning their own event register with full
      name, WhatsApp and email. Approved vendors use the same code as the listing editor.
@@ -361,13 +376,13 @@ const Invite = (() => {
     const name = el("input", { type: "text", autocomplete: "name", maxlength: 80, required: true });
     const phone = el("input", { type: "tel", inputmode: "tel", autocomplete: "tel", maxlength: 24, placeholder: "024 000 0000", required: true });
     const email = el("input", { type: "email", inputmode: "email", autocomplete: "email", maxlength: 160, required: true });
-    const trap = el("input", { name: "website", tabindex: "-1", autocomplete: "off" });
+    const trap = el("input", { name: "website", tabindex: "-1", autocomplete: "off", "aria-hidden": "true" });
     const code = el("input", { inputmode: "numeric", autocomplete: "one-time-code", maxlength: 6, pattern: "[0-9]{6}", required: true });
     const send = el("button", { class: "btn btn-wa", type: "submit", text: "Email my code" }), open = el("button", { class: "btn btn-wa", type: "submit", text: "Unlock" });
     const nameField = field("full_name", "Your full name", name, "First and last name. This is your personal account, not a business listing.");
     const emailHint = el("p", { class: "hint", id: "f-email-h", text: "We email your 6 digit unlock code here. Use the same details each time and your events will be waiting." });
-    const second = el("form", { class: "iv-form", hidden: true }, field("code", "6 digit code", code, "Check your email, and the spam folder. It works for 15 minutes."), open);
-    const first = el("form", { class: "iv-form" }, nameField, field("whatsapp", "WhatsApp number", phone),
+    const second = el("form", { class: "iv-form", hidden: true, novalidate: true }, field("code", "6 digit code", code, "Check your email, and the spam folder. It works for 15 minutes."), open);
+    const first = el("form", { class: "iv-form", novalidate: true }, nameField, field("whatsapp", "WhatsApp number", phone),
       el("div", { class: "field f-email" }, el("label", { for: "f-email", text: "Email address" }), email, emailHint, el("p", { class: "err", id: "f-email-e", hidden: true })),
       el("label", { class: "inv-trap", "aria-hidden": "true" }, "Website", trap), send);
     email.id = "f-email"; email.name = "email";
@@ -388,15 +403,22 @@ const Invite = (() => {
         : ["Not registered yet? ", el("a", { href: "/vendors#register", text: "Apply to join free" }),
            ". Vendor invitations, with your business name at the foot, open once your application is approved."]));
     }
-    first.addEventListener("submit", (e) => { e.preventDefault(); busy(send, "Sending", async () => {
+    first.addEventListener("submit", (e) => { e.preventDefault(); clearFaults(first);
       const individual = mode === "individual";
+      const missing = individual && name.value.trim().split(/\s+/).filter(Boolean).length < 2 ? ["full_name", "Please add your full name, first and last name."]
+        : !phone.value.trim() ? ["whatsapp", "Please add your WhatsApp number."]
+        : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim()) ? ["email", "Please add a valid email address. Your code is emailed there."] : null;
+      if (missing) return fault(first, { field: missing[0], message: missing[1] }, say);
+      busy(send, "Sending", async () => {
       who = individual ? { full_name: name.value, whatsapp: phone.value, email: email.value, website: trap.value }
                        : { whatsapp: phone.value, email: email.value };
       try { const j = await api(individual ? "invite/register" : "vendor-edit/request", { method: "POST", body: who });
         say.textContent = j.message; second.hidden = false; send.classList.replace("btn-wa", "btn-ghost"); code.focus(); }
       catch (x) { fault(first, x, say); }
     }); });
-    second.addEventListener("submit", (e) => { e.preventDefault(); busy(open, "Checking", async () => {
+    second.addEventListener("submit", (e) => { e.preventDefault(); clearFaults(second);
+      if (!/^[0-9]{6}$/.test(code.value.trim())) return fault(second, { field: "code", message: "Please type the 6 digit code from your email." }, say);
+      busy(open, "Checking", async () => {
       try { const j = mode === "individual"
           ? await api("invite/verify", { method: "POST", body: { email: who.email, code: code.value.trim() } })
           : await api("vendor-edit/verify", { method: "POST", body: { ...who, code: code.value.trim() } });
@@ -412,7 +434,8 @@ const Invite = (() => {
     const isVendor = owner ? owner.type === "vendor" : !!vendor;
     const today = new Date().toISOString().slice(0, 10);
     let v = event || { template: "wedding", show_vendor: 1 };
-    if (!event) { try { const kept = JSON.parse(localStorage.getItem("showme-invite-design")); if (kept && DESIGNS[kept.template]) v = { ...v, ...kept }; } catch (_) {} }
+    let keptDesign = null;
+    if (!event) { try { const kept = JSON.parse(localStorage.getItem("showme-invite-design")); if (kept && DESIGNS[kept.template]) { keptDesign = kept; v = { ...v, ...kept }; } } catch (_) {} }
     if (!DESIGNS[v.template]) v = { ...v, template: "wedding" };
     const startDesign = designOf(v), startColors = colorsOf(v);
     const text = (k, max, extra = {}) => { const i = el("input", { type: "text", maxlength: max, autocomplete: "off", ...extra }); i.value = v[k] || ""; return i; };
@@ -455,9 +478,9 @@ const Invite = (() => {
     const cuRange = (k, lo, hi) => { const i = el("input", { type: "range", min: lo, max: hi, step: 1 }); i.value = cu[k]; return i; };
     const cuCheck = (name, label, on) => { const i = el("input", { type: "checkbox", name }); i.checked = on;
       return el("label", { class: "iv-check iv-check-sm" }, i, el("span", { text: label })); };
-    const group = (title, open, ...kids) => el("details", { class: "iv-group", open: open || undefined },
+    const group = (title, open, id, ...kids) => el("details", { class: "iv-group", id: "iv-sec-" + id, open: open || undefined },
       el("summary", { text: title }), el("div", { class: "iv-group-in" }, ...kids));
-    const lookGroup = group("Look and layout", false,
+    const lookGroup = group("Look and layout", false, "look",
       field("cu_font", "Heading font", cuSelect("font", [["", "Design font"], ["bodoni", "Bodoni, elegant serif"], ["young", "Young Serif, warm"], ["gilda", "Gilda, classic serif"], ["marcellus", "Marcellus, formal"], ["bricolage", "Bricolage, bold modern"], ["inter", "Inter, clean"], ["anton", "Anton, poster bold"], ["script", "Script, handwritten"], ["georgia", "Georgia, book serif"]])),
       field("cu_heading_size", "Heading size", cuSelect("heading_size", [["sm", "Small"], ["md", "Medium"], ["lg", "Large"], ["xl", "Extra large"]])),
       field("cu_align", "Text alignment", cuSelect("align", [["", "Design alignment"], ["left", "Left"], ["center", "Centre"], ["right", "Right"]])),
@@ -469,7 +492,7 @@ const Invite = (() => {
       field("cu_density", "Spacing", cuSelect("density", [["compact", "Compact"], ["normal", "Normal"], ["airy", "Airy"]])),
       field("cu_motif", "Motif", cuSelect("motif", [["none", "No motif"], ["rings", "Rings"], ["dove", "Dove"], ["star", "Star"], ["heart", "Heart"], ["flower", "Flower"], ["cross", "Cross"], ["crown", "Crown"], ["leaf", "Leaf"], ["balloon", "Balloon"], ["candle", "Candle"]])),
       field("cu_motif_pos", "Motif position", cuSelect("motif_pos", [["top", "Above the title"], ["corner", "Top corner"], ["bottom", "At the foot"]])));
-    const photoGroup = group("Photo (optional)", false, photoImg, photoInput, photoNote,
+    const photoGroup = group("Photo (optional)", false, "photo", photoImg, (() => { const f = field("photo", "Invitation photo (optional)", photoInput); f.classList.add("iv-photo-pick"); return f; })(), photoNote,
       el("p", { class: "hint", text: "Photo style. Tap one and watch the preview blend it into the design." }), styleBox,
       field("cu_photo_x", "Photo position, left to right", cuRange("photo_x", 0, 100)),
       field("cu_photo_y", "Photo position, top to bottom", cuRange("photo_y", 0, 100)),
@@ -478,7 +501,7 @@ const Invite = (() => {
       photoRemove);
     const swatchInputs = [0, 1, 2, 3].map((i) => { const input = el("input", { type: "color", name: "cu_colour" + i, "aria-label": "Colour of the day " + (i + 1) });
       input.value = cu.colours[i] || [startColors.color_accent, startColors.color_primary, startColors.color_secondary, "#d9b45b"][i]; return input; });
-    const extrasGroup = group("Guest extras", false,
+    const extrasGroup = group("Guest extras", false, "extras",
       cuCheck("cu_countdown", "Show the countdown to the day", cu.countdown),
       field("cu_opening", "Opening animation", cuSelect("opening", [["none", "None, straight to the invitation"], ["seal", "ShowMe Seal"], ["kente", "Kente Curtain"], ["doors", "Golden Doors"], ["arch", "Arch Reveal"], ["envelope", "Envelope"]]),
         "Guests tap to open. The reply stays one tap away, and guests who prefer reduced motion skip it."),
@@ -495,7 +518,7 @@ const Invite = (() => {
       el("div", { class: "field f-cu_show" }, el("span", { class: "iv-label", text: "Sections guests see" }),
         el("div", { class: "iv-checks" }, ...[["venue", "Venue and map"], ["dress", "Dress code"], ["gifts", "Gifts and MoMo"], ["programme", "Programme"], ["story", "Story"], ["livestream", "Livestream"], ["hashtag", "Hashtag"], ["calendar", "Add to calendar"], ["confirm", "Confirm by date"]]
           .map(([k, label]) => cuCheck("cu_show_" + k, label, cu.show[k])))));
-    const wordsGroup = group("Words and details", true,
+    const wordsGroup = group("Words and details", true, "words",
       field("title", "Event title", text("title", 90, { placeholder: "Akosua & Daniel", required: true }), "For a wedding, the couple. For a funeral, the name of the deceased. For a naming, the baby."),
       field("cu_kicker", "Opening line (optional)", cuText("kicker", 90), "Leave empty for the usual line for this category."),
       field("cu_subtitle", "Subtitle (optional)", cuText("subtitle", 120, { placeholder: "Together with their families" })),
@@ -513,7 +536,7 @@ const Invite = (() => {
       field("cu_programme", "Programme, one item per line (optional)", cuArea("programme", 1200, 6, "9:00 am - Opening prayer\n10:00 am - Ceremony\n12:00 pm - Reception"),
         "Write the time, a dash, then the item. Funeral, naming, church and multi-part days can list each part."));
     const lines = (arr, fmt) => (arr || []).map(fmt).join("\n");
-    const parityGroup = group("Parts, story and people", false,
+    const parityGroup = group("Parts, story and people", false, "parts",
       el("p", { class: "hint", text: "Multi-day wedding, funeral service and burial, corporate sessions or church days: add up to 6 parts and guests confirm each part." }),
       field("cu_parts_text", "Event parts, one per line (optional)", (() => { const i = el("textarea", { maxlength: 2400, rows: 4, placeholder: "Traditional ceremony | 2027-08-13 | 10:00 | Family house, Osu\nReception | 2027-08-14 | 13:00 | The Garden Hall" }); i.value = lines(cu.parts, (x) => [x.name, x.date, x.time, x.venue, x.map].filter(Boolean).join(" | ")); return i; })(),
         "Name, date, time, venue and map link, separated by |. Up to 6 parts."),
@@ -524,7 +547,7 @@ const Invite = (() => {
       field("cu_tradition", "Tradition explainer (optional)", cuArea("tradition", 900, 3, "For naming: the eighth day, Din To, and what family will do. For funeral: the rites in order.")),
       field("cu_highlight_roll", "Guest highlight roll (optional)", cuArea("highlight_roll", 600, 3, "Names of elders, parents or special guests to honour")),
       field("cu_sponsor_thanks", "Sponsor or family thank-you (optional)", cuArea("sponsor_thanks", 400, 2)));
-    const guestGroup = group("Wishes, gallery, gifts and modes", false,
+    const guestGroup = group("Wishes, gallery, gifts and modes", false, "wishes",
       cuCheck("cu_wishes_on", "Wishes wall on (you approve each wish first)", cu.wishes_on),
       cuCheck("cu_guest_photos_on", "Guests can upload photos (you approve each one first)", cu.guest_photos_on),
       el("p", { class: "hint", text: "Your own gallery photos, up to 20, are added from the guest list page after you save. Captions and then-and-now labels live there too." }),
@@ -549,18 +572,28 @@ const Invite = (() => {
       field("custom_slug", "Your link name (optional)", (() => { const i = el("input", { type: "text", maxlength: 60, autocomplete: "off", placeholder: "akosua-and-daniel" }); i.value = v.slug || ""; return i; })(), "6 to 60 small letters, numbers or dashes. If it is taken we will tell you. Changing it breaks old links."),
       field("cu_custom_domain", "Custom domain request (optional)", cuText("custom_domain", 120, { placeholder: "invites.example.com" }), "Recorded for setup. A custom domain is not instant: we confirm DNS steps with you before it can go live."));
     const brand = el("input", { type: "checkbox", name: "show_vendor" }); brand.checked = !!v.show_vendor;
-    const button = el("button", { class: "btn btn-wa", type: "submit", text: submit }), say = el("p", { class: "say", role: "status" }), stage = el("div", { class: "iv-stage" });
-    const previewToggle = el("button", { class: "btn btn-wa iv-preview-toggle", type: "button", "aria-expanded": "false", text: "Preview" });
+    const button = el("button", { class: "btn btn-wa iv-create-btn", type: "submit", text: submit }), say = el("p", { class: "say", role: "status" }), stage = el("div", { class: "iv-stage" });
+    const summary = el("p", { class: "iv-error-summary", role: "alert", hidden: true });
+    const draftNote = el("p", { class: "iv-draft-note hint", role: "status", hidden: true });
+    const clearDraft = el("button", { class: "btn btn-ghost btn-sm iv-clear-draft", type: "button", text: "Clear saved draft", hidden: true });
+    const previewToggle = el("button", { class: "btn btn-ghost iv-preview-toggle", type: "button", "aria-expanded": "false", text: "Preview" });
+    const jumpNav = el("nav", { class: "iv-jumpnav", "aria-label": "Invitation builder sections" },
+      ...[["design", "Design"], ["words", "Words"], ["parts", "Parts"], ["wishes", "Wishes"], ["look", "Look"], ["photo", "Photo"], ["extras", "Extras"]].map(([id, label]) =>
+        el("button", { class: "iv-jump-link", type: "button", text: label, onclick: () => {
+          const sec = form.querySelector("#iv-sec-" + id); if (!sec) return; sec.open = true;
+          sec.scrollIntoView({ block: "start", behavior: "smooth" }); } })));
     const side = el("div", { class: "iv-side" }, el("p", { class: "iv-label", text: "Preview" }), stage);
     previewToggle.addEventListener("click", () => { const open = side.classList.toggle("is-open");
       previewToggle.textContent = open ? "Close preview" : "Preview"; previewToggle.setAttribute("aria-expanded", open ? "true" : "false"); });
     const form = el("form", { class: "iv-builder", novalidate: true, "data-clarity-mask": "True" },
+      jumpNav,
       el("div", { class: "iv-fields" },
-        group("Category, design and colours", true, pick, designPick, colorPick),
+        group("Category, design and colours", true, "design", pick, designPick, colorPick),
         wordsGroup, parityGroup, guestGroup, lookGroup, photoGroup, extrasGroup,
         isVendor ? el("label", { class: "iv-check" }, brand, el("span", { text: "Show " + ((owner && owner.name) || (vendor && vendor.business_name) || "my business name") + " at the foot of the invitation" })) : null),
       side,
-      el("div", { class: "iv-save" }, button, say), previewToggle);
+      el("div", { class: "iv-save" }, summary, say, draftNote,
+        el("div", { class: "iv-save-row" }, previewToggle, button, clearDraft)));
     const read = () => {
       const d = Object.fromEntries(new FormData(form));
       const custom = { show: {} };
@@ -583,7 +616,7 @@ const Invite = (() => {
       const coloursOn = form.elements.cu_colours_on && form.elements.cu_colours_on.checked;
       custom.colours = coloursOn ? swatchInputs.map((i) => i.value) : [];
       for (const k of ["photo_x", "photo_y", "photo_zoom"]) custom[k] = Number(custom[k]);
-      d.custom = customOf({ custom });
+      delete d.photo; d.custom = customOf({ custom });
       d.show_vendor = isVendor && brand.checked; d.rsvp_open = event ? !!event.rsvp_open : true;
       if (photoPreview) d.photo_preview = photoPreview; d._photo_file = pendingPhoto; d._photo_remove = removePhoto;
       if (!d.design) d.design = designOf(d).id;
@@ -609,8 +642,56 @@ const Invite = (() => {
     designBox.addEventListener("change", () => { setColors(designOf(read()).colors); });
     form.addEventListener("input", draw);
     drawDesigns(startDesign.id); draw();
-    form.addEventListener("submit", (e) => { e.preventDefault(); clearFaults(form); busy(button, "Saving", async () => {
-      try { say.textContent = ""; await onSave(read(), say); } catch (x) { if (x.status === 401) throw x; fault(form, x, say); }
+    /* Draft autosave for a new invitation: typed work survives a reload or a
+       flat battery. It clears itself once the invitation is created. */
+    const DRAFT_KEY = "showme-invite-draft";
+    if (!event) {
+      const collect = () => { const fields = {};
+        form.querySelectorAll("input, select, textarea").forEach((i) => { if (!i.name || i.type === "file") return;
+          if (i.type === "radio") { if (i.checked) fields[i.name] = { v: i.value }; }
+          else if (i.type === "checkbox") fields[i.name] = { c: i.checked };
+          else fields[i.name] = { v: i.value }; });
+        return fields; };
+      let draftTimer = 0;
+      const saveDraft = () => { clearTimeout(draftTimer); draftTimer = setTimeout(() => {
+        try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ fields: collect(), at: Date.now() })); } catch (_) {}
+        draftNote.textContent = "Draft saved on this device."; draftNote.hidden = false; clearDraft.hidden = false; }, 400); };
+      form.addEventListener("input", saveDraft); form.addEventListener("change", saveDraft);
+      clearDraft.addEventListener("click", () => { try { localStorage.removeItem(DRAFT_KEY); } catch (_) {}
+        draftNote.textContent = "Saved draft cleared. What is on screen stays until you leave."; clearDraft.hidden = true; });
+      try {
+        const draft = JSON.parse(localStorage.getItem(DRAFT_KEY));
+        if (draft && draft.fields && Object.keys(draft.fields).length) {
+          const apply = (name) => { const saved = draft.fields[name]; if (!saved) return;
+            form.querySelectorAll('[name="' + name + '"]').forEach((i) => {
+              if (i.type === "radio") i.checked = i.value === saved.v;
+              else if (i.type === "checkbox") i.checked = !!saved.c;
+              else if (i.tagName === "SELECT") { if ([...i.options].some((o) => o.value === saved.v)) i.value = saved.v; }
+              else i.value = saved.v ?? ""; }); };
+          apply("template"); drawDesigns((draft.fields.design || {}).v || startDesign.id);
+          Object.keys(draft.fields).forEach((name) => { if (name !== "template" && name !== "design") apply(name); });
+          if (keptDesign) { form.elements.template.value = keptDesign.template;
+            form.querySelector('input[name=template]:checked').dispatchEvent(new Event("change", { bubbles: true }));
+            if (form.elements.design) form.elements.design.value = keptDesign.design;
+            setColors(keptDesign); }
+          draw();
+          draftNote.textContent = "Your saved draft is back. Keep going, or clear it below.";
+          draftNote.hidden = false; clearDraft.hidden = false;
+        }
+      } catch (_) {}
+    }
+    form.addEventListener("submit", (e) => { e.preventDefault(); clearFaults(form);
+      const need = [["title", "Please add the event title."], ["hosts", "Please add the host names."],
+        ["event_date", "Please choose the event date."], ["event_time", "Please choose the start time."],
+        ["venue", "Please add the venue."], ["area", "Please add the area, like East Legon, Accra."]]
+        .find(([name]) => !String((form.elements[name] || {}).value || "").trim());
+      if (need) return fault(form, { field: need[0], message: need[1] }, say);
+      if (form.elements.rsvp_deadline.value && form.elements.rsvp_deadline.value > form.elements.event_date.value)
+        return fault(form, { field: "rsvp_deadline", message: "The confirm-by date must be on or before the event date." }, say);
+      busy(button, "Saving", async () => {
+      try { say.textContent = ""; await onSave(read(), say);
+        if (!event) { try { localStorage.removeItem("showme-invite-draft"); localStorage.removeItem("showme-invite-design"); } catch (_) {} }
+      } catch (x) { if (x.status === 401) throw x; fault(form, x, say); }
     }).catch((x) => { say.textContent = "Your access ran out. Unlock again in another tab, then press save here. Nothing you typed is lost."; }); });
     return form;
   }

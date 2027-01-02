@@ -1,25 +1,57 @@
-<!doctype html><html lang="en-GH"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Edit your Vendor Circle listing</title><link rel="canonical" href="https://rentals.showmeworld.app/vendor-edit"><meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="style.css?v=57"><link rel="stylesheet" href="circle.css?v=3"><link rel="stylesheet" href="/form-theme.css?v=4"><style>.edit{max-width:760px;margin:40px auto;padding:0 20px 80px}.edit form{display:grid;gap:16px}.edit label{display:grid;gap:6px}.edit input,.edit select,.edit textarea{min-height:48px;padding:10px 12px}.imgs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.imgs img{width:100%;aspect-ratio:4/3;object-fit:cover;background:#17171f}.msg{min-height:1.5em}</style></head>
+<!doctype html><html lang="en-GH"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Edit your Vendor Circle listing</title><link rel="canonical" href="https://rentals.showmeworld.app/vendor-edit"><meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="style.css?v=58"><link rel="stylesheet" href="circle.css?v=3"><link rel="stylesheet" href="/form-theme.css?v=4"><style>
+[hidden]{display:none!important}
+.edit{max-width:760px;margin:40px auto;padding:0 20px calc(80px + env(safe-area-inset-bottom));box-sizing:border-box}
+.edit *, .edit *::before, .edit *::after{box-sizing:border-box}
+.edit form{display:grid;gap:16px;min-width:0}
+.edit label{display:grid;gap:6px;min-width:0;color:#d9c39a;font:600 .9375rem/1.4 var(--body,Inter,system-ui,sans-serif)}
+.edit input,.edit select,.edit textarea{width:100%;min-width:0;max-width:100%;min-height:54px;padding:12px 14px;color:#f4ede1;background:#0b0b10;border:1px solid #6b665f;border-radius:6px;font-size:16px;font-family:inherit}
+.edit textarea{min-height:96px}
+.edit input:focus-visible,.edit select:focus-visible,.edit textarea:focus-visible{outline:2px solid #f2457f;outline-offset:2px}
+.edit [aria-invalid="true"]{border-color:#f2457f}
+.edit .tick{display:flex;align-items:center;gap:12px;min-height:52px;padding:10px 12px;border:1px solid #4e4945;border-radius:6px;color:#f4ede1;cursor:pointer}
+.edit .tick input{width:26px;height:26px;min-height:0;flex:none;accent-color:#c41351}
+.edit .err{color:#ff9dbb;font-weight:600;overflow-wrap:anywhere}
+.edit small{color:#b9b1a3;font-weight:400}
+.edit .btn{min-height:54px;justify-content:center}
+.imgs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.imgs img{width:100%;aspect-ratio:4/3;object-fit:cover;background:#17171f}
+.msg{min-height:1.5em;overflow-wrap:anywhere}
+@media(max-width:480px){.edit{margin:24px auto;padding-inline:16px}.imgs{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}}
+</style></head>
 <body><main class="edit"><p><a href="/vendor-directory">Back to directory</a></p><h1>Edit your listing</h1><p>Enter the WhatsApp number and email you registered with. We will email a code.</p>
-<form id="request"><label>WhatsApp number<input name="whatsapp" required autocomplete="tel"></label><label>Email<input name="email" type="email" required autocomplete="email"></label><button class="btn btn-wa">Email my code</button></form>
-<form id="verify" hidden><label>6 digit code<input name="code" inputmode="numeric" maxlength="6" required></label><button class="btn btn-wa">Unlock editing</button></form>
-<form id="profile" hidden>
+<form id="request" novalidate><label>WhatsApp number<input name="whatsapp" required autocomplete="tel" inputmode="tel"></label><label>Email<input name="email" type="email" required autocomplete="email" inputmode="email"></label><p class="err" id="request-err" role="alert" hidden></p><button class="btn btn-wa">Email my code</button></form>
+<form id="verify" hidden novalidate><label>6 digit code<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required></label><p class="err" id="verify-err" role="alert" hidden></p><button class="btn btn-wa">Unlock editing</button></form>
+<form id="profile" hidden novalidate>
 <label>Business name<input name="business_name" required maxlength="100"></label>
 <label>Category<select name="category" required><option>Event planner</option><option>Decorator</option><option>DJ and sound</option><option>Venue</option><option>Photo and video</option><option>MC or host</option><option>Caterer</option><option>Rental company</option><option>Makeup and styling</option><option>Cake and desserts</option><option>Ushers and protocol</option><option>Church or funeral organiser</option><option>Other event service</option></select></label>
 <label>Area<input name="area" required maxlength="80"></label>
 <label>Bio (optional)<textarea name="bio" maxlength="600" placeholder="Tell clients about your business, experience and style."></textarea></label>
 <label>Services<textarea name="services" required maxlength="600"></textarea></label>
 <label>Instagram or portfolio link<input name="portfolio" required maxlength="300" placeholder="@yourbusiness or https://instagram.com/yourbusiness"><small>This link will be used on our online directory so clients can view your work and contact you.</small></label>
-<label><span><input type="checkbox" name="directory_optin"> List me in the public directory</span></label>
+<label class="tick"><input type="checkbox" name="directory_optin"><span>List me in the public directory</span></label>
 <div><h2>Work images</h2><p>Optional, up to 3. JPG, PNG or WebP, 2 MB each.</p><div class="imgs" id="imgs"></div>
 <label>Image 1<input type="file" data-slot="1" accept="image/jpeg,image/png,image/webp"></label>
 <label>Image 2<input type="file" data-slot="2" accept="image/jpeg,image/png,image/webp"></label>
 <label>Image 3<input type="file" data-slot="3" accept="image/jpeg,image/png,image/webp"></label></div>
-<button class="btn btn-wa">Save listing</button></form><p class="msg" id="msg" role="alert"></p></main>
+<p class="err" id="profile-err" role="alert" hidden></p>
+<button class="btn btn-wa">Save listing</button></form><p class="msg" id="msg" role="status"></p></main>
 <script>
 const $=id=>document.getElementById(id);let access="",who={};
-const post=async(url,data,method="POST")=>{const r=await fetch(url,{method,headers:{"content-type":"application/json",...(access?{authorization:"Bearer "+access}:{})},body:JSON.stringify(data)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Something went wrong.");return j};
-$("request").onsubmit=async e=>{e.preventDefault();who=Object.fromEntries(new FormData(e.target));try{const j=await post("/pickup/api/vendor-edit/request",who);$("msg").textContent=j.message;$("verify").hidden=false}catch(err){$("msg").textContent=err.message}};
-$("verify").onsubmit=async e=>{e.preventDefault();try{const j=await post("/pickup/api/vendor-edit/verify",{...who,code:new FormData(e.target).get("code")});access=j.access;await load()}catch(err){$("msg").textContent=err.message}};
+const post=async(url,data,method="POST")=>{const r=await fetch(url,{method,headers:{"content-type":"application/json",...(access?{authorization:"Bearer "+access}:{})},body:JSON.stringify(data)});const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||"Something went wrong."),{field:j.field});return j};
+function fail(formId,err){const box=$(formId+"-err");box.textContent=err.message||String(err);box.hidden=false;$("msg").textContent="";
+ const input=err.field&&$(formId).elements[err.field];if(input){input.setAttribute("aria-invalid","true");input.scrollIntoView({block:"center",behavior:"smooth"});setTimeout(()=>input.focus({preventScroll:true}),60)}}
+function clearFail(formId){const box=$(formId+"-err");box.hidden=true;box.textContent="";$(formId).querySelectorAll("[aria-invalid]").forEach(i=>i.removeAttribute("aria-invalid"))}
+async function busy(form,work){const btn=form.querySelector("button");if(btn.disabled)return;const old=btn.textContent;btn.disabled=true;btn.textContent="Working";try{await work()}finally{btn.disabled=false;btn.textContent=old}}
+$("request").onsubmit=e=>{e.preventDefault();clearFail("request");const f=e.target;
+ if(!f.elements.whatsapp.value.trim())return fail("request",{field:"whatsapp",message:"Please add the WhatsApp number you registered with."});
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.elements.email.value.trim()))return fail("request",{field:"email",message:"Please add a valid email address. Your code is emailed there."});
+ who=Object.fromEntries(new FormData(f));busy(f,async()=>{try{const j=await post("/pickup/api/vendor-edit/request",who);$("msg").textContent=j.message;$("verify").hidden=false;$("verify").elements.code.focus()}catch(err){fail("request",err)}})};
+$("verify").onsubmit=e=>{e.preventDefault();clearFail("verify");const f=e.target,code=f.elements.code.value.trim();
+ if(!/^[0-9]{6}$/.test(code))return fail("verify",{field:"code",message:"Please type the 6 digit code from your email."});
+ busy(f,async()=>{try{const j=await post("/pickup/api/vendor-edit/verify",{...who,code});access=j.access;await load();$("request").hidden=true;$("verify").hidden=true}catch(err){fail("verify",err)}})};
 async function load(){const r=await fetch("/pickup/api/vendor-profile",{headers:{authorization:"Bearer "+access}});const j=await r.json();if(!r.ok)throw new Error(j.error||"Could not load listing.");const v=j.vendor,f=$("profile");for(const k of["business_name","category","area","bio","services","portfolio"])f.elements[k].value=v[k]||"";f.elements.directory_optin.checked=!!v.directory_optin;$("imgs").replaceChildren();for(const i of v.images||[]){const img=document.createElement("img");img.alt="Work image "+i.slot;fetch("/pickup/api/vendor-image/"+i.id,{headers:{authorization:"Bearer "+access}}).then(r=>r.blob()).then(b=>img.src=URL.createObjectURL(b));$("imgs").append(img)}f.hidden=false;$("msg").textContent=v.status==="approved"?"Approved listing. Changes update the directory.":"Application waiting for approval. Images stay private until approval."}
-$("profile").onsubmit=async e=>{e.preventDefault();const f=e.target,data=Object.fromEntries(new FormData(f));data.directory_optin=f.elements.directory_optin.checked;try{await post("/pickup/api/vendor-profile",data,"PUT");for(const input of f.querySelectorAll("input[type=file]")){const file=input.files[0];if(!file)continue;if(file.size>2097152)throw new Error("Each image must be 2 MB or smaller.");const r=await fetch("/pickup/api/vendor-image?slot="+input.dataset.slot,{method:"POST",headers:{authorization:"Bearer "+access,"content-type":file.type},body:file});if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.error||"Image did not save.")}}await load();$("msg").textContent="Saved. Your directory listing is updated."}catch(err){$("msg").textContent=err.message}};
+$("profile").onsubmit=e=>{e.preventDefault();clearFail("profile");const f=e.target;
+ for(const[k,label]of[["business_name","business name"],["area","area"],["services","services"],["portfolio","Instagram or portfolio link"]])
+  if(!f.elements[k].value.trim())return fail("profile",{field:k,message:"Please add your "+label+"."});
+ const data=Object.fromEntries(new FormData(f));data.directory_optin=f.elements.directory_optin.checked;busy(f,async()=>{try{await post("/pickup/api/vendor-profile",data,"PUT");for(const input of f.querySelectorAll("input[type=file]")){const file=input.files[0];if(!file)continue;if(file.size>2097152)throw new Error("Each image must be 2 MB or smaller.");const r=await fetch("/pickup/api/vendor-image?slot="+input.dataset.slot,{method:"POST",headers:{authorization:"Bearer "+access,"content-type":file.type},body:file});if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.error||"Image did not save.")}}await load();$("msg").textContent="Saved. Your directory listing is updated."}catch(err){fail("profile",err)}})};
 </script></body></html>

@@ -29,7 +29,7 @@
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="preload" href="assets/fonts/anton-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=57">
+<link rel="stylesheet" href="style.css?v=58">
 <link rel="stylesheet" href="circle.css?v=3">
 <script>document.documentElement.classList.add("js");if(navigator.connection&&navigator.connection.saveData)document.documentElement.classList.add("calm")</script>
 <script src="/conversion-events.js?v=2" defer></script><script src="app.js?v=40" defer></script>
@@ -44,7 +44,10 @@
 .say:empty{display:none}
 
 .dir{margin-top:clamp(var(--s6),4vw,56px)}
-.finder{display:grid;gap:var(--s4);margin-bottom:var(--s5)}
+.finder{display:grid;gap:var(--s4);margin-bottom:var(--s5);position:sticky;top:var(--header-h);z-index:20;background:var(--stage,#0B0B10);padding:10px 0}
+.finder .chip{min-height:44px}
+.empty,.cards{scroll-margin-bottom:120px;scroll-margin-top:calc(var(--header-h) + 190px)}
+@media(max-width:760px){.page h1{font-size:2rem;line-height:1.05}.vc-lockup{transform:scale(.82);transform-origin:left center;margin-block:-8px}.page-intro{font-size:.9688rem;line-height:1.5}.dir{margin-top:var(--s4)}body{padding-bottom:84px}}
 .finder .field{max-width:560px}
 .count{color:var(--ivory-2)}
 .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -60,7 +63,7 @@
 .empty p{margin-top:var(--s4);color:var(--ivory-2);max-width:62ch}
 .empty>.btn{margin-top:var(--s5)}
 @media(max-width:980px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:760px){.dir{margin-top:var(--s5)}.finder{gap:var(--s2);margin-bottom:var(--s4)}.finder .field{max-width:none}.finder label{font-size:.875rem}.finder input{min-height:44px;padding-block:10px}.finder .chips{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin-inline:calc(-1 * clamp(20px,4vw,40px));padding-inline:clamp(20px,4vw,40px);max-width:100vw}.finder .chips::-webkit-scrollbar{display:none}.finder .chip{flex:0 0 auto;min-height:38px;padding:0 12px;font-size:.875rem;white-space:nowrap}.count{margin:0;font-size:.875rem}}
+@media(max-width:760px){.dir{margin-top:var(--s5)}.finder{gap:var(--s2);margin-bottom:var(--s4)}.finder .field{max-width:none}.finder label{font-size:.875rem}.finder input{min-height:44px;padding-block:10px}.finder .chips{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin-inline:calc(-1 * clamp(20px,4vw,40px));padding-inline:clamp(20px,4vw,40px);max-width:100vw}.finder .chips::-webkit-scrollbar{display:none}.finder .chip{flex:0 0 auto;min-height:44px;padding:0 12px;font-size:.875rem;white-space:nowrap}.count{margin:0;font-size:.875rem}}
 @media(max-width:640px){.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}.cards li{gap:8px;padding:14px 0}.cards h3{font-size:1.05rem;line-height:1.15}.cards p{font-size:.875rem;line-height:1.4}.cards .what{-webkit-line-clamp:3}.cards .ig{font-size:.875rem}.cards .btn{min-height:42px;padding:9px 10px;font-size:.875rem;text-align:center}.cta-row .btn{flex:1 1 auto}}
 #gallery{width:min(92vw,720px);background:#111118;color:var(--ivory);border:1px solid var(--line-2)}#gallery-images{display:grid;gap:12px}#gallery .work{width:100%;max-height:70vh;object-fit:contain}
 </style>
@@ -132,7 +135,7 @@
     <div><h2>Book</h2><ul><li><a href="https://wa.me/13364572361?text=Hello%20ShowMe%20Event%20Light%20Rentals%2C%20I%20want%20to%20check%20my%20date%20for%20event%20lighting.%0AEvent%20date%3A%20%0AVenue%3A%20%0AEvent%20type%3A%20" target="_blank" rel="noopener">WhatsApp us</a></li><li><a href="tel:0246004964">Call 024 600 4964</a></li><li><a href="/full-service-booking">Book full service</a></li><li><a href="/pickup">Pickup form</a></li></ul><p>We deliver, set up and run the lights at every booking. Packages include free setup and transport within the agreed service area.</p></div>
   </div>
   <nav aria-label="Vendor network"><h2>Vendor network</h2><ul><li><a href="/vendors">Accra Event Vendors Circle</a></li><li><a href="/vendor-resources">Free AI tools</a></li><li><a href="/vendor-directory" aria-current="page">Vendor directory</a></li></ul></nav>
-<div class="wrap footer-base"><p>© 2026 ShowMe Event Light Rentals</p><nav class="social-row" aria-label="ShowMe on social media"><a class="social-btn" href="https://instagram.com/showmerentals" target="_blank" rel="noopener" aria-label="ShowMe Event Light Rentals on Instagram"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.2" cy="6.8" r="1.3" fill="currentColor"/></svg><span>Instagram</span></a><a class="social-btn" href="https://facebook.com/profile.php?id=61595593545322" target="_blank" rel="noopener" aria-label="ShowMe Event Light Rentals on Facebook"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M14 8h2.5V4.5H14A4.5 4.5 0 0 0 9.5 9v2H7v3.5h2.5V21H13v-6.5h2.5l.5-3.5h-3V9a1 1 0 0 1 1-1Z"/></svg><span>Facebook</span></a><a class="social-btn" href="https://www.tiktok.com/@showmerentals" target="_blank" rel="noopener" aria-label="ShowMe Event Light Rentals on TikTok"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M19.6 6.7a4.8 4.8 0 0 1-3.1-4.2h-3.4v13.1a2.9 2.9 0 1 1-2-2.7V9.4a6.3 6.3 0 1 0 5.4 6.2V8.1a7.6 7.6 0 0 0 4.4 1.4V6.1c-.4.3-.9.5-1.3.6Z"/></svg><span>TikTok</span></a></nav><nav aria-label="Legal"><ul><li><a href="/terms">Terms</a></li><li><a href="/privacy">Privacy</a></li></ul></nav><p><a href="#top">Back to top</a></p></div>
+<div class="wrap footer-base"><p>© 2027 ShowMe Event Light Rentals</p><nav class="social-row" aria-label="ShowMe on social media"><a class="social-btn" href="https://instagram.com/showmerentals" target="_blank" rel="noopener" aria-label="ShowMe Event Light Rentals on Instagram"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.2" cy="6.8" r="1.3" fill="currentColor"/></svg><span>Instagram</span></a><a class="social-btn" href="https://facebook.com/profile.php?id=61595593545322" target="_blank" rel="noopener" aria-label="ShowMe Event Light Rentals on Facebook"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M14 8h2.5V4.5H14A4.5 4.5 0 0 0 9.5 9v2H7v3.5h2.5V21H13v-6.5h2.5l.5-3.5h-3V9a1 1 0 0 1 1-1Z"/></svg><span>Facebook</span></a><a class="social-btn" href="https://www.tiktok.com/@showmerentals" target="_blank" rel="noopener" aria-label="ShowMe Event Light Rentals on TikTok"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M19.6 6.7a4.8 4.8 0 0 1-3.1-4.2h-3.4v13.1a2.9 2.9 0 1 1-2-2.7V9.4a6.3 6.3 0 1 0 5.4 6.2V8.1a7.6 7.6 0 0 0 4.4 1.4V6.1c-.4.3-.9.5-1.3.6Z"/></svg><span>TikTok</span></a></nav><nav aria-label="Legal"><ul><li><a href="/terms">Terms</a></li><li><a href="/privacy">Privacy</a></li></ul></nav><p><a href="#top">Back to top</a></p></div>
 </footer>
 <div class="book-bar"><a class="btn btn-join" href="/vendors#register">Register free</a><a class="btn btn-ghost" href="/vendor-resources">Free AI tools</a></div>
 <dialog id="gallery" aria-label="Vendor work images"><button type="button" id="gallery-close">Close</button><h3 id="gallery-title"></h3><div id="gallery-images"></div></dialog>
@@ -178,7 +181,10 @@ addEventListener("click", (e) => { if (e.target.closest("[data-own-wa]")) { e.st
     const hits = all.filter((v) => (!cat || v.category === cat) && words.every((w) => [v.business_name, v.category, v.area, v.services].join(" ").toLowerCase().includes(w)));
     $("d-list").replaceChildren(...hits.map(card));
     $("d-count").textContent = hits.length + (hits.length === 1 ? " vendor" : " vendors");
+    const wasHidden = $("d-none").hidden;
     $("d-none").hidden = hits.length > 0;
+    if (!hits.length && wasHidden && document.activeElement === $("d-q"))
+      $("d-none").scrollIntoView({ block: "nearest", behavior: "smooth" });
     [...$("d-chips").children].forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.cat === cat)));
   }
   let loading=false;
@@ -196,7 +202,7 @@ addEventListener("click", (e) => { if (e.target.closest("[data-own-wa]")) { e.st
       if (!all.length) { $("d-empty").hidden=false; return; }
       cat=""; $("d-q").value=""; $("d-chips").replaceChildren();
       $("d-finder").hidden=false;
-      ["", ...new Set(all.map(v=>v.category))].forEach(c=>{ const b=el("button","chip",c||"All"); b.type="button"; b.dataset.cat=c; b.onclick=()=>{cat=c;draw()}; $("d-chips").append(b); });
+      ["", ...new Set(all.map(v=>v.category).filter(Boolean))].forEach(c=>{ const b=el("button","chip",c||"All"); b.type="button"; b.dataset.cat=c; b.onclick=()=>{cat=c;draw()}; $("d-chips").append(b); });
       draw();
     } catch (_) { $("d-error").hidden=false; }
     finally { loading=false; $("d-loading").hidden=true; }

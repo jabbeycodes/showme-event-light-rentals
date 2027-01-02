@@ -790,3 +790,10 @@ body .links a { padding-inline:0; }
   .social-btn { font-size: .625rem; padding-inline: 3px; gap: 4px; }
   .social-btn svg { width: 13px; height: 13px; }
 }
+
+/* UX audit: comfortable tap targets and clearance for fixed bars */
+html { scroll-padding-bottom: 110px; }
+.site-footer nav a, .footer-base a { display: inline-flex; align-items: center; min-height: 40px; }
+.site-footer li { min-height: 40px; }
+label:has(> input[type="checkbox"]) { min-height: 44px; }
+input[type="checkbox"] { min-width: 24px; min-height: 24px; }

@@ -1263,7 +1263,7 @@
     const order = (e) => (e.kind === "aisle" ? 0 : e.kind === "dance" || e.kind === "stage" ? 1 : isSeat(e) ? 2 : 3);
     for (const e of [...s.elements].sort((a, b) => order(a) - order(b))) {
       const k = KINDS[e.kind], seatsHere = chairsOf(e), stroke = paper ? "#55504A" : "rgb(11 11 16 / .55)"; let g = "";
-      const pad = max(0, bw * 0.03 - min(e.w, e.h) / 2);
+      const pad = max(0, bw * 0.045 - min(e.w, e.h) / 2);
       g += `<rect class="pl-hit" x="${f2(-e.w / 2 - pad)}" y="${f2(-e.h / 2 - pad)}" width="${f2(e.w + pad * 2)}" height="${f2(e.h + pad * 2)}" fill="transparent"/>`;
       const box = (p) => (p.t === "c" ? `<circle cx="${f2(p.x)}" cy="${f2(p.y)}" r="${f2(p.r)}"` : `<rect x="${f2(p.x - p.w / 2)}" y="${f2(p.y - p.h / 2)}" width="${f2(p.w)}" height="${f2(p.h)}"`) + ` fill="${paint(s, p.c)}" stroke="${stroke}" stroke-width=".04"/>`;
       const parts = partsOf(e, s).sort((a, b) => a.z1 - b.z1); g += parts.filter((p) => p.low).map(box).join("");
@@ -1304,12 +1304,14 @@
   /* somebody else's plan: look around freely, but it is theirs until you make a copy */
   let foreign = shared;
   let state = decode(draft ? draft.q : location.search), M = metrics(state), picked = "", editing = !shared, touched = false, past = [];
+  const examplePlan = !draft && !shared && !location.search;
 
   let spoken = 0;
   /* Tells the site counter which fixed thing happened, one plain word and never anything from the plan. It cannot stop an action. */
   const count = (what) => { try { dispatchEvent(new CustomEvent("showme:sim", { detail: what })); } catch (e) {} };
   let begun = false; const begin = () => { if (!begun) { begun = true; count("sim_start"); } };
-  for (const t of ["input", "change"]) root.addEventListener(t, (e) => { if (e.isTrusted) begin(); });
+  for (const t of ["input", "change"]) root.addEventListener(t, (e) => { if (!e.isTrusted) return; begin();
+    if (examplePlan && !touched) { touched = true; paintBudget(); } });
   const announce = (text, wait = 400) => { clearTimeout(spoken); spoken = setTimeout(() => { live.textContent = text; }, wait); };
   const chosen = () => state.elements.find((e) => e.id === picked);
 
@@ -1474,9 +1476,15 @@
 
   const point = (e) => { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(plan.getScreenCTM().inverse()); return [p.x, p.y]; };
   const over = (e) => { const g = editing && e.target.closest && e.target.closest(".pl"); return g ? state.elements.find((q) => q.id === g.dataset.id) : null; };
+  /* Small items on a phone: a tap within about 24px of an item centre picks the
+     nearest one, so every table has a finger-sized target without overlaps. */
+  const near = (e) => { if (!editing) return null; const [x, y] = point(e), ctm = plan.getScreenCTM(); if (!ctm) return null;
+    let best = null, bestPx = 24;
+    for (const q of state.elements) { const px = hypot(q.x - x, q.y - y) * ctm.a; if (px < bestPx) { bestPx = px; best = q; } }
+    return best; };
   let drag = null;
   plan.addEventListener("pointerdown", (e) => {
-    if (e.button || drag) return; const it = over(e); if (!it) { if (editing) pick(""); return; }
+    if (e.button || drag) return; const it = over(e) || near(e); if (!it) { if (editing) pick(""); return; }
     pick(it.id); if (it.locked) return announce(it.label + " is locked. Unlock it to move it.", 50);
     const [x, y] = point(e); drag = { id: it.id, pointer: e.pointerId, dx: x - it.x, dy: y - it.y, before: state, node: node(it.id) }; try { plan.setPointerCapture(e.pointerId); } catch (_) {} drag.node.classList.add("is-drag");
   });
@@ -1493,7 +1501,7 @@
   };
   ["pointerup", "pointercancel", "lostpointercapture"].forEach((t) => plan.addEventListener(t, drop));
   /* touch-action on SVG children is not honoured everywhere, so also hold the page still while an item is touched */
-  plan.addEventListener("touchstart", (e) => { if (over(e) && e.touches.length === 1 && e.cancelable) e.preventDefault(); }, { passive: false });
+  plan.addEventListener("touchstart", (e) => { if ((over(e) || near(e.touches[0])) && e.touches.length === 1 && e.cancelable) e.preventDefault(); }, { passive: false });
   plan.addEventListener("focusin", (e) => { const it = over(e); if (it) pick(it.id); });
 
   const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -1827,7 +1835,11 @@
 
   function paintBudget() {
     const B = bud(); $("b-own-undo").hidden = !(removedBudget && removedBudget.preset === state.type && B.own.length < OWN_MAX); LINES = budgetLines(state, B); TOTAL = budgetTotals(state, B, LINES); const T = TOTAL; paintList(); paintLock(T);
-    for (const id of ["b-total", "g-total", "bar-total"]) roll($(id), T.total); for (const id of ["b-per", "g-per"]) roll($(id), round(T.perGuest));
+    for (const id of ["b-total", "g-total"]) roll($(id), T.total);
+    if (examplePlan && !touched) { const bar = $("bar-total"); bar.dataset.v = T.total; bar.textContent = "Example: " + cedi(T.total);
+      const note = $("example-note"); if (note) note.hidden = false; }
+    else { roll($("bar-total"), T.total); const note = $("example-note"); if (note) note.hidden = true; }
+    for (const id of ["b-per", "g-per"]) roll($(id), round(T.perGuest));
     for (const [id, v] of [["b-items", T.items], ["b-service", T.service], ["b-contingency", T.contingency], ["b-deposit-out", T.deposit], ["b-balance", T.balance], ["b-remaining", T.remaining], ["b-deposit-left", T.depositLeft]]) $(id).textContent = cedi(v);
     $$("[data-target]").forEach((f) => put(f, B.target || "")); for (const [id, k] of [["b-paid", "paid"], ["b-ticket", "ticket"]]) put($(id), B[k] || ""); put($("b-svc"), B.svc); put($("b-deposit"), B.deposit); put($("b-cont"), B.cont); $("b-cont-out").textContent = B.cont + "%";
     const used = B.target ? T.total / B.target : 0; $("b-meter").hidden = !B.target; $("b-bar").style.width = min(100, used * 100) + "%"; $("b-meter").dataset.over = T.over; $("b-meter").setAttribute("aria-valuenow", round(min(100, used * 100))); $("b-meter").setAttribute("aria-valuetext", `${round(used * 100)}% of your target used`);
@@ -1854,7 +1866,7 @@
   }
   function paintMatch(B, T) {
     const D = deviation(B, T), R = fitReport(state, B), items = LINES.filter((l) => l.on).length;
-    for (const id of ["g-gap", "b-left"]) { $(id).textContent = B.target ? D.text + "." : D.text; $(id).dataset.state = D.state; } $("bar-gap").textContent = B.target ? D.short : `${state.guests.toLocaleString("en-US")} people`; $("bar-budget").dataset.state = D.state;
+    for (const id of ["g-gap", "b-left"]) { $(id).textContent = B.target ? D.text + "." : D.text; $(id).dataset.state = D.state; } $("bar-gap").textContent = examplePlan && !touched && !B.target ? `${state.guests.toLocaleString("en-US")} people, set your budget` : B.target ? D.short : `${state.guests.toLocaleString("en-US")} people`; $("bar-budget").dataset.state = D.state;
     $("sum-match").textContent = D.short; $("sum-match").dataset.state = D.state; $("sum-budget").textContent = `${cedi(T.total)}, ${items} items`; $("m-target").textContent = B.target ? cedi(B.target) : "Not set"; $("m-total").textContent = cedi(T.total); $("m-per").textContent = cedi(round(T.perGuest)); $("m-gap-box").hidden = !B.target; $("m-gap-label").textContent = D.state === "over" ? "Over target" : "Under target"; $("m-gap").textContent = cedi(abs(T.left)); $("m-gap-box").dataset.state = D.state;
     $("m-note").textContent = fitWords(); $("m-do").hidden = !B.target; $("m-full").hidden = !R.any; $("m-auto").checked = B.auto; $("m-what").hidden = !R.any; $("m-changes").replaceChildren(...[["Left out", R.off], ["Simpler version", R.simpler], ["Lighting", R.pkg ? [R.pkg + " package"] : []]].filter((q) => q[1].length).map(([a, b]) => el("div", {}, el("dt", { textContent: a }), el("dd", { textContent: b.join(", ") }))));
     const P = prioritySummary(state, B, LINES); $("b-pris").replaceChildren(...P.rows.map((q) => { const n = el("div", {}, el("dt", {}, el("span", { className: "pri", textContent: q.label })), el("dd", { textContent: cedi(q.total) })); n.querySelector(".pri").dataset.pri = q.id; return n; }));
