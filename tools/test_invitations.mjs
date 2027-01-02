@@ -28,4 +28,5 @@ for(const n of['Planning my own event','Approved vendor','invite/register','invi
 assert(landing.includes('anyone planning their own event')&&landing.includes('Will I be listed in the vendor directory?'),'landing speaks to individuals and vendors');
 assert(read('privacy.html').includes('personal accounts and guest replies'),'privacy covers individual accounts');
 assert(!/chat\.whatsapp\.com/.test(landing+js+read('vendor-resources.html')),'no public WhatsApp invite link');
-console.log('PASS: invitation sitemap, robots, samples, links, no tracking, safe text, camera policy, copy, 80 designs, customisation, colours, photo upload, decline reasons, dashboard.');
+for(const n of['inv-rsvp-bar','inv-rsvp-cta','inv-cover-reply','Will you join us?','Sample only, replies are off','goReply'])assert((js+read('invite.css')).includes(n),n+' accept/decline prominent');
+console.log('PASS: invitation sitemap, robots, samples, links, no tracking, safe text, camera policy, copy, 80 designs, customisation, colours, photo upload, decline reasons, dashboard, prominent accept/decline.');

@@ -3,7 +3,7 @@
   "use strict";
   const { el, render, api, busy, field, fault, clearFaults, vendorSlug, day, clock, TEMPLATES, DESIGNS, DECLINE_REASONS, classFor, styleFor, openingCover, musicButton, countdownText, customOf } = Invite;
   const main = document.getElementById("main"), params = new URLSearchParams(location.search), slug = params.get("e") || "", guestToken = params.get("g") || "", KEY = "showme-rsvp:" + slug;
-  let event = null, kept = null; // the reply made on this phone
+  let event = null, kept = null, replyForm = null, replyBox = null; // kept: the reply made on this phone
   try { kept = JSON.parse(localStorage.getItem(KEY)); if (!kept || typeof kept.code !== "string") kept = null; } catch (_) {}
   const keep = (r) => { kept = r; try { localStorage.setItem(KEY, JSON.stringify(r)); } catch (_) {} };
 
@@ -20,9 +20,10 @@
       try { drawQR(location.origin + "/invite-manage?e=" + encodeURIComponent(slug) + "&c=" + kept.code, canvas, 260); } catch (_) { canvas.remove(); }
     } else { body.append(el("p", { text: "We have told the host you cannot come." })); if (kept.decline_reason) body.append(el("p", { class: "inv-small", text: "Reason you gave: " + kept.decline_reason })); }
     if (event.rsvp_open) body.append(again);
+    replyForm = null;
     box.replaceChildren(body); if (focus) { body.focus({ preventScroll: true }); box.scrollIntoView({ block: "start" }); }
   }
-  function form(box, edit) {
+  function form(box, edit, preset, demo) {
     const name = el("input", { autocomplete: "name", maxlength: 80, required: true }), phone = el("input", { type: "tel", inputmode: "tel", autocomplete: "tel", maxlength: 24 });
     const plus = el("select", {}, ...Array.from({ length: 4 }, (_, i) => el("option", { value: i, text: i === 0 ? "Just me (1 person)" : "Me and " + i + " more (" + (i + 1) + " people)" })));
     const note = el("input", { maxlength: 200, autocomplete: "off" }), trap = el("input", { name: "website", tabindex: "-1", autocomplete: "off" });
@@ -41,7 +42,7 @@
     const declineExtra = el("div", { class: "field-set", hidden: true, style: "display:grid;gap:20px" },
       el("fieldset", { class: "inv-reasons" }, el("legend", { text: "Reason you cannot come (optional)" }), ...DECLINE_REASONS.map((r) => reasonChoice(r, r)), reasonChoice("", "Prefer not to say")),
       field("decline_reason", "Add a short note (optional)", reasonText));
-    const send = el("button", { class: "inv-btn", type: "submit", text: edit ? "Save my reply" : "Send my reply" }), say = el("p", { role: "alert" });
+    const send = el("button", { class: "inv-btn", type: "submit", disabled: !!demo, text: demo ? "Sample only, replies are off" : edit ? "Save my reply" : "Send my reply" }), say = el("p", { role: "alert" });
     const f = el("form", { novalidate: true, "data-clarity-mask": "True" }, el("fieldset", {}, el("legend", { text: "Are you coming?" }), choice("yes", "Attending"), choice("no", "Cannot attend")),
       field("name", "Your full name", name, "First and last name, so the host can find you at the entrance."), field("phone", "Phone number (optional)", phone, "Helps the host find you on the guest list and send a reminder."),
       field("email", "Email for your confirmation (optional)", email, "We email your reply and check-in code. Nothing else."), extra, declineExtra,
@@ -54,8 +55,9 @@
       const saved = kept.decline_reason || "", split = saved.indexOf(": "), preset = split > 0 ? saved.slice(0, split) : saved;
       if (DECLINE_REASONS.includes(preset)) { f.elements.decline_reason_choice.value = preset; reasonText.value = split > 0 ? saved.slice(split + 2) : ""; }
       else if (saved) reasonText.value = saved; }
-    sync(); f.addEventListener("change", sync);
-    f.addEventListener("submit", (e) => { e.preventDefault(); clearFaults(f); say.textContent = ""; busy(send, "Sending", async () => {
+    if (preset === "yes" || preset === "no") f.elements.attending.value = preset;
+    sync(); f.addEventListener("change", sync); replyForm = f;
+    f.addEventListener("submit", (e) => { e.preventDefault(); if (demo) { say.textContent = "This is a sample, so no reply was sent. Make your own invitation to take real replies."; return; } clearFaults(f); say.textContent = ""; busy(send, "Sending", async () => {
       const a = f.elements.attending.value;
       if (!a) { say.textContent = "Please choose if you are coming."; f.querySelector("[name=attending]").focus(); return; }
       if (name.value.trim().split(/\s+/).filter((w) => /\p{L}/u.test(w)).length < 2) return fault(f, { field: "name", message: "Please add your full name, first and last name." }, say);
@@ -67,7 +69,8 @@
         keep({ code: j.code, name: j.reply.name, status: j.reply.status, plus_ones: j.reply.plus_ones, dietary_note: note.value, access_note: accessNote.value, decline_reason: j.reply.decline_reason || "", phone: phone.value, email: email.value }); ticket(box, true);
       } catch (x) { fault(f, x, say); }
     }); });
-    box.replaceChildren(el("h2", { text: edit ? "Change your reply" : "Will you join us?" }), f);
+    box.replaceChildren(el("h2", { text: edit ? "Change your reply" : "Will you join us?" }),
+      demo ? el("p", { class: "inv-demo-note", text: "Sample invitation. Try Attending or Cannot attend below to see how guests reply with their full name and party size, up to 4 people in total. Replies are turned off here, so nothing is sent." }) : null, f);
     if (edit) box.scrollIntoView({ block: "start" });
   }
   function extras() {
@@ -144,7 +147,7 @@
     if (event.sample) { const wanted = new URLSearchParams(location.search).get("d"), found = (DESIGNS[event.template] || []).find((d) => d.id === wanted); if (found) event = { ...event, design: found.id, ...found.colors }; }
     const box = el("div", { class: "inv-reply-in", id: "reply" }), reply = el("section", { class: "inv-reply " + classFor(event), style: styleFor(event), "aria-label": "Your reply" }, box);
     const cu = customOf(event);
-    if (event.sample) box.append(el("h2", { text: "Will you join us?" }), el("p", { text: "Guests add their full name, choose attending or cannot attend, and say how many are coming with them, up to 4 people in total. No account. They get a check-in code to show at the entrance. Confirmations are turned off on this sample." }));
+    if (event.sample) form(box, false, null, true);
     else if (cu.save_the_date) box.append(el("h2", { text: "Save the date" }), el("p", { text: "Keep " + day(event.event_date) + " free. The full invitation and replies will open here soon. Share this link with family so nobody books that day." }));
     else if (cu.archive_mode) box.append(el("h2", { text: "Thank you" }), el("p", { text: cu.thank_you || "Thank you for celebrating with us. The gallery and wishes stay here as a keepsake." }));
     else if (kept) ticket(box, false);
@@ -164,8 +167,34 @@
     const printBtn = el("button", { class: "inv-btn quiet", type: "button", text: "Print keepsake" });
     printBtn.addEventListener("click", () => window.print());
     const toolbar = el("div", { class: "inv-toolbar" }, largeBtn, saveBtn, printBtn);
+    /* Accept / decline must be impossible to miss: a pair of buttons at the top of
+       the page, the same pair on the opening cover, and a sticky bar on mobile.
+       Tapping one scrolls to the reply form with that choice already picked. */
+    replyBox = box;
+    const canReply = event.sample || (event.rsvp_open && !cu.save_the_date && !cu.archive_mode);
+    const goReply = (choice) => {
+      if (!replyForm && kept && event.rsvp_open) form(box, true, choice);
+      else if (replyForm && (choice === "yes" || choice === "no")) { replyForm.elements.attending.value = choice; replyForm.dispatchEvent(new Event("change", { bubbles: true })); }
+      reply.scrollIntoView({ block: "start" });
+      const nameInput = replyForm && replyForm.elements.name;
+      if (nameInput) setTimeout(() => nameInput.focus({ preventScroll: true }), 400);
+    };
+    const replyActions = () => el("div", { class: "inv-reply-actions" },
+      el("button", { class: "inv-btn inv-reply-yes", type: "button", text: "Attending", onclick: () => goReply("yes") }),
+      el("button", { class: "inv-btn quiet inv-reply-no", type: "button", text: "Cannot attend", onclick: () => goReply("no") }));
+    const changeBtn = () => el("div", { class: "inv-reply-actions inv-reply-actions-one" },
+      el("button", { class: "inv-btn", type: "button", text: "Change my reply", onclick: () => goReply() }));
+    const cta = canReply ? el("section", { class: "inv-rsvp-cta " + classFor(event), style: styleFor(event), "aria-label": "Reply to this invitation" },
+      el("p", { class: "inv-rsvp-cta-q", text: kept && !event.sample ? "You have replied. Need to change it?" : event.sample ? "Will you join us? Try the reply" : "Will you join us?" }),
+      kept && !event.sample ? changeBtn() : replyActions()) : null;
+    document.querySelectorAll(".inv-rsvp-bar").forEach((n) => n.remove());
+    const bar = canReply ? el("div", { class: "inv-rsvp-bar " + classFor(event), style: styleFor(event), "aria-label": "Reply to this invitation" },
+      kept && !event.sample ? changeBtn() : replyActions()) : null;
     const extraBlocks = extras();
-    main.replaceChildren(...(event.sample ? [el("p", { class: "inv-sample" }, "Sample invitation. The people and places are not real. ", el("a", { href: "/invitations#builder", text: "Make your own" }))] : []), toolbar, render(event), reply, ...(extraBlocks ? [extraBlocks] : []), foot);
+    main.replaceChildren(...(event.sample ? [el("p", { class: "inv-sample" }, "Sample invitation. The people and places are not real. ", el("a", { href: "/invitations#builder", text: "Make your own" }))] : []), toolbar, ...(cta ? [cta] : []), render(event), reply, ...(extraBlocks ? [extraBlocks] : []), foot);
+    if (bar) { document.body.append(bar);
+      /* The bar steps aside while the reply form itself is on screen. */
+      if ("IntersectionObserver" in window) new IntersectionObserver((rows) => { bar.classList.toggle("is-hidden", rows[0].isIntersecting); if (music) music.classList.toggle("is-hidden", rows[0].isIntersecting); }, { threshold: 0.12 }).observe(reply); }
     if (music) { music.classList.add("inv-music-float"); document.body.append(music); }
     main.querySelectorAll("[data-lightbox]").forEach((img) => img.addEventListener("click", () => {
       const dlg = el("div", { class: "inv-lightbox", role: "dialog", "aria-label": "Photo" }, el("img", { src: img.getAttribute("data-lightbox"), alt: img.alt }),
@@ -178,7 +207,7 @@
       btn.replaceWith(frame); }));
     const tick = () => main.querySelectorAll("[data-countdown]").forEach((n) => { n.textContent = countdownText(event); });
     if (main.querySelector("[data-countdown]")) setInterval(tick, 1000);
-    const cover = openingCover(event, (toReply) => { if (music && music.getAttribute("aria-pressed") !== "true") music.click(); if (toReply) reply.scrollIntoView({ block: "start" }); });
+    const cover = openingCover(event, (toReply) => { if (music && music.getAttribute("aria-pressed") !== "true") music.click(); if (toReply) goReply(toReply); });
     if (cover) document.body.append(cover);
   }
   load();

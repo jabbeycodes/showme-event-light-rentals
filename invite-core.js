@@ -235,7 +235,13 @@ const Invite = (() => {
     if (c.opening === "none" || reducedMotion()) return null;
     const key = TEMPLATES[e.template] ? e.template : "wedding";
     const open = el("button", { class: "inv-btn inv-open-btn", type: "button", text: "Tap to open" });
-    const skip = el("button", { class: "inv-open-skip", type: "button", text: c.save_the_date || c.archive_mode ? "Skip the opening" : "Confirm attendance" });
+    const canReply = !c.save_the_date && !c.archive_mode && (e.sample || e.rsvp_open);
+    const replyBtns = canReply ? el("div", { class: "inv-cover-reply" },
+      el("p", { class: "inv-cover-reply-q", text: "Will you join us?" }),
+      el("div", { class: "inv-reply-actions" },
+        el("button", { class: "inv-btn inv-reply-yes", type: "button", text: "Attending", onclick: () => done("yes") }),
+        el("button", { class: "inv-btn quiet inv-reply-no", type: "button", text: "Cannot attend", onclick: () => done("no") }))) : null;
+    const skip = canReply ? null : el("button", { class: "inv-open-skip", type: "button", text: "Skip the opening", onclick: () => done(false) });
     const guestName = e.guest && e.guest.name ? e.guest.name : "";
     const cover = el("div", { class: "inv-cover inv-cover-" + c.opening + " " + classFor(e), style: styleFor(e), role: "dialog", "aria-label": "Invitation cover" },
       el("div", { class: "inv-cover-panel inv-cover-left", "aria-hidden": "true" }),
@@ -246,10 +252,9 @@ const Invite = (() => {
         el("p", { class: "inv-cover-title", text: e.title || "You are invited" }),
         el("p", { class: "inv-cover-when", text: [day(e.event_date), clock(e.event_time)].filter(Boolean).join(", ") }),
         el("div", { class: "inv-seal", "aria-hidden": "true", text: "S" }),
-        open, skip));
+        open, replyBtns, skip));
     const done = (toReply) => { cover.classList.add("is-open"); setTimeout(() => { cover.remove(); if (onOpen) onOpen(toReply); }, 650); };
     open.addEventListener("click", () => done(false));
-    skip.addEventListener("click", () => done(true));
     return cover;
   }
   /* Built-in music is generated on the phone with WebAudio: no file to download, nothing
