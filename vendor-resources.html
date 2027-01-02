@@ -74,6 +74,21 @@
 @media(max-width:900px){.inside{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.paths,.inside{grid-template-columns:minmax(0,1fr)}.path .btn{white-space:normal}}
 .has-access #final,.has-access .book-bar,.has-access .locked-only{display:none}
+.invite{border:2px solid var(--magenta,#C41351);border-radius:16px;padding:20px;margin:24px 0;background:rgba(196,19,81,.08)}
+.invite h2{margin:0 0 8px;font-size:1.75rem}
+.invite .steps3{display:grid;gap:10px;margin:16px 0;padding:0;list-style:none}
+.invite .steps3 li{display:flex;gap:12px;align-items:center;font-size:1.125rem;font-weight:600}
+.invite .steps3 b{display:grid;place-items:center;width:40px;height:40px;flex:0 0 40px;border-radius:50%;background:var(--magenta,#C41351);color:#fff;font-size:1.25rem}
+.invite .big{display:flex;width:100%;min-height:64px;align-items:center;justify-content:center;font-size:1.25rem;font-weight:700;border-radius:14px;margin:10px 0}
+.invite .counts{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:16px 0}
+.invite .count{border:1px solid var(--line-2,#333);border-radius:12px;padding:12px;text-align:center}
+.invite .count strong{display:block;font-size:2rem;line-height:1.1}
+.invite .rewards{list-style:none;padding:0;margin:12px 0;display:grid;gap:8px;font-size:1.0625rem}
+.invite .rewards li{padding-left:34px;position:relative}
+.invite .rewards li::before{content:"○";position:absolute;left:4px;font-size:1.25rem}
+.invite .rewards li.got::before{content:"✓";color:#3ddc84;font-weight:700}
+.invite .friend{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line,#222);font-size:1.0625rem}
+.invite .top{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px;font-size:1.0625rem}
   .vendor-ai{margin:0 0 22px;padding:clamp(16px,3vw,28px)}.vendor-ai h2{margin-top:12px}.ai-chip{display:inline-block;color:#d9c39a;font-size:.75rem;font-weight:800;letter-spacing:.08em}.ai-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.vendor-ai select,.vendor-ai textarea{display:block;width:100%;max-width:100%;box-sizing:border-box;background:#101017;color:#f4ede1;border:1px solid #726861;border-radius:var(--radius-ctl);padding:12px;font:inherit}.vendor-ai textarea{resize:vertical}.vendor-ai .field{margin:12px 0}.vendor-ai button:disabled{opacity:.5;cursor:not-allowed}@media(max-width:680px){.ai-fields{grid-template-columns:minmax(0,1fr);gap:0}.vendor-ai .cta-row>*{flex:1 1 100%}}
 </style>
 <script>/* Saved access: skip the locked panel while the server checks the token */
@@ -114,6 +129,15 @@ try{if(localStorage.getItem("showme-vendor-access"))document.documentElement.cla
       <p class="say" id="status" role="status">Opening your resources. One moment.</p>
       <div class="cta-row"><button class="btn btn-wa" type="button" id="retry" hidden>Try again</button><button class="btn btn-ghost" type="button" id="retry-unlock" hidden>Unlock again</button></div>
       <p class="hint">New: <a class="text-link" href="/invitations">digital invitations with guest replies and check-in</a>, for approved members. Planning your own event instead? Individuals can use it free too.</p>
+      <section class="invite" id="invite" aria-labelledby="invite-title" hidden>
+        <h2 id="invite-title">Invite a friend, get rewards</h2>
+        <ol class="steps3">
+          <li><b aria-hidden="true">1</b> Invite a friend</li>
+          <li><b aria-hidden="true">2</b> Friend joins</li>
+          <li><b aria-hidden="true">3</b> You get reward</li>
+        </ol>
+        <div id="invite-body"><p class="say">One moment.</p></div>
+      </section>
       <div id="tools" data-has-cta></div>
       <template id="vendor-ai-template">
 <section class="path vendor-ai" aria-labelledby="vendor-ai-title" data-clarity-mask="True">
@@ -251,12 +275,50 @@ addEventListener("click", (e) => { if (e.target.closest("[data-own-wa]")) { e.st
     say(""); $("who").textContent = "Resources unlocked on this device."; $("unlocked").hidden = false;
     /* createContextualFragment keeps the tool script runnable. innerHTML would not. */
     tools.replaceChildren(document.createRange().createContextualFragment(html));
-    mountAIStudio();
+    mountAIStudio(); loadInvite();
     const target = location.hash.length > 1 && $(location.hash.slice(1));
     if (target && tools.contains(target)) target.scrollIntoView();
     else if (memberLink()) { $("unlocked").focus({ preventScroll: true }); $("unlocked").scrollIntoView({ block: "start" }); }
     else if (focus) { $("unlocked").focus({ preventScroll: true }); $("unlocked").scrollIntoView({ block: "center" }); }
     } finally { loading = false; }
+  }
+  /* Invite a friend: plain words, one big WhatsApp button. */
+  async function loadInvite() {
+    const box = $("invite"), body = $("invite-body"); if (!box || !access) return;
+    box.hidden = false;
+    let j;
+    try { const r = await fetch("/pickup/api/vendor-referrals", { headers: { authorization: "Bearer " + access.token }, cache: "no-store" }); j = await r.json(); }
+    catch (e) { body.innerHTML = "<p>We could not load your invite link. Check your connection and open this page again.</p>"; return; }
+    if (!j || !j.ok) { body.innerHTML = "<p>We could not load your invite link. Please unlock again.</p>"; return; }
+    if (!j.approved) { body.innerHTML = "<p style='font-size:1.125rem'>Your invite link opens after your application is approved. We will email you when you are approved.</p>"; return; }
+    const c = j.counts;
+    const shareText = "Hello, this is " + j.business_name + ". I am in the Accra Event Vendors Circle, a free group for event vendors. Free tools, jobs, backup help and a directory listing.\n\nJoin free here: " + j.link + "\n\nJoshua Abbey runs the Circle. He messages from his US number +1 336 457 2361 while his Ghana line is being restored, so you can trust it.";
+    body.replaceChildren();
+    const mk = (tag, cls, text) => { const el = document.createElement(tag); if (cls) el.className = cls; if (text) el.textContent = text; return el; };
+    const wa = mk("a", "btn btn-wa big", "Send invite on WhatsApp");
+    wa.href = "https://wa.me/?text=" + encodeURIComponent(shareText); wa.target = "_blank"; wa.rel = "noopener";
+    const copy = mk("button", "btn btn-ghost big", "Copy my invite link"); copy.type = "button";
+    const said = mk("p", "say"); said.setAttribute("role", "status");
+    copy.onclick = async () => { try { await navigator.clipboard.writeText(j.link); said.textContent = "Copied. Paste it anywhere to invite a friend."; }
+      catch (e) { said.textContent = "Your link: " + j.link; } };
+    const counts = mk("div", "counts");
+    [["Friends who opened your link", c.opened], ["Friends who applied", c.applied],
+     ["Friends approved", c.approved], ["Friends who joined the group", c.joined]]
+     .forEach(([label, n]) => { const d = mk("div", "count"); d.append(mk("strong", "", String(n)), mk("span", "", label)); counts.append(d); });
+    const rh = mk("h3", "", "Your rewards");
+    const rewards = mk("ul", "rewards");
+    j.rewards.forEach((r) => { const li = mk("li", r.have ? "got" : "", r.text + (r.have ? " — you have this" : " — needs " + r.need + (r.need === 1 ? " friend" : " friends") + " in the group")); rewards.append(li); });
+    body.append(wa, copy, said, counts, rh, rewards);
+    if (j.friends && j.friends.length) {
+      body.append(mk("h3", "", "Your friends"));
+      j.friends.forEach((f) => { const d = mk("div", "friend"); d.append(mk("span", "", f.business_name), mk("span", "", f.step)); body.append(d); });
+    }
+    if (j.top && j.top.length) {
+      body.append(mk("h3", "", "Top inviters"));
+      const top = mk("ol", "top");
+      j.top.forEach((t, i) => top.append(mk("li", "", (i + 1) + ". " + t.business_name + " — " + t.joined + (t.joined === 1 ? " friend" : " friends") + " joined")));
+      body.append(top);
+    }
   }
   const need = {
     phone: (s) => s ? "" : "Please add your WhatsApp number.",

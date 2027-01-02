@@ -33,12 +33,12 @@ class El{
  const root={classList:{add:c=>classes.add(c),remove:c=>classes.delete(c),contains:c=>classes.has(c)}};
  const doc={documentElement:root,body:{dataset:{}},getElementById:id=>id==='vendor-ai-title'? (mounted?new El(id):null):id==='vendor-ai-template'?null:get(id),createElement:tag=>{const e=new El();if(tag==='template'){e.content={querySelector:id=> e.innerHTML?.includes(`id="${id.slice(1)}"`)?{}:null}}return e},createRange:()=>({createContextualFragment:s=>({html:s})})};
  const tools=get('tools');const replace=tools.replaceChildren.bind(tools);tools.replaceChildren=(...a)=>{replace(...a);mounted=!!a.length};
- const ctx={document:doc,window:{},location:{hash:'#member-access'},localStorage:{getItem:()=>JSON.stringify(storage),setItem:(k,v)=>storage=JSON.parse(v),removeItem:()=>storage=null},requestAnimationFrame:f=>f(),addEventListener(){},fetch:async(url,init)=>{requests.push({url,init});return responses.shift()},URL,JSON};
+ const ctx={document:doc,window:{},location:{hash:'#member-access'},localStorage:{getItem:()=>JSON.stringify(storage),setItem:(k,v)=>storage=JSON.parse(v),removeItem:()=>storage=null},requestAnimationFrame:f=>f(),addEventListener(){},fetch:async(url,init)=>{requests.push({url,init});if(String(url).includes('/vendor-referrals'))return{ok:true,status:200,redirected:false,headers:{get:()=>'application/json'},json:async()=>({ok:true,approved:false}),text:async()=>'{}'};return responses.shift()},URL,JSON};
  vm.runInNewContext(inline('vendor-resources.html','async function load(focus)'),ctx);await flush();
  assert(!get('retry').hidden && !mounted,'wrong full HTML page must never be injected as member tools');
  get('retry').events.click[0]();await flush();assert(!get('retry').hidden && !mounted,'incomplete fragment must not be mounted');
  get('retry').events.click[0]();await flush();assert(mounted && get('retry').hidden && !get('unlocked').hidden,'valid fragment shows unlocked tools');
  get('retry').events.click[0]();await flush();assert(!mounted && storage===null && !classes.has('has-access'),'401 clears stale access');
- assert(requests.every(r=>r.url==='/pickup/api/vendor-resources'&&r.init.cache==='no-store'&&r.init.headers.authorization==='Bearer test-only-token'));
+ assert(requests.every(r=>(r.url==='/pickup/api/vendor-resources'||r.url==='/pickup/api/vendor-referrals')&&r.init.cache==='no-store'&&r.init.headers.authorization==='Bearer test-only-token'));
 }
 console.log('PASS: directory error/empty/list/search/reset, vendor-target WhatsApp, member wrong-page/partial/valid/expired-token paths.');

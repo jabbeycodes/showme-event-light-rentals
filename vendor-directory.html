@@ -101,6 +101,7 @@
         <div class="chips" id="d-chips" role="group" aria-label="Filter by category"></div>
         <p class="count" id="d-count" role="status"></p>
       </div>
+      <section id="d-top" hidden aria-labelledby="d-top-title"><h2 id="d-top-title">Top inviters</h2><p>These members brought friends into the Circle. Invite a friend, friend joins, you get reward.</p><ol id="d-top-list" style="font-size:1.125rem;display:grid;gap:6px;padding-left:24px"></ol></section>
       <ul class="cards" id="d-list"></ul>
       <div class="empty" id="d-none" hidden><h3>No match</h3><p>No listed vendor fits that search yet. Try another word or category.</p><button class="btn btn-ghost" type="button" id="d-reset">Show all vendors</button></div>
       <div class="empty" id="d-loading" role="status"><h3>Loading the vendor directory</h3><p>Checking for approved public listings.</p></div>
@@ -168,6 +169,7 @@ addEventListener("click", (e) => { if (e.target.closest("[data-own-wa]")) { e.st
   function card(v) {
     const li = el("li"); const link = el("a", "detail-link"); link.href = "/vendor?v=" + slug(v.business_name); link.setAttribute("aria-label", "View details for " + v.business_name);
     link.append(el("p", "hub-kicker", v.category), el("h3", "", v.business_name), el("p", "", v.area));
+    (v.badges || []).forEach((b) => { const badge = el("p", "hub-kicker", "★ " + b); badge.style.color = "#D9C39A"; link.append(badge); });
     if (v.images && v.images.length) { const img = el("img", "work"); img.src = v.images[0].url; img.alt = v.business_name + " work"; img.loading = "lazy"; link.append(img); }
     const excerpt=(v.bio||v.services||"").slice(0,180); if (excerpt) link.append(el("p", "what", excerpt));
     link.append(el("span", "view", "View details →")); li.append(link);
@@ -198,6 +200,9 @@ addEventListener("click", (e) => { if (e.target.closest("[data-own-wa]")) { e.st
       const j=await r.json();
       if (!Array.isArray(j.vendors)) throw new Error("Unexpected directory response");
       all=j.vendors.filter(v=>v&&typeof v.business_name==="string"&&v.business_name);
+      const top=Array.isArray(j.top_inviters)?j.top_inviters:[];
+      $("d-top").hidden=!top.length;
+      $("d-top-list").replaceChildren(...top.map(t=>el("li","",t.business_name+" — "+t.joined+(t.joined===1?" friend":" friends")+" joined")));
       if (j.vendors.length!==all.length) throw new Error("Incomplete directory response");
       if (!all.length) { $("d-empty").hidden=false; return; }
       cat=""; $("d-q").value=""; $("d-chips").replaceChildren();
