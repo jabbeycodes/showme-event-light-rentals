@@ -219,7 +219,7 @@
 .inv-music-row { display: grid; justify-items: center; padding: 0 24px 48px; background: var(--paper); }
 .inv-music-btn { min-height: 52px; padding: 12px 26px; border: 1px solid var(--accent); border-radius: 999px; background: transparent; color: var(--ink); font: 600 1rem/1.2 "Inter", Arial, sans-serif; cursor: pointer; }
 .inv-music-btn[aria-pressed="true"] { background: var(--accent); color: var(--on); }
-/* Opening cover: envelope flap, kente curtain or doors. Tap opens, reply one tap away. */
+/* Opening cover: envelope flap, kente curtain or doors. Reply choices follow the reveal. */
 .inv-cover { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: var(--paper); color: var(--ink); overflow: clip; }
 .inv-cover-panel { position: absolute; inset: 0; pointer-events: none; transition: transform .65s ease, opacity .65s ease; }
 .inv-cover-envelope .inv-cover-left { background: color-mix(in srgb, var(--accent) 22%, var(--paper)); clip-path: polygon(0 0, 100% 0, 50% 46%); border-bottom: 2px solid var(--accent); }
@@ -321,8 +321,9 @@
 .inv-rsvp-bar.is-hidden { transform: translateY(110%); opacity: 0; pointer-events: none; }
 body:has(.inv-rsvp-bar) .inv-music-float { bottom: calc(96px + env(safe-area-inset-bottom)); }
 body:has(.inv-rsvp-bar) .inv-foot { padding-bottom: 120px; }
-.inv-cover-reply { display: grid; gap: 10px; justify-items: center; width: min(100%, 26rem); margin-top: 6px; }
-.inv-cover-reply-q { margin: 0; font: 400 1.375rem/1.2 var(--type); }
+/* Reply choices wait behind the cover until tap-to-open has fully completed. */
+.inv-rsvp-cta.is-awaiting-open, .inv-rsvp-bar.is-awaiting-open { visibility: hidden; opacity: 0; pointer-events: none; }
+.inv-rsvp-bar.is-awaiting-open { transform: translateY(110%); }
 .inv-demo-note { margin: 0 0 20px; padding: 14px 16px; border: 1px solid var(--accent); border-radius: 12px; font-weight: 600; }
 .inv-reply .inv-choice { min-height: 64px; border-width: 2px; font-size: 1.125rem; font-weight: 700; }
 .inv-reply .inv-reasons .inv-choice { min-height: 52px; font-size: 1rem; font-weight: 600; }

@@ -235,13 +235,8 @@ const Invite = (() => {
     if (c.opening === "none" || reducedMotion()) return null;
     const key = TEMPLATES[e.template] ? e.template : "wedding";
     const open = el("button", { class: "inv-btn inv-open-btn", type: "button", text: "Tap to open" });
-    const canReply = !c.save_the_date && !c.archive_mode && (e.sample || e.rsvp_open);
-    const replyBtns = canReply ? el("div", { class: "inv-cover-reply" },
-      el("p", { class: "inv-cover-reply-q", text: "Will you join us?" }),
-      el("div", { class: "inv-reply-actions" },
-        el("button", { class: "inv-btn inv-reply-yes", type: "button", text: "Attending", onclick: () => done("yes") }),
-        el("button", { class: "inv-btn quiet inv-reply-no", type: "button", text: "Cannot attend", onclick: () => done("no") }))) : null;
-    const skip = el("button", { class: "inv-open-skip", type: "button", text: "Skip the opening", onclick: () => finish(false, true) });
+    /* Reply choices belong after the reveal, never on the cover itself. */
+    const skip = el("button", { class: "inv-open-skip", type: "button", text: "Skip the opening", onclick: () => finish(true) });
     const guestName = e.guest && e.guest.name ? e.guest.name : "";
     const cover = el("div", { class: "inv-cover inv-cover-" + c.opening + " " + classFor(e), style: styleFor(e), role: "dialog", "aria-label": "Invitation cover" },
       el("div", { class: "inv-cover-panel inv-cover-left", "aria-hidden": "true" }),
@@ -253,21 +248,22 @@ const Invite = (() => {
         el("p", { class: "inv-cover-title", text: e.title || "You are invited" }),
         el("p", { class: "inv-cover-when", text: [day(e.event_date), clock(e.event_time)].filter(Boolean).join(", ") }),
         el("div", { class: "inv-seal", "aria-hidden": "true", text: "S" }),
-        open, replyBtns, skip));
-    let finished = false; const timers = [];
-    const finish = (toReply, instant) => {
-      if (instant) { timers.forEach(clearTimeout); document.body.classList.remove("inv-cinematic-reveal"); cover.remove(); if (!finished && onOpen) onOpen(toReply); finished = true; return; }
+        open, skip));
+    let finished = false, opened = false; const timers = [];
+    const complete = () => { if (opened) return; opened = true; if (onOpen) onOpen(); };
+    const finish = (instant) => {
+      if (instant) { timers.forEach(clearTimeout); document.body.classList.remove("inv-cinematic-reveal"); cover.remove(); complete(); return; }
       if (finished) return; finished = true;
       /* Slow cinematic reveal: seal glow and names settle, light blooms,
-         panels part, then the invitation card rises underneath. */
+         panels part, then the invitation card rises underneath. The reply
+         choices are released only when this completes and the cover is gone. */
       cover.classList.add("is-opening");
       document.body.classList.add("inv-cinematic-reveal");
       timers.push(setTimeout(() => cover.classList.add("is-open"), 1050));
-      timers.push(setTimeout(() => { cover.remove(); if (onOpen) onOpen(toReply); }, 3900));
+      timers.push(setTimeout(() => { cover.remove(); complete(); }, 3900));
       timers.push(setTimeout(() => document.body.classList.remove("inv-cinematic-reveal"), 5200));
     };
-    const done = (toReply) => finish(toReply, false);
-    open.addEventListener("click", () => done(false));
+    open.addEventListener("click", () => finish(false));
     return cover;
   }
   /* Built-in music is generated on the phone with WebAudio: no file to download, nothing

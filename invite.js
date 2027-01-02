@@ -167,9 +167,10 @@
     const printBtn = el("button", { class: "inv-btn quiet", type: "button", text: "Print keepsake" });
     printBtn.addEventListener("click", () => window.print());
     const toolbar = el("div", { class: "inv-toolbar" }, largeBtn, saveBtn, printBtn);
-    /* Accept / decline must be impossible to miss: a pair of buttons at the top of
-       the page, the same pair on the opening cover, and a sticky bar on mobile.
-       Tapping one scrolls to the reply form with that choice already picked. */
+    /* Accept / decline appears only after tap-to-open completes: a pair of buttons
+       at the top of the revealed invitation and a sticky bar on mobile. Neither
+       is shown on the cover or during the opening animation. Tapping one scrolls
+       to the reply form with that choice already picked. */
     replyBox = box;
     const canReply = event.sample || (event.rsvp_open && !cu.save_the_date && !cu.archive_mode);
     const goReply = (choice) => {
@@ -190,6 +191,17 @@
     document.querySelectorAll(".inv-rsvp-bar").forEach((n) => n.remove());
     const bar = canReply ? el("div", { class: "inv-rsvp-bar " + classFor(event), style: styleFor(event), "aria-label": "Reply to this invitation" },
       kept && !event.sample ? changeBtn() : replyActions()) : null;
+    const replyChoices = [cta, bar].filter(Boolean);
+    const setReplyChoicesAwaiting = (awaiting) => replyChoices.forEach((node) => {
+      node.classList.toggle("is-awaiting-open", awaiting);
+      node.toggleAttribute("inert", awaiting);
+      if (awaiting) node.setAttribute("aria-hidden", "true"); else node.removeAttribute("aria-hidden");
+    });
+    const cover = openingCover(event, () => {
+      setReplyChoicesAwaiting(false);
+      if (music && music.getAttribute("aria-pressed") !== "true") music.click();
+    });
+    if (cover) setReplyChoicesAwaiting(true);
     const extraBlocks = extras();
     main.replaceChildren(...(event.sample ? [el("p", { class: "inv-sample" }, "Sample invitation. The people and places are not real. ", el("a", { href: "/invitations#builder", text: "Make your own" }))] : []), toolbar, ...(cta ? [cta] : []), render(event), reply, ...(extraBlocks ? [extraBlocks] : []), foot);
     if (bar) { document.body.append(bar);
@@ -207,7 +219,6 @@
       btn.replaceWith(frame); }));
     const tick = () => main.querySelectorAll("[data-countdown]").forEach((n) => { n.textContent = countdownText(event); });
     if (main.querySelector("[data-countdown]")) setInterval(tick, 1000);
-    const cover = openingCover(event, (toReply) => { if (music && music.getAttribute("aria-pressed") !== "true") music.click(); if (toReply) goReply(toReply); });
     if (cover) document.body.append(cover);
   }
   load();
