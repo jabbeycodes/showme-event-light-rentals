@@ -241,11 +241,12 @@ const Invite = (() => {
       el("div", { class: "inv-reply-actions" },
         el("button", { class: "inv-btn inv-reply-yes", type: "button", text: "Attending", onclick: () => done("yes") }),
         el("button", { class: "inv-btn quiet inv-reply-no", type: "button", text: "Cannot attend", onclick: () => done("no") }))) : null;
-    const skip = canReply ? null : el("button", { class: "inv-open-skip", type: "button", text: "Skip the opening", onclick: () => done(false) });
+    const skip = el("button", { class: "inv-open-skip", type: "button", text: "Skip the opening", onclick: () => finish(false, true) });
     const guestName = e.guest && e.guest.name ? e.guest.name : "";
     const cover = el("div", { class: "inv-cover inv-cover-" + c.opening + " " + classFor(e), style: styleFor(e), role: "dialog", "aria-label": "Invitation cover" },
       el("div", { class: "inv-cover-panel inv-cover-left", "aria-hidden": "true" }),
       el("div", { class: "inv-cover-panel inv-cover-right", "aria-hidden": "true" }),
+      el("div", { class: "inv-cover-light", "aria-hidden": "true" }),
       el("div", { class: "inv-cover-in" },
         el("p", { class: "inv-kicker", text: "You are invited" }),
         guestName ? el("p", { class: "inv-cover-guest", text: guestName }) : null,
@@ -253,7 +254,19 @@ const Invite = (() => {
         el("p", { class: "inv-cover-when", text: [day(e.event_date), clock(e.event_time)].filter(Boolean).join(", ") }),
         el("div", { class: "inv-seal", "aria-hidden": "true", text: "S" }),
         open, replyBtns, skip));
-    const done = (toReply) => { cover.classList.add("is-open"); setTimeout(() => { cover.remove(); if (onOpen) onOpen(toReply); }, 650); };
+    let finished = false; const timers = [];
+    const finish = (toReply, instant) => {
+      if (instant) { timers.forEach(clearTimeout); document.body.classList.remove("inv-cinematic-reveal"); cover.remove(); if (!finished && onOpen) onOpen(toReply); finished = true; return; }
+      if (finished) return; finished = true;
+      /* Slow cinematic reveal: seal glow and names settle, light blooms,
+         panels part, then the invitation card rises underneath. */
+      cover.classList.add("is-opening");
+      document.body.classList.add("inv-cinematic-reveal");
+      timers.push(setTimeout(() => cover.classList.add("is-open"), 1050));
+      timers.push(setTimeout(() => { cover.remove(); if (onOpen) onOpen(toReply); }, 3900));
+      timers.push(setTimeout(() => document.body.classList.remove("inv-cinematic-reveal"), 5200));
+    };
+    const done = (toReply) => finish(toReply, false);
     open.addEventListener("click", () => done(false));
     return cover;
   }

@@ -328,3 +328,45 @@ body:has(.inv-rsvp-bar) .inv-foot { padding-bottom: 120px; }
 .inv-reply .inv-reasons .inv-choice { min-height: 52px; font-size: 1rem; font-weight: 600; }
 @media print { .inv-rsvp-bar, .inv-rsvp-cta { display: none !important; } }
 .inv-music-float.is-hidden { opacity: 0; pointer-events: none; }
+
+/* ---------- slow cinematic opening (Joshua, 2027-01-01) ---------- */
+.inv-cover { isolation: isolate; transition: background-color 2.4s ease; }
+.inv-cover-panel { z-index: 1; will-change: transform, opacity; transition: transform 2.45s cubic-bezier(.22,.61,.21,1) .18s, opacity 2.1s ease .35s; }
+.inv-cover-light { position: absolute; inset: -18%; z-index: 1; pointer-events: none; opacity: 0; transform: scale(.58);
+  background: radial-gradient(circle at 50% 46%, rgb(255 244 214 / .96) 0, color-mix(in srgb, var(--accent) 46%, transparent) 24%, transparent 62%);
+  transition: opacity 1.7s ease, transform 2.7s cubic-bezier(.22,.61,.21,1); }
+.inv-cover.is-opening .inv-cover-light { opacity: .72; transform: scale(1); }
+.inv-cover.is-open .inv-cover-light { opacity: 0; transform: scale(1.85); }
+.inv-cover-in { transition: opacity 1.35s ease, transform 1.8s cubic-bezier(.22,.61,.21,1); }
+.inv-cover-guest, .inv-cover-title, .inv-cover-when, .inv-cover .inv-kicker {
+  transition: opacity 1.25s ease, transform 1.65s cubic-bezier(.22,.61,.21,1), letter-spacing 1.65s ease; }
+.inv-cover.is-opening .inv-kicker { opacity: .35; transform: translateY(-10px); letter-spacing: .22em; }
+.inv-cover.is-opening .inv-cover-guest { opacity: .45; transform: translateY(-12px); }
+.inv-cover.is-opening .inv-cover-title { opacity: .88; transform: translateY(-16px) scale(1.025); letter-spacing: .012em; }
+.inv-cover.is-opening .inv-cover-when { opacity: .4; transform: translateY(10px); }
+.inv-cover.is-open .inv-cover-in { opacity: 0; transform: translateY(-34px) scale(.985); }
+.inv-cover-envelope.is-open .inv-cover-left { transform: translateY(-104%) rotate(-1.5deg); }
+.inv-cover-arch.is-open .inv-cover-left { transform: translateY(-104%) scale(1.04); }
+.inv-cover-seal .inv-seal { position: relative; transition: transform 1.55s cubic-bezier(.22,.61,.21,1), opacity 1.35s ease, box-shadow 1.55s ease; }
+.inv-cover-seal.is-opening .inv-seal { transform: scale(1.14) rotate(-5deg);
+  box-shadow: 0 0 0 10px rgb(217 164 65 / .16), 0 0 54px 18px rgb(217 164 65 / .62), 0 18px 44px rgb(0 0 0 / .5); }
+.inv-cover-seal.is-open .inv-seal { transform: scale(1.72) rotate(22deg); opacity: 0;
+  box-shadow: 0 0 0 28px rgb(217 164 65 / 0), 0 0 96px 42px rgb(217 164 65 / 0); }
+/* Invitation rises beneath the parting cover; names and sections settle in sequence. */
+body.inv-cinematic-reveal .inv-face { animation: inv-card-rise 3.4s cubic-bezier(.22,.61,.21,1) .72s both; }
+body.inv-cinematic-reveal .inv-title { animation: inv-name-fade 2.5s ease 1.25s both; }
+body.inv-cinematic-reveal .inv-host, body.inv-cinematic-reveal .inv-subtitle { animation: inv-name-fade 2.3s ease 1.65s both; }
+body.inv-cinematic-reveal .inv-when, body.inv-cinematic-reveal .inv-countdown, body.inv-cinematic-reveal .inv-message { animation: inv-name-fade 2.2s ease 2s both; }
+body.inv-cinematic-reveal .inv-story, body.inv-cinematic-reveal .inv-programme, body.inv-cinematic-reveal .inv-sec,
+body.inv-cinematic-reveal .inv-facts { animation: inv-section-rise 2.6s cubic-bezier(.22,.61,.21,1) 2.25s both; }
+@keyframes inv-card-rise { from { opacity: .18; transform: translateY(58px) scale(.982); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes inv-name-fade { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes inv-section-rise { from { opacity: 0; transform: translateY(34px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .inv-cover, .inv-cover-panel, .inv-cover-light, .inv-cover-in, .inv-cover-guest, .inv-cover-title,
+  .inv-cover-when, .inv-cover .inv-kicker, .inv-cover-seal .inv-seal { transition: none !important; animation: none !important; }
+  body.inv-cinematic-reveal .inv-face, body.inv-cinematic-reveal .inv-title, body.inv-cinematic-reveal .inv-host,
+  body.inv-cinematic-reveal .inv-subtitle, body.inv-cinematic-reveal .inv-when, body.inv-cinematic-reveal .inv-countdown,
+  body.inv-cinematic-reveal .inv-message, body.inv-cinematic-reveal .inv-story, body.inv-cinematic-reveal .inv-programme,
+  body.inv-cinematic-reveal .inv-sec, body.inv-cinematic-reveal .inv-facts { animation: none !important; }
+}
